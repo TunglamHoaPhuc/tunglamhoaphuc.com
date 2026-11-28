@@ -35,6 +35,9 @@ export default defineConfig({
       MEDIA: bindings.r2({ name: "tlhp-media" }),
       DB: bindings.d1({ id: "dfee6bc6-9acf-4fcf-b25c-3ca1535c689a", name: "tlhp-db" }),
       AI: bindings.ai(),
+      // Key that checks the "Xem thử bản nháp" code of the Trí Tuệ Phật Pháp page (same value as the admin Worker tlhp-web signs with).
+      // A secret set by the owner, never in the repo; without it every code is refused and the page shows what is published.
+      PREVIEW_SECRET: bindings.secret(),
       // snapshot locally (data/snapshot, not in git), d1 when deployed (scripts/deploy.mjs).
       CONTENT_SOURCE: bindings.text(process.env.TLHP_CONTENT_SOURCE ?? "snapshot"),
       ...cache.env,
