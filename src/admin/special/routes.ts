@@ -4,3 +4,4 @@ import "./statuesRoutes";
 import "./areasRoutes";
 import "./quotesRoutes";
 import "./homeRoutes";
+import "./triTueRoutes";

@@ -212,4 +212,6 @@ function routesOf(kind: Kind): RouteSpec[] {
 	];
 }
 
+import "./seriesRoutes";
+
 registerRoutes(...routesOf(KINDS.posts), ...routesOf(KINDS.teachings), ...routesOf(KINDS.pages));

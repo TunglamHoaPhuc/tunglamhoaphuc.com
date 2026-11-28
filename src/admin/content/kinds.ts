@@ -156,6 +156,8 @@ export const POSTS: Kind = {
 		common.seoDescription,
 		common.og,
 		{ key: "pinned", column: "pinned", type: "bool", label: "ghim" },
+		{ key: "seriesId", column: "series_id", type: "nullableText", label: "bộ bài", max: 80 },
+		{ key: "seriesPosition", column: "series_position", type: "int", label: "phần số" },
 	],
 };
 
