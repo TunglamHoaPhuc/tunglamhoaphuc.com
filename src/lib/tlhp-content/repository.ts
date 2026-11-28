@@ -1,6 +1,7 @@
 // The one door pages use to read content: `await getContentRepository()`. Filtering,
 // sorting and paging happen here on the server, so a list page sends 12 posts, not 472.
 import { type StatueEntry, statueArticle, statueSummary } from "./baoTuong";
+import { kindOfPost } from "./kind";
 import type { CacheLike } from "./sources/b2";
 import type { D1Like } from "./sources/d1";
 import type { FileLoaders } from "./sources/files";
@@ -28,7 +29,8 @@ const compare = (sort: PostSort): ((a: PostSummary, b: PostSummary) => number) =
 
 function toSummary(post: Post): PostSummary {
 	const { id, slug, title, subtitle, section, category, author, publishedDate, views, thumbnail, banner, summary, galleryCount, pinned } = post;
-	return { id, slug, title, subtitle, section, category, author, publishedDate, views, thumbnail, banner, summary, galleryCount, pinned };
+	// A series is the database's (sources/d1.ts); the files and B2 know of none.
+	return { id, slug, title, subtitle, section, category, author, publishedDate, views, thumbnail, banner, summary, galleryCount, pinned, kind: kindOfPost(post), series: null };
 }
 
 /** Slugs arrive decoded from the URL; a few are stored percent-encoded (emoji). Compare both decoded. */
@@ -65,11 +67,11 @@ type PostIndex = { bySlug: Map<string, Post>; bySectionSlug: Map<string, Post>; 
 export const sectionSlugKey = (section: string, slug: string): string => `${section}/${slugKey(slug)}`;
 
 /** The posts of a query, from the summaries of all posts: what every source answers a list page with. */
-export function queryPosts(summaries: PostSummary[], { section, category, sort = "newest", page = 1, pageSize = DEFAULT_PAGE_SIZE }: PostQuery = {}): Page<PostSummary> {
+export function queryPosts(summaries: PostSummary[], { section, category, kind, excludeSeriesParts = false, sort = "newest", page = 1, pageSize = DEFAULT_PAGE_SIZE }: PostQuery = {}): Page<PostSummary> {
 	const size = Math.min(Math.max(Math.trunc(pageSize) || DEFAULT_PAGE_SIZE, 1), MAX_PAGE_SIZE);
 	const sections = section === undefined ? null : [section].flat();
 	const matching = summaries
-		.filter((post) => (!sections || sections.includes(post.section)) && (!category || post.category.slug === category))
+		.filter((post) => (!sections || sections.includes(post.section)) && (!category || post.category.slug === category) && (!kind || post.kind === kind) && !(excludeSeriesParts && post.series))
 		.sort(compare(sort));
 	const pageCount = Math.max(1, Math.ceil(matching.length / size));
 	const current = Math.max(1, Math.trunc(page) || 1);
@@ -196,6 +198,19 @@ export function createMemoryRepository(
 
 		async listStatues(): Promise<StatueSummary[]> {
 			return (await statues()).map(statueSummary);
+		},
+
+		// Bộ and the settings of Trí Tuệ Phật Pháp live in the database only: the files and B2 have none.
+		async listSeries() {
+			return [];
+		},
+
+		async getSeries() {
+			return null;
+		},
+
+		async getTriTueSettings() {
+			return {};
 		},
 
 		async getStatue(slug) {
