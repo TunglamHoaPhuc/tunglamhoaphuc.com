@@ -61,7 +61,10 @@ const nextConfig: NextConfig = {
       // Mặc định an toàn cho mọi trang và API, trên mọi host (khớp www).
       { source: '/:path*', headers: SECURITY_HEADERS },
       // Trang xem thử bản nháp: không lưu đệm ở đâu cả (mã xem thử nằm trong địa chỉ).
+      // Next khớp header theo đường dẫn GỐC (trước rewrite), nên người dùng vào `/tri-tue-phat-phap?xem-thu=<mã>` cần luật riêng theo query.
+      // noindex của trang xem thử do metadata của chính trang đó (không thêm X-Robots-Tag ở đây: v3-next-config.test.ts đòi đúng một luật đặt nó).
       { source: '/tri-tue-phat-phap/xem-thu', headers: [{ key: 'Cache-Control', value: 'private, no-store' }] },
+      { source: '/tri-tue-phat-phap', has: [{ type: 'query', key: 'xem-thu' }], headers: [{ key: 'Cache-Control', value: 'private, no-store' }] },
       {
         // Cho phép các file tĩnh trong tibetan-study được nhúng qua iframe
         source: '/tibetan-study/:path*',
