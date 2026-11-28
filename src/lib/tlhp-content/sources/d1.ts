@@ -7,10 +7,12 @@
 // summaries apart from posts; a post is read in full when its page asks. The smaller kinds
 // (schedule, Giới thiệu, Tông Chỉ, areas, statues) are read whole, once, as the files are.
 import type { StatueEntry } from "../baoTuong";
+import { isTriTueBlock, type TriTueBlock } from "../../tlhp-site/triTueSettings";
+import { type Kind, mediaTypeOf } from "../kind";
 import { cleanPosition, MEDIA_BASE, mediaUrl } from "../media";
 import { countCategories, createMemoryRepository, lazy, queryPosts, sectionSlugKey, slugKey } from "../repository";
 import type { TongChiEntry } from "../tongChi";
-import type { AboutTopic, Area, ContentRepository, GalleryImage, MediaImage, Post, PostExtra, PostSummary, Quote, Schedule, StatueImage, StatueSpec, Video } from "../types";
+import type { AboutTopic, Area, ContentRepository, GalleryImage, MediaImage, Post, PostExtra, PostMedia, PostSeries, PostSummary, Quote, Schedule, SeriesDetail, SeriesSummary, StatueImage, StatueSpec, Video } from "../types";
 
 /** The part of a D1 database (or of anything shaped like one) this source uses. */
 export type D1Like = {
@@ -72,23 +74,59 @@ const live = (alias: string) => `${alias}.deleted_at is null and (${alias}.statu
 const livePlain = (alias: string) => `${alias}.deleted_at is null and ${alias}.status = 'published'`;
 
 const POST_SELECT = `
-select p.id, p.slug, p.title, p.subtitle, p.section, p.author, p.published_date, p.summary, p.gallery_count, p.pinned,
+select p.id, p.slug, p.title, p.subtitle, p.section, p.author, p.published_date, p.summary, p.gallery_count, p.pinned, p.extra,
   p.legacy_views + coalesce(v.n, 0) as views, p.thumbnail_position, p.banner_position,
   c.slug as cat_slug, c.name as cat_name,
-  t.r2_key as thumb_key, t.url as thumb_url, b.r2_key as banner_key, b.url as banner_url
+  t.r2_key as thumb_key, t.url as thumb_url, b.r2_key as banner_key, b.url as banner_url,
+  bc.r2_key as bookcover_key, bc.url as bookcover_url
 from post p
 left join category c on c.id = p.category_id
 left join media t on t.id = p.thumbnail_media_id
 left join media b on b.id = p.banner_media_id
+left join media bc on bc.id = case when json_valid(p.extra) then json_extract(p.extra, '$.book.coverMediaId') end
 ${viewsOf("post")}p.id`;
 const POST_SUMMARY = `${POST_SELECT}
 where ${live("p")}
 order by p.rowid`;
+/**
+ * The same with the bộ each post belongs to (migration 0006: `post.series_id`, `series`). Only a published bộ that is not in the trash
+ * is joined, so a post of any other bộ comes with no bộ. One statement, so a read costs what it did; a database that lacks the table
+ * or the columns refuses it with "no such table/column", and the reader falls back to POST_SUMMARY.
+ */
+const POST_SUMMARY_SERIES = POST_SELECT.replace(
+	"p.pinned, p.extra,",
+	"p.pinned, p.extra, p.series_position, s.id as series_id, s.slug as series_slug, s.section as series_section, s.title as series_title, s.description as series_description, s.position as series_order, sm.r2_key as series_cover_key, sm.url as series_cover_url,",
+).concat(`
+left join series s on s.id = p.series_id and s.deleted_at is null and s.status = 'published'
+left join media sm on sm.id = s.cover_media_id
+where ${live("p")}
+order by p.rowid`);
 /** The public posts a post's editors chose as related, in their order (a related statue is not a post). */
 const POST_RELATED = `${POST_SELECT}
 join post_related r on r.target_id = p.id and r.target_type = 'post'
 where r.post_id = ? and ${live("p")}
 order by r.position`;
+
+/** The kind of a post from its list row: the category slug and title, and the fields saved for the category (a sound, a YouTube id, a book). */
+function kindOfRow(row: Row): Kind {
+	const stored = json<unknown>(row.extra, {});
+	const extra = (stored && typeof stored === "object" ? stored : {}) as { audioMediaId?: string; audioUrl?: string; youtubeId?: string; book?: { title?: string; author?: string; coverMediaId?: string } };
+	const book = extra.book && (extra.book.title || extra.book.author || extra.book.coverMediaId) ? extra.book : null;
+	return mediaTypeOf({ subCategory: text(row.cat_slug), title: text(row.title), audio: { src: text(extra.audioMediaId) || text(extra.audioUrl) }, youtubeId: extra.youtubeId || null, sourceBook: book });
+}
+
+/** A sound's length and a book's cover and author, from a list row (the cover joined as `bookcover`); absent when the post has neither. */
+function mediaOfRow(row: Row): PostMedia | undefined {
+	const stored = json<unknown>(row.extra, {});
+	const extra = (stored && typeof stored === "object" ? stored : {}) as { audioMediaId?: string; audioUrl?: string; duration?: string; book?: { title?: string; author?: string; coverMediaId?: string } };
+	const media: PostMedia = {};
+	if ((extra.audioMediaId || extra.audioUrl) && text(extra.duration)) media.duration = text(extra.duration);
+	if (extra.book && (extra.book.title || extra.book.author || extra.book.coverMediaId)) {
+		media.cover = srcOf(row.bookcover_key, row.bookcover_url);
+		if (text(extra.book.author)) media.bookAuthor = text(extra.book.author);
+	}
+	return Object.keys(media).length ? media : undefined;
+}
 
 const summaryOf = (row: Row): PostSummary => ({
 	id: text(row.id),
@@ -105,7 +143,16 @@ const summaryOf = (row: Row): PostSummary => ({
 	summary: text(row.summary),
 	galleryCount: num(row.gallery_count),
 	pinned: row.pinned === 1 || row.pinned === true,
+	kind: kindOfRow(row),
+	series: null,
+	...(mediaOfRow(row) ? { media: mediaOfRow(row) } : {}),
 });
+
+/** A read that finds a table or column of a migration not yet applied (0006: series) is "there is none", not a failed page. */
+const isMissing = (error: unknown): boolean => /no such (table|column)/i.test(error instanceof Error ? `${error.message} ${error.cause instanceof Error ? error.cause.message : ""}` : String(error));
+
+const TRI_TUE_PREFIX = "page.tri-tue.";
+const TRI_TUE_DRAFT = ".draft";
 
 /**
  * The albums of one kind of owner ("page", "teaching"): album id → pictures, in order.
@@ -148,17 +195,94 @@ export function createD1Repository(db: D1Like): ContentRepository {
 	// Slugs are unique per section (the admin's index): the same slug in two sections is two posts, each at its own address.
 	// Within a section the import keeps the first post of a slug and leaves out a later one (its address would open the
 	// other post, as on the old site) until its slug is changed in the admin.
-	const summaries = lazy(async (): Promise<PostSummary[]> => {
+	type SeriesRecord = { summary: SeriesSummary; section: string; order: number; parts: PostSummary[] };
+
+	/** The rows of the summary query: with the bộ joined when the database has migration 0006, without it (and no log line) when it does not. */
+	async function summaryRows(): Promise<Row[]> {
+		try {
+			return (await db.prepare(POST_SUMMARY_SERIES).all<Row>()).results;
+		} catch (error) {
+			if (!isMissing(error)) {
+				console.error(`d1: câu lệnh lỗi: ${POST_SUMMARY_SERIES.trim().replace(/\s+/g, " ").slice(0, 80)}`, error);
+				throw error;
+			}
+			return all(POST_SUMMARY);
+		}
+	}
+
+	/**
+	 * Every showing post with the bộ it is a part of (`series`, or `null`), and the published bộ that have a showing part, with their
+	 * parts in order. A post of a bộ that is a draft or in the trash is an ordinary post; a part that does not show (draft, trash)
+	 * is not counted, so `count` and `partCount` are what a reader can open.
+	 */
+	// Slugs are unique per section (the admin's index): the same slug in two sections is two posts, each at its own address.
+	// Within a section the import keeps the first post of a slug and leaves out a later one (its address would open the
+	// other post, as on the old site) until its slug is changed in the admin.
+	const catalogue = lazy(async () => {
 		const taken = new Set<string>();
-		const posts: PostSummary[] = [];
-		for (const row of await all(POST_SUMMARY)) {
+		const kept: { summary: PostSummary; row: Row }[] = [];
+		for (const row of await summaryRows()) {
 			const key = sectionSlugKey(text(row.section), text(row.slug));
 			if (taken.has(key)) continue;
 			taken.add(key);
-			posts.push(summaryOf(row));
+			kept.push({ summary: summaryOf(row), row });
 		}
-		return posts;
+		// the parts of each bộ: posts of the bộ's own section, in the order the editors gave
+		const parts = new Map<string, { row: Row; posts: { summary: PostSummary; position: number }[] }>();
+		for (const { summary, row } of kept) {
+			const id = text(row.series_id);
+			if (!id || text(row.series_section) !== summary.section) continue;
+			const entry = parts.get(id) ?? { row, posts: [] };
+			entry.posts.push({ summary, position: num(row.series_position) });
+			parts.set(id, entry);
+		}
+		const records: SeriesRecord[] = [];
+		const ref = new Map<string, PostSeries>();
+		for (const [id, { row, posts }] of parts) {
+			posts.sort((a, b) => a.position - b.position || a.summary.id.localeCompare(b.summary.id));
+			const slug = text(row.series_slug);
+			const title = text(row.series_title);
+			const counts = new Map<Kind, number>();
+			for (const { summary } of posts) counts.set(summary.kind ?? "article", (counts.get(summary.kind ?? "article") ?? 0) + 1);
+			const first = posts[0].summary.kind ?? "article";
+			const kind = [...counts].reduce((best, entry) => (entry[1] > best[1] ? entry : best), [first, counts.get(first) ?? 0] as [Kind, number])[0];
+			for (const { summary, position } of posts) ref.set(summary.id, { id, slug, title, position, count: posts.length });
+			records.push({
+				section: text(row.series_section),
+				order: num(row.series_order),
+				parts: [],
+				summary: {
+					id,
+					slug,
+					title,
+					description: text(row.series_description),
+					coverUrl: srcOf(row.series_cover_key, row.series_cover_url),
+					partCount: posts.length,
+					kind,
+					latestDate: posts.reduce((latest, { summary }) => (summary.publishedDate > latest ? summary.publishedDate : latest), ""),
+					viewsTotal: posts.reduce((sum, { summary }) => sum + summary.views, 0),
+				},
+			});
+		}
+		records.sort((a, b) => a.order - b.order || a.summary.id.localeCompare(b.summary.id));
+		const posts = kept.map(({ summary }) => (ref.has(summary.id) ? { ...summary, series: ref.get(summary.id) ?? null } : summary));
+		const byId = new Map(posts.map((post) => [post.id, post]));
+		for (const record of records) record.parts = parts.get(record.summary.id)?.posts.map(({ summary }) => byId.get(summary.id) ?? summary) ?? [];
+		return { posts, records };
 	}, "d1.summaries");
+
+	/** Like `all`, but a table or column that is not there yet (migration 0006 not applied) gives no rows and no log line. */
+	async function allIfPresent<T extends Row = Row>(sql: string, ...params: unknown[]): Promise<T[]> {
+		try {
+			return (await db.prepare(sql).bind(...params).all<T>()).results;
+		} catch (error) {
+			if (isMissing(error)) return [];
+			console.error(`d1: câu lệnh lỗi: ${sql.trim().replace(/\s+/g, " ").slice(0, 80)}`, error);
+			throw error;
+		}
+	}
+
+	const summaries = async (): Promise<PostSummary[]> => (await catalogue()).posts;
 
 	const index = lazy(async () => {
 		const bySectionSlug = new Map<string, PostSummary>();
@@ -417,6 +541,19 @@ export function createD1Repository(db: D1Like): ContentRepository {
 		return bySection;
 	}, "d1.categoryPlaces");
 
+	/** The rows of `setting` for Trí Tuệ Phật Pháp, key → value; a value that is not JSON is left out (the page's default stands). */
+	const triTueRows = lazy(async () => {
+		const rows = new Map<string, unknown>();
+		for (const row of await allIfPresent("select key, value from setting where key >= ? and key < ?", TRI_TUE_PREFIX, `${TRI_TUE_PREFIX.slice(0, -1)}/`)) {
+			try {
+				rows.set(text(row.key), JSON.parse(text(row.value)));
+			} catch {
+				// not JSON: skipped
+			}
+		}
+		return rows;
+	}, "d1.triTue");
+
 	// The smaller kinds go through the same code as the other sources; only posts are answered here.
 	const rest = createMemoryRepository([], { loadSchedule, loadAbout, loadTongChi, loadAreas, loadStatues, loadQuotes });
 	return {
@@ -427,6 +564,38 @@ export function createD1Repository(db: D1Like): ContentRepository {
 		getPostBySlug,
 		async listCategories(section) {
 			return countCategories(await summaries(), section, (await categoryPlaces()).get(section));
+		},
+		async listSeries(section) {
+			return (await catalogue()).records.filter((record) => record.section === section).map((record) => record.summary);
+		},
+		async getSeries(section, slug): Promise<SeriesDetail | null> {
+			const record = (await catalogue()).records.find((item) => item.section === section && slugKey(item.summary.slug) === slugKey(slug));
+			return record ? { ...record.summary, parts: record.parts } : null;
+		},
+		async resolveMediaUrls(ids) {
+			const wanted = [...new Set(ids.filter((id): id is string => typeof id === "string" && id !== ""))];
+			const out: Record<string, string> = {};
+			// D1 takes at most 100 values in a statement
+			for (let from = 0; from < wanted.length; from += 90) {
+				const chunk = wanted.slice(from, from + 90);
+				for (const row of await all(`select id, r2_key, url from media where id in (${chunk.map(() => "?").join(", ")})`, ...chunk)) {
+					const src = srcOf(row.r2_key, row.url);
+					if (src) out[text(row.id)] = src;
+				}
+			}
+			return out;
+		},
+		async getTriTueSettings(opts = {}) {
+			const rows = await triTueRows();
+			const out: Partial<Record<TriTueBlock, unknown>> = {};
+			for (const [key, value] of rows) {
+				const draft = key.endsWith(TRI_TUE_DRAFT);
+				const block = key.slice(TRI_TUE_PREFIX.length, draft ? -TRI_TUE_DRAFT.length : undefined);
+				if (!isTriTueBlock(block) || (draft && !opts.draft)) continue;
+				// A draft stands in for its live value; the live value fills what has no draft.
+				if (draft || !(opts.draft && rows.has(`${key}${TRI_TUE_DRAFT}`))) out[block] = value;
+			}
+			return out;
 		},
 	};
 }
