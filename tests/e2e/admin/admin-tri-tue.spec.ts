@@ -371,6 +371,9 @@ test.describe("Biểu mẫu bài viết", () => {
 		// choosing a series shows "Phần số" and sends both fields; the server holds them
 		await page.reload();
 		await expect(page.locator(".ProseMirror")).toBeVisible({ timeout: 90_000 });
+		// (the box lists only 20 series, and earlier runs left more than that: it is found by name)
+		await page.getByLabel("Tìm bộ").fill(mark);
+		await expect(page.getByLabel("Thuộc bộ").locator("option", { hasText: seriesTitle })).toHaveCount(1);
 		await page.getByLabel("Thuộc bộ").selectOption({ label: seriesTitle });
 		await page.getByLabel("Phần số").fill("2");
 		await page.getByRole("textbox", { name: "Tác giả" }).fill("Người viết hai");
