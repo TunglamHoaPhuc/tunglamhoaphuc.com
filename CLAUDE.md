@@ -62,7 +62,7 @@ Tài khoản đăng nhập thử cục bộ nằm trong `.dev.vars` (`ADMIN_SEED
 2. Đưa lên **bản thử `v3.tunglamhoaphuc.com`**; chủ dự án xem ở đó.
 3. Chỉ khi chủ dự án nói đồng ý mới đưa lên `www` (và tên miền gốc). Mỗi lần lên www là một lần xin đồng ý riêng.
 
-Trang công khai của www chạy bằng bản V3 (Worker `tlhp-v3`, repo `E:\tung-lam-hoa-phuc-v3`, nhánh deploy `feat/v3-ux-all`); repo này (Worker `tlhp-web`) chỉ còn phục vụ admin ở `quantri.` và `v2.`. **Lưu ý:** tại 28/11/2026 `v3.`, `www` và tên miền gốc còn gắn chung một Worker `tlhp-v3`, nên deploy V3 là lên www ngay. Muốn theo đúng quy tắc trên phải có Worker thử riêng cho `v3.` (việc đổi trên Cloudflare, cần chủ dự án đồng ý); khi chưa tách thì không deploy V3 để "thử".
+Trang công khai của www chạy bằng bản V3 (Worker `tlhp-v3`, repo `E:\tung-lam-hoa-phuc-v3`, nhánh deploy `feat/v3-ux-all`); repo này (Worker `tlhp-web`) chỉ còn phục vụ admin ở `quantri.` và `v2.`. **Hai Worker (từ 28/11/2026):** `tlhp-v3` phục vụ `www` và tên miền gốc (trang thật); `tlhp-v3-thu` phục vụ riêng `v3.` (bản thử, noindex theo host), cùng đọc D1 và R2. Deploy V3 luôn nói rõ đích: `TLHP_WORKER=thu npm run deploy` (v3.) hoặc `TLHP_WORKER=www npm run deploy` (trang thật, chỉ sau khi chủ dự án duyệt trên v3.); thiếu biến thì script dừng. Deploy từ thư mục sạch và hồ sơ `cf` `tlhp` (xem `docs/van-hanh/d1.md`).
 
 Thứ tự khi một việc cần cả admin lẫn trang công khai: migration chỉ thêm (chủ đồng ý) → admin `quantri.` → bản thử `v3.` → chủ duyệt → `www`. Trang công khai phải chạy đúng cả khi dữ liệu mới chưa có (dùng nội dung mặc định).
 
