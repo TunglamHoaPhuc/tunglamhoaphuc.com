@@ -5,6 +5,7 @@ import { affectsPublicSite } from "@/admin/http/publicEffect";
 import type { AdminEnv } from "@/admin/db";
 import { createSmtpMailer } from "@/admin/mail/smtp";
 import type { BackupBucket } from "@/admin/ops/backup";
+import type { AudioBucket } from "@/admin/content/audioStore";
 import { r2Store, type R2Like } from "@/admin/media/store";
 import { bumpContentEpoch } from "@/libs/content/repository";
 
@@ -54,6 +55,7 @@ async function handle(request: Request, { params }: Context): Promise<Response> 
 		env: env as AdminEnv,
 		defer: (work) => void waitUntil(work),
 		media: env.MEDIA ? r2Store(env.MEDIA as R2Like) : undefined,
+		audio: env.MEDIA ? (env.MEDIA as AudioBucket) : undefined,
 		// The private backup bucket (R2 tlhp-backup), declared with the admin in cloudflare.config.ts.
 		backup: env.BACKUP ? (env.BACKUP as BackupBucket) : undefined,
 		// SMTP settings are read from D1 on every send; without them the mailer throws and the caller reports it.

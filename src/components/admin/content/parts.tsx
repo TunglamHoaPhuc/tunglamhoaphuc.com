@@ -5,6 +5,7 @@
 import { diffWords } from "diff";
 import { useState } from "react";
 import { api } from "../api";
+import { AudioUpload } from "../audio/AudioUpload";
 import { MediaPicker } from "../media/MediaPicker";
 import { useDebounced, useLoader } from "../media/imageTools";
 import { Alert, Badge, Button, errorText, Loading, TextField, when } from "../ui";
@@ -124,6 +125,7 @@ export function ExtraFields({
 		return (
 			<fieldset className="tq-panel" disabled={disabled}>
 				<legend className="tq-h2">Pháp Âm</legend>
+				<AudioUpload disabled={disabled} onUploaded={(result) => onChange({ ...extra, audioUrl: result.url, ...(result.duration ? { duration: result.duration } : {}) })} />
 				<TextField label="Địa chỉ tệp âm thanh" value={str(extra.audioUrl)} onChange={(e) => set("audioUrl", e.target.value)} placeholder="https://…/bai-giang.mp3" error={errors["extra.audioUrl"]} />
 				<TextField label="Thời lượng" value={str(extra.duration)} onChange={(e) => set("duration", e.target.value)} placeholder="45:30" hint="Dạng mm:ss hoặc h:mm:ss." error={errors["extra.duration"]} />
 			</fieldset>

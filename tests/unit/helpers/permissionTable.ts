@@ -78,6 +78,10 @@ GET posts/:id/revisions/:a/diff/:b | posts.view
 POST posts/:id/revisions/:version/restore | posts.update own
 POST posts/:id/preview-token | posts.update own
 PUT posts/:id/related | posts.update own
+POST audio | posts.update own
+POST audio/start | posts.update own
+PUT audio/part | posts.update own
+POST audio/complete | posts.update own
 GET teachings | teachings.view
 GET teachings/counts | teachings.view
 GET teachings/options | teachings.view
