@@ -1,5 +1,6 @@
 // /tri-tue: the blocks of the page Trí Tuệ Phật Pháp, with drafts. "pin-options" comes before ":block".
 import { z } from "zod";
+import { signPreview } from "../content/preview";
 import { registerRoutes } from "../http/api";
 import { forbidden } from "../http/errors";
 import { can } from "../rbac/check";
@@ -12,6 +13,16 @@ registerRoutes(
 		path: "tri-tue/pin-options",
 		needs: { module: "pageTriTue", action: "view" },
 		handler: async (call) => pinOptions(call.ctx, (call.query.get("q") ?? "").slice(0, 200), call.query.get("type") ?? "post"),
+	},
+	{
+		// One signed code for the whole page (not tied to a post): V3 checks it with the same algorithm and then shows the drafts.
+		method: "POST",
+		path: "tri-tue/preview-token",
+		needs: { module: "pageTriTue", action: "update" },
+		handler: async (call) => {
+			const { token, expiresAt } = await signPreview({ kind: "tri-tue", id: "trang", version: 0 }, call.ctx.env.ADMIN_JWT_SECRET, call.ctx.now());
+			return { token, expiresAt, path: `/tri-tue-phat-phap?xem-thu=${encodeURIComponent(token)}` };
+		},
 	},
 	{
 		method: "PUT",

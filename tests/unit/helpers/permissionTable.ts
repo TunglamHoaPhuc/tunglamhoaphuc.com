@@ -170,6 +170,7 @@ POST home/:block/publish | home.publish
 DELETE home/:block/draft | home.update
 GET tri-tue | pageTriTue.view
 GET tri-tue/pin-options | pageTriTue.view
+POST tri-tue/preview-token | pageTriTue.update
 PUT tri-tue/:block | pageTriTue.update
 POST tri-tue/:block/publish | pageTriTue.publish
 DELETE tri-tue/:block/draft | pageTriTue.update

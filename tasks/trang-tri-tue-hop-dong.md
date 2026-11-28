@@ -55,16 +55,17 @@ Cột kiểm toán của `series` theo đúng kiểu `audited()` trong `src/db/s
 | PUT `tri-tue/:block` | pageTriTue.update (publish: .publish) | Body `{ value, publish? }`, như `home/:block` |
 | POST `tri-tue/:block/publish` | pageTriTue.publish | Xuất bản bản nháp |
 | DELETE `tri-tue/:block/draft` | pageTriTue.update | Bỏ nháp |
-| GET `tri-tue/pin-options?q=&type=post\|series` | pageTriTue.view | Tìm bài/bộ để ghim (≤20 dòng: `{type,id,title,kind,date}`) |
-| GET `series` | series.view | Danh sách bộ: `{id,slug,title,status,partCount,coverUrl}` |
-| POST `series` | series.create | Tạo: `{title, slug?, description, coverMediaId, status}` |
+| GET `tri-tue/pin-options?q=&type=post\|series` | pageTriTue.view | Tìm bài/bộ để ghim. Trả `{ items: [{type,id,title,kind,date}] }` (≤20) |
+| GET `series?q=` | series.view | Trả `{ series: [{id,slug,title,description,section,coverMediaId,coverUrl,status,position,partCount,version,updatedAt}] }` |
+| POST `series` | series.create | Tạo: `{title, slug?, description?, coverMediaId?, status?}` (section cố định `tri-tue-phat-phap`); trả bộ như `GET series/:id` |
 | GET `series/:id` | series.view | Một bộ + các phần (`posts: [{id,title,position,kind,date}]`) + `version` |
 | PUT `series/:id` | series.update | Sửa bộ (có `version`) |
 | PUT `series/:id/parts` | series.update | Đặt lại danh sách phần: `{ version, postIds: string[] }` (thứ tự = vị trí; bài không còn trong danh sách bị gỡ khỏi bộ) |
-| DELETE `series/:id` | series.delete | Vào thùng rác; các bài về không thuộc bộ nào |
-| GET `series/options?q=` | posts.view | Cho ô "Thuộc bộ" trong biểu mẫu bài |
+| DELETE `series/:id` | series.delete | Vào thùng rác; các bài về không thuộc bộ nào. Trả 204 |
+| GET `series/options?q=` | posts.view | Cho ô "Thuộc bộ" trong biểu mẫu bài. Trả `{ items: [{id,title,slug,status,partCount}] }` (≤20) |
+| POST `tri-tue/preview-token` | pageTriTue.update | Mã xem thử có hạn 30 phút cho cả trang (`signPreview` với `{kind:"tri-tue", id:"trang", version:0}`). Trả `{ token, expiresAt, path: "/tri-tue-phat-phap?xem-thu=<token>" }` |
 
-Mọi ghi là một `db.batch` (thay đổi + nhật ký + ghi nhận ảnh dùng); sửa đồng thời chặn bằng `version`. Trường mới của bài: `seriesId?: string | null`, `seriesPosition?: number` — chỉ thêm vào schema lưu bài (tùy chọn); thiếu trường thì không đổi giá trị đang có. Gán bài vào bộ qua biểu mẫu bài cũng phải đi qua cùng kiểm tra bộ tồn tại, cùng section.
+Mọi ghi là một `db.batch` (thay đổi + nhật ký + ghi nhận ảnh dùng); sửa đồng thời chặn bằng `version`. Trường mới của bài (lưu qua `PATCH posts/:id` và `POST posts`, có trong dữ liệu trả về): `seriesId?: string | null`, `seriesPosition?: number` — chỉ thêm vào schema lưu bài (tùy chọn); thiếu trường thì không đổi giá trị đang có. Gán bài vào bộ qua biểu mẫu bài cũng phải đi qua cùng kiểm tra bộ tồn tại, cùng section.
 
 ## Lớp đọc (agent 3; admin `src/libs/content`, V3 `src/lib/tlhp-content`)
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { PREVIEW_TTL_MS, verifyPreview } from "../../../src/admin/content/preview";
 import { bare } from "../../../src/libs/content/normalize";
 import { TRI_TUE_BLOCKS, TRI_TUE_DEFAULTS } from "../../../src/libs/triTueSettings";
 import { contentWorld, type ContentWorld } from "../helpers/contentWorld";
@@ -252,5 +253,32 @@ describe("finding something to pin", () => {
 	it("refuses another type", async () => {
 		const w = await world();
 		expect((await (await editor(w)).call("GET", "tri-tue/pin-options?type=statue")).status).toBe(400);
+	});
+});
+
+describe("the preview code of the page", () => {
+	const SECRET = "j".repeat(40);
+
+	it("is signed for the whole page, checks with verifyPreview, and gives the address to open", async () => {
+		const w = await world();
+		const got = await (await editor(w)).call("POST", "tri-tue/preview-token");
+		expect(got.status, JSON.stringify(got.json)).toBe(200);
+		const { token, expiresAt, path } = got.data as { token: string; expiresAt: string; path: string };
+		expect(path).toBe(`/tri-tue-phat-phap?xem-thu=${encodeURIComponent(token)}`);
+		const claims = await verifyPreview(token, "tri-tue", "trang", SECRET, new Date());
+		expect(claims).toMatchObject({ kind: "tri-tue", id: "trang", version: 0 });
+		expect(new Date(expiresAt).getTime()).toBe(claims!.expires);
+		expect(claims!.expires - Date.now()).toBeGreaterThan(PREVIEW_TTL_MS - 5000);
+		// Not a code for a post, not under another secret, and it runs out.
+		expect(await verifyPreview(token, "posts", "trang", SECRET, new Date())).toBeNull();
+		expect(await verifyPreview(token, "tri-tue", "trang", "k".repeat(40), new Date())).toBeNull();
+		expect(await verifyPreview(token, "tri-tue", "trang", SECRET, new Date(Date.now() + PREVIEW_TTL_MS + 1000))).toBeNull();
+		expect(await verifyPreview(`${token}x`, "tri-tue", "trang", SECRET, new Date())).toBeNull();
+	});
+
+	it("needs the update right: an author and a viewer role are refused", async () => {
+		const w = await world();
+		expect((await (await w.as("author@example.test")).call("POST", "tri-tue/preview-token")).status).toBe(403);
+		expect((await (await w.as("viewer@example.test")).call("POST", "tri-tue/preview-token")).status).toBe(403);
 	});
 });
