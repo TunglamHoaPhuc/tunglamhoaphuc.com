@@ -119,3 +119,37 @@ test("lớp đọc D1: V3 và www trả cùng bộ, cùng loại, cùng cài đ�
 		for (const kind of ["audio", "video", "article", "book"] as const) for (const excludeSeriesParts of [false, true]) same(`listPosts ${kind} ${excludeSeriesParts}`, await mine.listPosts({ kind, excludeSeriesParts }), await theirs.listPosts({ kind, excludeSeriesParts }));
 	}
 });
+
+test("lớp đọc D1: bài có cột `extra` (âm thanh, YouTube, sách có bìa) V3 và www trả cùng bài, cùng media, cùng địa chỉ ảnh", { skip: SKIP_WWW }, async () => {
+	const { createD1Repository } = await import("@/lib/tlhp-content/sources/d1");
+	const www = await load<{ createD1Repository: typeof createD1Repository }>("libs/content/sources/d1.ts");
+	const SECTION = "tri-tue-phat-phap";
+	const db = createFakeD1();
+	for (const [slug, name] of [["phap-am", "Pháp Âm"], ["video-phat-phap", "Video"], ["an-pham-sach", "Ấn phẩm & Sách"], ["bai-viet", "Bài viết"]]) db.insert("category", { id: `post:${slug}`, slug, name, kind: "post", section: SECTION });
+	db.insert("media", { id: "m-audio", r2_key: "audio/thoi-phap.mp3", url: null });
+	db.insert("media", { id: "m-cover", r2_key: "anh/bia-sach.jpg", url: null });
+	db.insert("media", { id: "m-ngoai", r2_key: null, url: "https://example.org/bia.jpg" });
+	const rows: [string, string, string, unknown][] = [
+		["1", "phap-am", "Thời pháp", { audioMediaId: "m-audio", duration: "45:10" }],
+		["2", "phap-am", "Pháp âm theo địa chỉ", { audioUrl: "https://example.org/a.mp3", duration: "10:00" }],
+		["3", "video-phat-phap", "Video YouTube", { youtubeId: "dQw4w9WgXcQ" }],
+		["4", "an-pham-sach", "Sách có bìa", { book: { title: "Sách A", author: "Tác giả A", coverMediaId: "m-cover", link: "https://example.org/sach" } }],
+		["5", "an-pham-sach", "Sách bìa ngoài", { book: { title: "Sách B", author: "", coverMediaId: "m-ngoai" } }],
+		["6", "bai-viet", "Bài thường", {}],
+		["7", "bai-viet", "Bài extra hỏng", "không phải JSON"],
+	];
+	for (const [id, cat, title, extra] of rows) db.insert("post", { id, slug: `bai-${id}`, title, section: SECTION, category_id: `post:${cat}`, published_date: `2026-10-0${id}`, legacy_views: Number(id), extra: typeof extra === "string" ? extra : JSON.stringify(extra) });
+	const mine = createD1Repository(db);
+	const theirs = www.createD1Repository(db);
+	same("listPosts", await mine.listPosts({ pageSize: 60 }), await theirs.listPosts({ pageSize: 60 }));
+	for (const kind of ["audio", "video", "article", "book"] as const) same(`listPosts ${kind}`, await mine.listPosts({ kind, pageSize: 60 }), await theirs.listPosts({ kind, pageSize: 60 }));
+	for (const [id] of rows) same(`getPostBySlug bai-${id}`, await mine.getPostBySlug(`bai-${id}`, SECTION), await theirs.getPostBySlug(`bai-${id}`, SECTION));
+	same("resolveMediaUrls", await mine.resolveMediaUrls(["m-audio", "m-cover", "m-ngoai", "không-có"]), await theirs.resolveMediaUrls(["m-audio", "m-cover", "m-ngoai", "không-có"]));
+	// Phía V3 tự nó cũng phải đọc đúng (không chỉ giống www): âm thanh, video, sách có bìa.
+	const byId = new Map((await mine.listPosts({ pageSize: 60 })).items.map((p) => [p.id, p]));
+	assert.equal(byId.get("1")?.kind, "audio");
+	assert.equal(byId.get("3")?.kind, "video");
+	assert.equal(byId.get("4")?.kind, "book");
+	assert.ok(byId.get("4")?.media?.cover, "sách có bìa");
+	assert.equal(byId.get("1")?.media?.duration, "45:10");
+});
