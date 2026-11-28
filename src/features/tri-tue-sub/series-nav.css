@@ -1,12 +1,12 @@
-/* Khối "Các phần khác trong bộ" ở trang bài kiểu cũ (nền tối, không trong .tt-root): có bộ biến --tt-nav-* của riêng nó (nâu tối, vàng).
-   Tệp riêng và nhỏ để trang bài thường không phải nạp tri-tue.css và tri-tue-sub.css. */
+/* Khối "Các phần khác trong bộ" ở trang bài kiểu cũ (nền tối): biến --tt-nav-* lấy --tt-* khi có (trong .tt-root), không thì dùng
+   nâu tối và vàng của site. Tệp riêng và nhỏ để trang bài thường không phải nạp tri-tue.css và tri-tue-sub.css. */
 .tt-sub-nav {
-	--tt-nav-card: #2c1c11;
-	--tt-nav-card-2: #1c130d;
-	--tt-nav-gold: #f2c14e;
-	--tt-nav-gold-soft: #ffe5a3;
-	--tt-nav-text: #e3d2c1;
-	--tt-nav-line: rgba(242, 193, 78, 0.3);
+	--tt-nav-card: var(--tt-card, #3a2a1e);
+	--tt-nav-card-2: var(--tt-tint, #33241a);
+	--tt-nav-gold: var(--tt-accent, #f2c14e);
+	--tt-nav-gold-soft: var(--tt-accent-2, #ffde59);
+	--tt-nav-text: var(--tt-body, #e3d2c1);
+	--tt-nav-line: var(--tt-line, rgba(242, 193, 78, 0.3));
 }
 .tt-sub-nav {
 	max-width: 56rem;
@@ -20,8 +20,11 @@
 }
 .tt-sub-nav h2 {
 	margin: 0 0 4px;
+	font-family: "UTM ClassizismAntiqua", "UTM Avo", serif;
 	font-size: 20px;
-	font-weight: 700;
+	font-weight: 400;
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
 	color: var(--tt-nav-gold);
 }
 .tt-sub-nav-sub {
@@ -54,7 +57,7 @@
 }
 .tt-sub-nav-item[aria-current="true"] {
 	border-color: var(--tt-nav-gold);
-	background: rgba(242, 193, 78, 0.1);
+	background: color-mix(in srgb, var(--tt-nav-gold) 12%, transparent);
 }
 .tt-sub-nav-item b {
 	flex: 0 0 auto;
