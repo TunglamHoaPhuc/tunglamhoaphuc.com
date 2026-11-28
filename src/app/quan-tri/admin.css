@@ -712,3 +712,7 @@ html:has(.tq-center),
 	margin: 0;
 	background: var(--tq-deep);
 }
+.tq-tt-card .tq-h2 .tq-badge {
+	white-space: normal;
+	max-width: 100%;
+}
