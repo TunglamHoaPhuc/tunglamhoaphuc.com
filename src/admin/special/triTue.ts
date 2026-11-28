@@ -1,13 +1,13 @@
 // The page Trí Tuệ Phật Pháp, block by block (setting keys page.tri-tue.<block>), with drafts at "<key>.draft": the same
 // way as the home page (home.ts). Editors with the update right write a draft; saving the live key (publish) needs the
 // publish right and removes the draft. The public site reads the live keys only (or a draft behind a preview code).
-import { isTriTueBlock, TRI_TUE_BLOCKS, TRI_TUE_DEFAULTS, type Kind, type TriTueBlock } from "../../libs/triTueSettings";
+import { isTriTueBlock, KINDS, TRI_TUE_BLOCKS, TRI_TUE_DEFAULTS, type Kind, type TriTueBlock } from "../../libs/triTueSettings";
 import type { AuthContext, Authed } from "../auth/service";
 import { bare } from "../../libs/content/normalize";
 import { text, type AdminStmt, type Row } from "../db";
 import { ApiError, notFound } from "../http/errors";
 import { mediaPath, replaceUsageStatements } from "../media/service";
-import { kindOfPost, KINDS } from "../content/postKind";
+import { kindOfRow as kindOfPost } from "../../libs/content/sources/d1";
 import { SERIES_SECTION } from "../content/series";
 import { searchWords } from "../content/search";
 import { audit, checkMediaAll, invalid, json } from "./common";
@@ -39,7 +39,7 @@ function collectMediaIds(value: unknown, into: Set<string>): void {
 
 // ------------------------------------------------------------------ posts of the section, by kind
 
-const POST_SELECT = `SELECT p.id, p.title, p.status, p.published_date, p.extra, p.videos, p.deleted_at, p.section, c.slug AS category_slug
+const POST_SELECT = `SELECT p.id, p.title, p.status, p.published_date, p.extra, p.videos, p.deleted_at, p.section, c.slug AS cat_slug
 	FROM post p LEFT JOIN category c ON c.id = p.category_id`;
 
 /** The number of published posts of the section, by kind. */

@@ -108,7 +108,7 @@ where r.post_id = ? and ${live("p")}
 order by r.position`;
 
 /** The kind of a post from its list row: the category slug and title, and the fields saved for the category (a sound, a YouTube id, a book). */
-function kindOfRow(row: Row): Kind {
+export function kindOfRow(row: Row): Kind {
 	const stored = json<unknown>(row.extra, {});
 	const extra = (stored && typeof stored === "object" ? stored : {}) as { audioMediaId?: string; audioUrl?: string; youtubeId?: string; book?: { title?: string; author?: string; coverMediaId?: string } };
 	const book = extra.book && (extra.book.title || extra.book.author || extra.book.coverMediaId) ? extra.book : null;

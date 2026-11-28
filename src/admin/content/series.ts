@@ -9,7 +9,8 @@ import { mediaPath, replaceUsageStatements } from "../media/service";
 import { revisionStatement } from "../revision";
 import { registerTrashable, trashStatement } from "../trash";
 import { audit, checkMedia, conflictOf, diffOf, invalid, slugFor, staleVersion, stamp, taken } from "../special/common";
-import { kindOfPost, type PostKind } from "./postKind";
+import { kindOfRow as kindOfPost } from "../../libs/content/sources/d1";
+import type { Kind as PostKind } from "../../libs/triTueSettings";
 
 /** The one section that has series. */
 export const SERIES_SECTION = "tri-tue-phat-phap";
@@ -70,7 +71,7 @@ async function findRow(ctx: { db: AdminDb }, id: string): Promise<Row> {
 async function partsOf(db: AdminDb, id: string): Promise<SeriesPart[]> {
 	const { results } = await db
 		.prepare(
-			`SELECT p.id, p.title, p.series_position, p.published_date, p.extra, p.videos, c.slug AS category_slug
+			`SELECT p.id, p.title, p.series_position, p.published_date, p.extra, p.videos, c.slug AS cat_slug
 			 FROM post p LEFT JOIN category c ON c.id = p.category_id
 			 WHERE p.series_id = ? AND p.deleted_at IS NULL ORDER BY p.series_position, p.published_date, p.id`,
 		)
