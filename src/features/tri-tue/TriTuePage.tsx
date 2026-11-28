@@ -10,14 +10,14 @@ const KIND_LABEL: Record<Kind, string> = { book: "Sách", article: "Bài viết"
 
 type KindSection = Extract<TtSection, { id: Kind }>;
 
-const Img = ({ image, priority = false, className }: { image: TtImage | null; priority?: boolean; className?: string }) =>
+const Img = ({ image, priority = false, className, sizes }: { image: TtImage | null; priority?: boolean; className?: string; sizes?: string }) =>
 	image ? (
 		// eslint-disable-next-line @next/next/no-img-element -- srcset và kích thước do fitImage/imageSrcSet tính sẵn
 		<img
 			className={className}
 			src={image.src}
 			srcSet={image.srcSet}
-			sizes={image.sizes}
+			sizes={sizes ?? image.sizes}
 			width={image.width}
 			height={image.height}
 			alt=""
@@ -28,7 +28,7 @@ const Img = ({ image, priority = false, className }: { image: TtImage | null; pr
 		/>
 	) : null;
 
-const Thumb = ({ item, slot, priority }: { item: TtItem; slot: Slot; priority?: boolean }) => <Img image={itemImage(item, slot)} priority={priority} />;
+const Thumb = ({ item, slot, priority, sizes }: { item: TtItem; slot: Slot; priority?: boolean; sizes?: string }) => <Img image={itemImage(item, slot)} priority={priority} sizes={sizes} />;
 
 /** Liên kết nội bộ qua Link, địa chỉ https:// mở như liên kết thường. */
 function Anchor({ href, className, children, ariaLabel }: { href: string; className?: string; children: ReactNode; ariaLabel?: string }) {
@@ -184,21 +184,31 @@ function Featured({ items }: { items: TtItem[] }) {
 	);
 }
 
+// Kệ sách tự thích ứng: 1 cuốn = thẻ ngang rộng, 2 cuốn = hai thẻ ngang chia đôi, từ 3 cuốn = lưới bìa dọc (xem .tt-shelf--* trong tri-tue.css).
+// Bìa gốc chỉ có bậc 240/360px nên khung bìa không bao giờ rộng hơn 240px (max-width) và sizes khai đúng bề ngang hiển thị.
+const SHELF_SIZES_ROW = "(min-width: 768px) 140px, 112px";
+const SHELF_SIZES_GRID = "(min-width: 1200px) 240px, (min-width: 992px) 22vw, (min-width: 576px) 30vw, 44vw";
+
 function Shelf({ section }: { section: KindSection }) {
+	const count = section.items.length;
+	const mode = count <= 1 ? "1" : count === 2 ? "2" : "grid";
+	const sizes = mode === "grid" ? SHELF_SIZES_GRID : SHELF_SIZES_ROW;
 	return (
 		<section className="tt-section tt-section--tint" id={section.anchor} aria-labelledby={`tt-h-${section.id}`}>
 			<div className="tt-container">
 				<SectionHead id={`tt-h-${section.id}`} eyebrow="Kệ sách" title={section.block.title} lead={section.block.lead} more={{ href: section.moreHref, label: section.block.moreLabel }} />
-				<ul className="tt-shelf">
+				<ul className={`tt-shelf tt-shelf--${mode}`}>
 					{section.items.map((item) => (
 						<li key={item.key} className="tt-book">
 							<div className="tt-book__cover" style={{ aspectRatio: `${SLOTS.cover.w} / ${SLOTS.cover.h}` }}>
-								<Thumb item={item} slot="cover" />
+								<Thumb item={item} slot="cover" sizes={sizes} />
 								{item.isSeries ? <SeriesBadge count={item.partCount} /> : null}
 							</div>
-							<h3 className="tt-title tt-title--book"><Anchor href={item.href}>{item.title}</Anchor></h3>
-							{item.author ? <p className="tt-meta">{item.author}</p> : null}
-							<span className="tt-book__read">Đọc <ArrowIcon /></span>
+							<div className="tt-book__text">
+								<h3 className="tt-title tt-title--book"><Anchor href={item.href}>{item.title}</Anchor></h3>
+								{item.author ? <p className="tt-meta">{item.author}</p> : null}
+								<span className="tt-book__read">Đọc <ArrowIcon /></span>
+							</div>
 						</li>
 					))}
 				</ul>
