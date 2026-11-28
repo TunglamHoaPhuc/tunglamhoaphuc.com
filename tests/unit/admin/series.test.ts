@@ -237,6 +237,34 @@ describe("giving a post a series from the post form", () => {
 		expect(trashed.status).toBe(400);
 	});
 
+	it("lets only someone who may update series put a post in one, take it out or renumber it (an author with series.view cannot)", async () => {
+		const w = await world();
+		const { client, created: series } = await make(w);
+		const sid = series.data.id as string;
+		const author = await w.as("author@example.test");
+		const refused = await author.call("POST", "posts", input({ seriesId: sid }));
+		expect(refused.status, JSON.stringify(refused.json)).toBe(403);
+		expect(refused.error.code).toBe("needs_publisher");
+		expect((await author.call("POST", "posts", input({ seriesPosition: 3 }))).status).toBe(403);
+		const mine = await author.call("POST", "posts", input({ title: "Bài của tác giả" }));
+		expect(mine.status, JSON.stringify(mine.json)).toBe(200);
+		const id = mine.data.id as string;
+		const join = await author.call("PATCH", `posts/${id}`, { version: mine.data.version, seriesId: sid });
+		expect(join.status).toBe(403);
+		expect(row(w, "SELECT series_id FROM post WHERE id = ?", id)).toEqual({ series_id: null });
+		// An author's post that does not touch the series is saved as before, and saying the same series again is not a change.
+		const titled = await author.call("PATCH", `posts/${id}`, { version: mine.data.version, title: "Đổi tên", seriesId: null, seriesPosition: 0 });
+		expect(titled.status, JSON.stringify(titled.json)).toBe(200);
+		// The editor puts it in; the author can then edit the title but not take it out or renumber.
+		const put = await client.call("PATCH", `posts/${id}`, { version: titled.data.version, seriesId: sid, seriesPosition: 1 });
+		expect(put.status, JSON.stringify(put.json)).toBe(200);
+		const draftEdit = await author.call("PATCH", `posts/${id}`, { version: put.data.version, title: "Lại đổi tên", seriesId: sid, seriesPosition: 1 });
+		expect(draftEdit.status, JSON.stringify(draftEdit.json)).toBe(200);
+		expect((await author.call("PATCH", `posts/${id}`, { version: draftEdit.data.version, seriesId: null })).status).toBe(403);
+		expect((await author.call("PATCH", `posts/${id}`, { version: draftEdit.data.version, seriesPosition: 4 })).status).toBe(403);
+		expect(row(w, "SELECT series_id, series_position FROM post WHERE id = ?", id)).toEqual({ series_id: sid, series_position: 1 });
+	});
+
 	it("a copy of a post is not another part of the series", async () => {
 		const w = await world();
 		const { client, created: series } = await make(w);

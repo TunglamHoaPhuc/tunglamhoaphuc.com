@@ -164,6 +164,11 @@ function mayPin(by: Authed, kind: Kind, touchesPinned: boolean) {
 	if (touchesPinned && !can(by.permissions, kind.module, "publish")) throw new ApiError(403, "needs_publisher", "Ghim bài lên đầu danh sách cần quyền xuất bản; hãy nhờ biên tập viên.");
 }
 
+/** Putting a post into a series, taking it out or changing its part number rearranges the series: that is the series.update right, not the author's. */
+function maySeries(by: Authed, kind: Kind, touchesSeries: boolean) {
+	if (kind.table === "post" && touchesSeries && !can(by.permissions, "series", "update")) throw new ApiError(403, "needs_publisher", "Gán bài vào bộ hoặc đổi phần số cần quyền sửa bộ bài; hãy nhờ biên tập viên.");
+}
+
 const rightsOn = (by: Authed, kind: Kind, row: Row) => ({
 	canUpdate: can(by.permissions, kind.module, "update", { userId: by.user.id, ownerId: ownerOf(row) }) && (!["published", "scheduled"].includes(text(row.status)) || can(by.permissions, kind.module, "publish")),
 	canDelete: can(by.permissions, kind.module, "delete", { userId: by.user.id, ownerId: ownerOf(row) }) && (!["published", "scheduled"].includes(text(row.status)) || can(by.permissions, kind.module, "publish")),
@@ -860,6 +865,7 @@ const summaryOf = (kind: Kind, keys: string[]) => {
 export async function createItem(ctx: AuthContext, by: Authed, kind: Kind, input: State, opts: { summary?: string; action?: string } = {}): Promise<ContentDetail> {
 	const prepared = await prepare(ctx.db, kind, null, input, null, null);
 	mayPin(by, kind, prepared.next.pinned === true);
+	maySeries(by, kind, !!prepared.next.seriesId || !!prepared.next.seriesPosition);
 	const id = newId(kind.idPrefix, ctx.now().getTime());
 	const now = iso(ctx);
 	const next: State = { ...prepared.next, status: "draft", publishAt: null };
@@ -904,6 +910,7 @@ export async function updateItem(ctx: AuthContext, by: Authed, kind: Kind, id: s
 	void _ignored;
 	const prepared = await prepare(ctx.db, kind, current, changes, row, id, opts.action === "restore");
 	mayPin(by, kind, prepared.changedKeys.includes("pinned"));
+	maySeries(by, kind, prepared.changedKeys.includes("seriesId") || prepared.changedKeys.includes("seriesPosition"));
 	if (!prepared.changedKeys.length && !opts.summary) return { ...(await detailOf(ctx, by, kind, row)), bodyChanged: prepared.bodyChanged };
 
 	const next: State = { ...prepared.next, status: current.status, publishAt: current.publishAt };
