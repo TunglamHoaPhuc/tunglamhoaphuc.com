@@ -1,24 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { addPin, flatSeries, layoutRows, pinName, previewUrl, rowsOf, warningsFor } from "@/components/admin/tri-tue/logic";
+import { addPin, layoutRows, pinName, previewUrl, rowsOf, warningsFor } from "@/components/admin/tri-tue/logic";
 import { SECTION_IDS } from "@/libs/triTueSettings";
 
 describe("rowsOf", () => {
-	it("takes a bare array, the named list, or the only list of an object", () => {
-		expect(rowsOf([{ id: "a" }])).toEqual([{ id: "a" }]);
+	it("takes the named list of the answer, nothing else", () => {
 		expect(rowsOf({ series: [{ id: "a" }], total: 1 }, "series")).toEqual([{ id: "a" }]);
-		expect(rowsOf({ items: [{ id: "b" }] })).toEqual([{ id: "b" }]);
-		expect(rowsOf(null)).toEqual([]);
-		expect(rowsOf({ total: 0 })).toEqual([]);
-	});
-});
-
-describe("flatSeries", () => {
-	it("reads a flat answer and a wrapped one alike", () => {
-		expect(flatSeries<{ title: string }>({ title: "A", posts: [1] })?.title).toBe("A");
-		const wrapped = flatSeries<{ title: string }>({ series: { title: "B" }, posts: [2] });
-		expect(wrapped?.title).toBe("B");
-		expect(wrapped?.posts).toEqual([2]);
-		expect(flatSeries(null)).toBeNull();
+		expect(rowsOf({ items: [{ id: "b" }] }, "items")).toEqual([{ id: "b" }]);
+		expect(rowsOf({ items: [{ id: "b" }] }, "series")).toEqual([]);
+		expect(rowsOf([{ id: "a" }], "items")).toEqual([]);
+		expect(rowsOf(null, "items")).toEqual([]);
 	});
 });
 
@@ -59,12 +49,11 @@ describe("warningsFor and previewUrl", () => {
 		expect(warningsFor([{ block: "featured", message: "x" }, { block: "book", message: "y" }], "book")).toEqual(["y"]);
 		expect(warningsFor(undefined, "book")).toEqual([]);
 	});
-	it("accepts a site address or a token, nothing else", () => {
-		expect(previewUrl({ url: "/tri-tue-phat-phap?xem-thu=abc" })).toBe("/tri-tue-phat-phap?xem-thu=abc");
-		expect(previewUrl({ url: "https://www.tunglamhoaphuc.com/x" })).toBe("https://www.tunglamhoaphuc.com/x");
-		expect(previewUrl({ url: "javascript:alert(1)" })).toBeNull();
-		expect(previewUrl({ url: "//evil.test" })).toBeNull();
-		expect(previewUrl({ token: "abc.def" })).toBe("/tri-tue-phat-phap?xem-thu=abc.def");
-		expect(previewUrl({ token: "a b" })).toBeNull();
+	it("accepts a path of this site, nothing else", () => {
+		expect(previewUrl({ path: "/tri-tue-phat-phap?xem-thu=abc" })).toBe("/tri-tue-phat-phap?xem-thu=abc");
+		expect(previewUrl({ path: "https://evil.test/x" })).toBeNull();
+		expect(previewUrl({ path: "//evil.test" })).toBeNull();
+		expect(previewUrl({ path: "/\\evil.test" })).toBeNull();
+		expect(previewUrl({})).toBeNull();
 	});
 });

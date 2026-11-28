@@ -223,6 +223,18 @@ describe("pins that lead nowhere", () => {
 	});
 });
 
+describe("names of the pins", () => {
+	it("answers pinTitles for the pins of the live value and of the draft, and leaves out what does not exist", async () => {
+		const w = await world();
+		const ed = await editor(w);
+		const series = await ed.call("POST", "series", { title: "Bộ Pháp Âm" });
+		await ed.call("PUT", "tri-tue/audio", { value: { ...KIND, pins: [{ type: "post", id: "audio-1" }, { type: "series", id: series.data.id }] }, publish: true });
+		await ed.call("PUT", "tri-tue/featured", { value: { mode: "pinned", pins: [{ type: "post", id: "article-1" }] } });
+		const got = await ed.call("GET", "tri-tue");
+		expect(got.data.pinTitles).toEqual({ "post:audio-1": "Pháp âm Vãng sanh", [`series:${series.data.id}`]: "Bộ Pháp Âm", "post:article-1": "Bài viết về Bồ Đề tâm" });
+	});
+});
+
 describe("finding something to pin", () => {
 	it("finds published posts of the section by words without accents, with kind and date, at most 20", async () => {
 		const w = await world();

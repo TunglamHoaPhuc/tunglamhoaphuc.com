@@ -64,7 +64,7 @@ function BlockPanel({ state, ctx, value, preview, children, errors, onErrors, ex
 			"preview",
 			async () => {
 				try {
-					const link = await api<{ url?: string; token?: string; expiresAt?: string }>("POST", "tri-tue/preview-token", {});
+					const link = await api<{ token: string; expiresAt: string; path: string }>("POST", "tri-tue/preview-token", {});
 					const url = previewUrl(link);
 					if (!url) throw new Error("Máy chủ không trả địa chỉ xem thử.");
 					if (tab) {

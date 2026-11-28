@@ -51,7 +51,7 @@ Cột kiểm toán của `series` theo đúng kiểu `audited()` trong `src/db/s
 
 | Phương thức, đường dẫn | Quyền | Việc |
 |---|---|---|
-| GET `tri-tue` | pageTriTue.view | Trả `{ blocks: [{block,key,label,live,draft,hasDraft}], media: {id→url}, defaults, counts: {book,article,audio,video}, warnings: [{block,message}] }` (warnings: mục ghim trỏ tới thứ đã xóa/ẩn) |
+| GET `tri-tue` | pageTriTue.view | Trả `{ blocks: [{block,key,label,live,draft,hasDraft}], media: {id→url}, defaults, counts: {book,article,audio,video}, pinTitles: {"post:<id>"|"series:<id>" → tên}, warnings: [{block,message}] }` (warnings: mục ghim trỏ tới thứ đã xóa/ẩn) |
 | PUT `tri-tue/:block` | pageTriTue.update (publish: .publish) | Body `{ value, publish? }`, như `home/:block` |
 | POST `tri-tue/:block/publish` | pageTriTue.publish | Xuất bản bản nháp |
 | DELETE `tri-tue/:block/draft` | pageTriTue.update | Bỏ nháp |
@@ -113,3 +113,9 @@ Không đổi đường dẫn, quyền hay SQL; chỉ nói rõ những gì hợp
 - Migration `0006`: vai trò Author thật chỉ nhận `series.view` (không nhận create/update/delete dù có ở `posts`), cho khớp vai trò mẫu "Author: chỉ view"; quyền `own` ở `posts` không được chép sang `series` vì bộ không có kiểm chủ sở hữu.
 - Thùng rác: loại `series` có `isLive: () => false` (bộ không có quyền xuất bản riêng, và chỉ hiện khi còn phần hiển thị); khôi phục bộ không gắn lại các bài đã được thả ra.
 - Cần thêm vào `tests/unit/helpers/permissionTable.ts` (tệp trợ giúp, không phải test cũ) các dòng tuyến và quyền mới, vì test ma trận quyền buộc mọi tuyến mới phải có mặt ở đó.
+
+### Ghép admin, 28/11/2026: chốt hình dạng
+
+- `GET tri-tue` có thêm `pinTitles` (tên các mục ghim của bản live và nháp); `POST tri-tue/preview-token` trả `{ token, expiresAt, path }`, giao diện dùng `path`.
+- Giao diện không còn đọc "cả hai dạng": `series` → `{ series }`, `series/options` và `tri-tue/pin-options` → `{ items }`, `GET series/:id` phẳng kèm `posts` và `coverUrl`.
+- Loại bài ở admin dùng đúng một hàm: `kindOfRow` của `src/libs/content/sources/d1.ts` (gọi `mediaTypeOf` của `kind.ts`); `postKind.ts` đã xóa.

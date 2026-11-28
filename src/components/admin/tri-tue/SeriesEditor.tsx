@@ -11,20 +11,19 @@ import { useAdmin } from "../AdminProvider";
 import { useDebounced } from "../media/imageTools";
 import { ConfirmDelete, Feedback, moved, MoveButtons, PictureField } from "../special/kit";
 import { Alert, Badge, Button, EmptyState, errorText, fieldErrors, Loading, PageHeader, SelectField, TextArea, TextField } from "../ui";
-import { flatSeries, KIND_LABELS, rowsOf } from "./logic";
+import { KIND_LABELS } from "./logic";
 import { SERIES_STATUS } from "./SeriesList";
 
 const SECTION = "tri-tue-phat-phap";
 
 type Part = { id: string; title: string; kind?: string; date?: string };
-type Detail = { id: string; slug: string; title: string; description: string; coverMediaId: string | null; coverUrl?: string | null; status: string; version: number; parts: Part[] };
+type Detail = { id: string; slug: string; title: string; description: string; coverMediaId: string | null; coverUrl: string; status: string; version: number; parts: Part[] };
 type PostRow = { id: string; title: string; publishedDate: string | null };
 
 function detailOf(data: unknown): Detail | null {
-	const flat = flatSeries<Omit<Detail, "parts">>(data);
-	if (!flat) return null;
-	const parts = rowsOf<Part>(flat.posts, "posts");
-	return { ...flat, description: flat.description ?? "", coverMediaId: flat.coverMediaId ?? null, parts } as Detail;
+	if (!data || typeof data !== "object") return null;
+	const { posts, ...series } = data as Omit<Detail, "parts"> & { posts: Part[] };
+	return { ...series, parts: posts ?? [] };
 }
 
 const isConflict = (caught: unknown) => caught instanceof ApiClientError && caught.status === 409;
@@ -75,7 +74,7 @@ function EditorBody({ id, initial, fetchDetail, onReload }: { id?: string; initi
 	const canUpdate = id ? can("series", "update") : can("series", "create");
 	const [version, setVersion] = useState(initial?.version ?? 0);
 	const [info, setInfo] = useState({ title: initial?.title ?? "", slug: initial?.slug ?? "", description: initial?.description ?? "", status: initial?.status ?? "published" });
-	const [cover, setCover] = useState<{ id: string; url: string } | null>(initial?.coverMediaId ? { id: initial.coverMediaId, url: initial.coverUrl ?? "" } : null);
+	const [cover, setCover] = useState<{ id: string; url: string } | null>(initial?.coverMediaId ? { id: initial.coverMediaId, url: initial.coverUrl } : null);
 	const [parts, setParts] = useState<Part[]>(initial?.parts ?? []);
 	const [busy, setBusy] = useState("");
 	const [error, setError] = useState("");

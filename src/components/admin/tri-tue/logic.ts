@@ -14,24 +14,10 @@ export const SECTION_LABELS: Record<SectionId, string> = {
 
 export const KIND_LABELS: Record<string, string> = { book: "Sách", article: "Bài viết", audio: "Pháp âm", video: "Video" };
 
-/** The rows of a list answer: the contract gives a row shape, not the envelope, so a bare array and `{ <name>: [...] }` both work. */
-export function rowsOf<T>(data: unknown, name?: string): T[] {
-	if (Array.isArray(data)) return data as T[];
-	if (data && typeof data === "object") {
-		const record = data as Record<string, unknown>;
-		if (name && Array.isArray(record[name])) return record[name] as T[];
-		const first = Object.values(record).find((value) => Array.isArray(value));
-		if (first) return first as T[];
-	}
-	return [];
-}
-
-/** The series of a detail answer, flat or wrapped as `{ series, posts }`. */
-export function flatSeries<T extends object>(data: unknown): (T & { posts?: unknown }) | null {
-	if (!data || typeof data !== "object") return null;
-	const record = data as Record<string, unknown>;
-	if (record.series && typeof record.series === "object") return { ...(record.series as T), posts: record.posts ?? (record.series as Record<string, unknown>).posts };
-	return record as T & { posts?: unknown };
+/** The rows of a list answer, which the server always sends as `{ <name>: [...] }` (series, items). */
+export function rowsOf<T>(data: unknown, name: string): T[] {
+	const list = data && typeof data === "object" ? (data as Record<string, unknown>)[name] : null;
+	return Array.isArray(list) ? (list as T[]) : [];
 }
 
 /** A pin list with `pin` added: no duplicate, at most `max`. Returns the same list when nothing changes. */
@@ -58,9 +44,7 @@ export function layoutRows(raw: unknown): { id: SectionId; enabled: boolean }[] 
 /** The server's warnings for one block. */
 export const warningsFor = (warnings: { block: string; message: string }[] | undefined, block: string) => (warnings ?? []).filter((item) => item.block === block).map((item) => item.message);
 
-/** The address `<site>/tri-tue-phat-phap?xem-thu=<token>` from either answer shape of the preview call. */
-export function previewUrl(answer: { url?: string; token?: string }): string | null {
-	if (answer.url && /^(\/|https:\/\/)/.test(answer.url) && !answer.url.startsWith("//")) return answer.url;
-	if (answer.token && /^[\w.-]+$/.test(answer.token)) return `/tri-tue-phat-phap?xem-thu=${answer.token}`;
-	return null;
+/** The address the server gives for the preview (`path`): a path of this site only. */
+export function previewUrl(answer: { path?: string }): string | null {
+	return answer.path && /^\/[^/\\]/.test(answer.path) ? answer.path : null;
 }

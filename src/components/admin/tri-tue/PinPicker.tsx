@@ -23,7 +23,7 @@ export function PinPicker({ label, pins, max, titles, onChange, onTitle, disable
 		if (disabled) return;
 		let alive = true;
 		api<unknown>("GET", `tri-tue/pin-options?${new URLSearchParams({ q: search, type })}`)
-			.then((data) => alive && setFound({ key, rows: rowsOf<PinOption>(data, "options"), error: "" }))
+			.then((data) => alive && setFound({ key, rows: rowsOf<PinOption>(data, "items"), error: "" }))
 			.catch((caught) => alive && setFound({ key, rows: [], error: errorText(caught) }));
 		return () => {
 			alive = false;

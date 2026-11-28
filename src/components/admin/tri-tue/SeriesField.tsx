@@ -13,7 +13,7 @@ export function SeriesField({ seriesId, position, onChange, errors }: { seriesId
 	useEffect(() => {
 		let alive = true;
 		api<unknown>("GET", "series/options")
-			.then((data) => alive && setState({ rows: rowsOf<Option>(data, "series"), error: "" }))
+			.then((data) => alive && setState({ rows: rowsOf<Option>(data, "items"), error: "" }))
 			.catch((caught) => alive && setState({ rows: [], error: errorText(caught) }));
 		return () => {
 			alive = false;

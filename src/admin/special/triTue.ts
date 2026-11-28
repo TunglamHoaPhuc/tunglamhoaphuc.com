@@ -86,6 +86,22 @@ async function pinWarning(ctx: AuthContext, block: TriTueBlock, pin: Pin): Promi
 	return null;
 }
 
+/** The titles of the pinned posts and series of every block (live and draft), as `"post:<id>"` / `"series:<id>"`, for the editor to name them. */
+async function pinTitlesOf(ctx: AuthContext, blocks: BlockState[]): Promise<Record<string, string>> {
+	const titles: Record<string, string> = {};
+	for (const state of blocks) {
+		for (const value of [state.live, state.draft]) {
+			for (const pin of pinsOf(state.block, value)) {
+				const key = `${pin.type}:${pin.id}`;
+				if (key in titles) continue;
+				const row = await ctx.db.prepare(pin.type === "series" ? "SELECT title FROM series WHERE id = ?" : "SELECT title FROM post WHERE id = ?").bind(pin.id).first();
+				if (row) titles[key] = text(row.title);
+			}
+		}
+	}
+	return titles;
+}
+
 async function warningsOf(ctx: AuthContext, blocks: BlockState[]): Promise<{ block: TriTueBlock; message: string }[]> {
 	const out: { block: TriTueBlock; message: string }[] = [];
 	for (const state of blocks) {
@@ -109,7 +125,7 @@ export async function getTriTue(ctx: AuthContext) {
 		const row = await ctx.db.prepare("SELECT r2_key, url FROM media WHERE id = ? AND deleted_at IS NULL").bind(id).first();
 		if (row) media[id] = mediaPath(text(row.r2_key) || null, text(row.url) || null);
 	}
-	return { blocks, media, defaults: TRI_TUE_DEFAULTS, counts: await countByKind(ctx), warnings: await warningsOf(ctx, blocks) };
+	return { blocks, media, defaults: TRI_TUE_DEFAULTS, counts: await countByKind(ctx), pinTitles: await pinTitlesOf(ctx, blocks), warnings: await warningsOf(ctx, blocks) };
 }
 
 // ------------------------------------------------------------------ pin options
