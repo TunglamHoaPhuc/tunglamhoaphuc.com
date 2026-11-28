@@ -44,7 +44,13 @@ export function layoutRows(raw: unknown): { id: SectionId; enabled: boolean }[] 
 /** The server's warnings for one block. */
 export const warningsFor = (warnings: { block: string; message: string }[] | undefined, block: string) => (warnings ?? []).filter((item) => item.block === block).map((item) => item.message);
 
-/** The address the server gives for the preview (`path`): a path of this site only. */
+/** The address the server gives for the preview (`path`): an absolute https address of the public site (not a path of the admin, not http). */
 export function previewUrl(answer: { path?: string }): string | null {
-	return answer.path && /^\/[^/\\]/.test(answer.path) ? answer.path : null;
+	if (!answer.path) return null;
+	try {
+		const url = new URL(answer.path);
+		return url.protocol === "https:" && !url.username && !url.password && url.hostname.includes(".") ? url.href : null;
+	} catch {
+		return null;
+	}
 }

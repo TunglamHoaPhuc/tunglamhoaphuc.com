@@ -49,11 +49,13 @@ describe("warningsFor and previewUrl", () => {
 		expect(warningsFor([{ block: "featured", message: "x" }, { block: "book", message: "y" }], "book")).toEqual(["y"]);
 		expect(warningsFor(undefined, "book")).toEqual([]);
 	});
-	it("accepts a path of this site, nothing else", () => {
-		expect(previewUrl({ path: "/tri-tue-phat-phap?xem-thu=abc" })).toBe("/tri-tue-phat-phap?xem-thu=abc");
-		expect(previewUrl({ path: "https://evil.test/x" })).toBeNull();
+	it("accepts an absolute https address of the public site, nothing else", () => {
+		expect(previewUrl({ path: "https://v3.tunglamhoaphuc.com/tri-tue-phat-phap?xem-thu=abc" })).toBe("https://v3.tunglamhoaphuc.com/tri-tue-phat-phap?xem-thu=abc");
+		expect(previewUrl({ path: "/tri-tue-phat-phap?xem-thu=abc" })).toBeNull(); // a path would open the admin's own origin
+		expect(previewUrl({ path: "http://v3.tunglamhoaphuc.com/x" })).toBeNull();
 		expect(previewUrl({ path: "//evil.test" })).toBeNull();
-		expect(previewUrl({ path: "/\\evil.test" })).toBeNull();
+		expect(previewUrl({ path: "javascript:alert(1)" })).toBeNull();
+		expect(previewUrl({ path: "https://user:pw@v3.tunglamhoaphuc.com/x" })).toBeNull();
 		expect(previewUrl({})).toBeNull();
 	});
 });

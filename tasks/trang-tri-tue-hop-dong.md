@@ -63,7 +63,7 @@ Cột kiểm toán của `series` theo đúng kiểu `audited()` trong `src/db/s
 | PUT `series/:id/parts` | series.update | Đặt lại danh sách phần: `{ version, postIds: string[] }` (thứ tự = vị trí; bài không còn trong danh sách bị gỡ khỏi bộ) |
 | DELETE `series/:id` | series.delete | Vào thùng rác; các bài về không thuộc bộ nào. Trả 204 |
 | GET `series/options?q=` | posts.view | Cho ô "Thuộc bộ" trong biểu mẫu bài. Trả `{ items: [{id,title,slug,status,partCount}] }` (≤20) |
-| POST `tri-tue/preview-token` | pageTriTue.update | Mã xem thử có hạn 30 phút cho cả trang (`signPreview` với `{kind:"tri-tue", id:"trang", version:0}`). Trả `{ token, expiresAt, path: "/tri-tue-phat-phap?xem-thu=<token>" }` |
+| POST `tri-tue/preview-token` | pageTriTue.update | Mã xem thử có hạn 30 phút cho cả trang (`signPreview` với `{kind:"tri-tue", id:"trang", version:0}`). Trả `{ token, expiresAt, path }`, `path` là URL tuyệt đối `<origin>/tri-tue-phat-phap?xem-thu=<token>` (xem "Sửa sau rà soát" cuối tệp) |
 
 Mọi ghi là một `db.batch` (thay đổi + nhật ký + ghi nhận ảnh dùng); sửa đồng thời chặn bằng `version`. Trường mới của bài (lưu qua `PATCH posts/:id` và `POST posts`, có trong dữ liệu trả về): `seriesId?: string | null`, `seriesPosition?: number` — chỉ thêm vào schema lưu bài (tùy chọn); thiếu trường thì không đổi giá trị đang có. Gán bài vào bộ qua biểu mẫu bài cũng phải đi qua cùng kiểm tra bộ tồn tại, cùng section.
 
@@ -119,3 +119,10 @@ Không đổi đường dẫn, quyền hay SQL; chỉ nói rõ những gì hợp
 - `GET tri-tue` có thêm `pinTitles` (tên các mục ghim của bản live và nháp); `POST tri-tue/preview-token` trả `{ token, expiresAt, path }`, giao diện dùng `path`.
 - Giao diện không còn đọc "cả hai dạng": `series` → `{ series }`, `series/options` và `tri-tue/pin-options` → `{ items }`, `GET series/:id` phẳng kèm `posts` và `coverUrl`.
 - Loại bài ở admin dùng đúng một hàm: `kindOfRow` của `src/libs/content/sources/d1.ts` (gọi `mediaTypeOf` của `kind.ts`); `postKind.ts` đã xóa.
+
+### Sửa sau rà soát, 28/11/2026: xem thử dùng khóa riêng và URL tuyệt đối
+
+- `POST tri-tue/preview-token` ký bằng `PREVIEW_SECRET` (biến môi trường riêng, không dùng và không dẫn xuất từ `ADMIN_JWT_SECRET`); thiếu thì 503 "Xem thử chưa được bật: thiếu PREVIEW_SECRET". Chỉ trang này dùng khóa riêng; mã xem thử của bài viết giữ khóa cũ. **V3 phải kiểm mã bằng chính `PREVIEW_SECRET` này** (cùng giá trị ở hai Worker; giá trị do chủ dự án đặt, không ghi vào repo).
+- `path` là URL tuyệt đối tới origin công khai `PUBLIC_PREVIEW_ORIGIN` (mặc định `https://v3.tunglamhoaphuc.com`; chỉ https, tên miền hợp lệ, không đường dẫn; sai thì 503). Phản hồi `{ token, expiresAt, path }`, `path` = `<origin>/tri-tue-phat-phap?xem-thu=<token>`. Chi tiết vận hành: `docs/van-hanh/d1.md` mục 8.
+- Thông báo lỗi khi gán bài vào bộ: gán, gỡ hoặc đổi phần số của một bài qua biểu mẫu bài cần `series.update` (403 `needs_publisher`).
+- Slug chuyên mục và bài của section `tri-tue-phat-phap` không được là `bo`, `xem-thu`, `hoc-tieng-tang`, `di-qua-kho-vui-cuoc-doi`.

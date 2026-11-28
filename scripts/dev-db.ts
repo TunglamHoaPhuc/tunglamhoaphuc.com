@@ -37,6 +37,8 @@ function initVars() {
 	const lines = [
 		`ADMIN_JWT_SECRET=${randomBytes(48).toString("base64url")}`,
 		`ADMIN_ENC_KEY=${randomBytes(32).toString("base64")}`,
+		// the preview code of the page Trí Tuệ Phật Pháp has its own key (never ADMIN_JWT_SECRET); without it "Xem thử bản nháp" answers 503
+		`PREVIEW_SECRET=${randomBytes(32).toString("base64url")}`,
 		"ADMIN_BASE_URL=http://localhost:3001",
 		"ADMIN_SEED_EMAIL=admin@localhost.test",
 		`ADMIN_SEED_PASSWORD=${randomBytes(12).toString("base64url")}`,

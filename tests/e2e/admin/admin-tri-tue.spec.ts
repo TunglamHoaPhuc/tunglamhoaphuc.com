@@ -104,11 +104,14 @@ test.describe("Trang Trí Tuệ Phật Pháp", () => {
 		expect(storedSetting("page.tri-tue.header.draft")).toMatchObject({ title: "Trí Tuệ Phật Pháp — bản thử" });
 		expect(storedSetting("page.tri-tue.header")).toBeUndefined();
 
-		// "Xem thử bản nháp" opens the public page with the preview code (the server's `path`) in a new tab
+		// "Xem thử bản nháp" opens the public page (an absolute address on the public preview origin, not the admin's) with the preview
+		// code in a new tab; the public site itself is not called from the test.
+		await context.route("https://v3.tunglamhoaphuc.com/**", (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<title>xem thử</title>" }));
 		const opened = context.waitForEvent("page");
 		await header.getByRole("button", { name: "Xem thử bản nháp" }).click();
 		const tab = await opened;
-		await expect.poll(() => tab.url()).toMatch(/\/tri-tue-phat-phap\?xem-thu=[\w.-]+/);
+		await expect.poll(() => tab.url()).toMatch(/^https:\/\/v3\.tunglamhoaphuc\.com\/tri-tue-phat-phap\?xem-thu=[\w.-]+$/);
+		expect(new URL(tab.url()).origin).not.toBe(new URL(baseURL!).origin);
 		await tab.close();
 
 		// publish: live now holds the value, the draft is gone

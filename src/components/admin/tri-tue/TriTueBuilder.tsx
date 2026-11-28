@@ -68,7 +68,7 @@ function BlockPanel({ state, ctx, value, preview, children, errors, onErrors, ex
 					const url = previewUrl(link);
 					if (!url) throw new Error("Máy chủ không trả địa chỉ xem thử.");
 					if (tab) {
-						tab.opener = null;
+						tab.opener = null; // rel=noopener: the public page cannot reach back into the admin
 						tab.location.href = url;
 					} else window.location.assign(url);
 					setNotice(link.expiresAt ? `Đã mở bản xem thử; liên kết dùng được tới ${when(link.expiresAt)}.` : "Đã mở bản xem thử.");

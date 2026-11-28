@@ -269,27 +269,56 @@ describe("finding something to pin", () => {
 });
 
 describe("the preview code of the page", () => {
-	const SECRET = "j".repeat(40);
-
-	it("is signed for the whole page, checks with verifyPreview, and gives the address to open", async () => {
+	const SECRET = "p".repeat(40);
+	const ADMIN_SECRET = "j".repeat(40);
+	const worldWithKey = async (env: Record<string, string> = {}) => {
 		const w = await world();
+		Object.assign(w.deps.env, { PREVIEW_SECRET: SECRET }, env);
+		return w;
+	};
+
+	it("is signed with PREVIEW_SECRET for the whole page, checks with verifyPreview, and gives the absolute address to open", async () => {
+		const w = await worldWithKey();
 		const got = await (await editor(w)).call("POST", "tri-tue/preview-token");
 		expect(got.status, JSON.stringify(got.json)).toBe(200);
 		const { token, expiresAt, path } = got.data as { token: string; expiresAt: string; path: string };
-		expect(path).toBe(`/tri-tue-phat-phap?xem-thu=${encodeURIComponent(token)}`);
+		expect(path).toBe(`https://v3.tunglamhoaphuc.com/tri-tue-phat-phap?xem-thu=${encodeURIComponent(token)}`);
+		expect(new URL(path).origin).toBe("https://v3.tunglamhoaphuc.com");
 		const claims = await verifyPreview(token, "tri-tue", "trang", SECRET, new Date());
 		expect(claims).toMatchObject({ kind: "tri-tue", id: "trang", version: 0 });
 		expect(new Date(expiresAt).getTime()).toBe(claims!.expires);
 		expect(claims!.expires - Date.now()).toBeGreaterThan(PREVIEW_TTL_MS - 5000);
-		// Not a code for a post, not under another secret, and it runs out.
+		// Not a code for a post, not under another secret (the admin's own token key included), and it runs out.
 		expect(await verifyPreview(token, "posts", "trang", SECRET, new Date())).toBeNull();
+		expect(await verifyPreview(token, "tri-tue", "trang", ADMIN_SECRET, new Date())).toBeNull();
 		expect(await verifyPreview(token, "tri-tue", "trang", "k".repeat(40), new Date())).toBeNull();
 		expect(await verifyPreview(token, "tri-tue", "trang", SECRET, new Date(Date.now() + PREVIEW_TTL_MS + 1000))).toBeNull();
 		expect(await verifyPreview(`${token}x`, "tri-tue", "trang", SECRET, new Date())).toBeNull();
 	});
 
-	it("needs the update right: an author and a viewer role are refused", async () => {
+	it("takes the origin from PUBLIC_PREVIEW_ORIGIN, and is closed on an origin that is not a plain https host", async () => {
+		const w = await worldWithKey({ PUBLIC_PREVIEW_ORIGIN: "https://xem-thu.tunglamhoaphuc.com/" });
+		const ok = await (await editor(w)).call("POST", "tri-tue/preview-token");
+		expect(ok.status, JSON.stringify(ok.json)).toBe(200);
+		expect(new URL(ok.data.path).origin).toBe("https://xem-thu.tunglamhoaphuc.com");
+		for (const bad of ["http://v3.tunglamhoaphuc.com", "https://user:pw@v3.tunglamhoaphuc.com", "https://v3.tunglamhoaphuc.com/duong-dan", "https://localhost", "javascript:alert(1)", "https://bad host.test"]) {
+			w.deps.env.PUBLIC_PREVIEW_ORIGIN = bad;
+			const refused = await (await editor(w)).call("POST", "tri-tue/preview-token");
+			expect(refused.status, bad).toBe(503);
+			expect(refused.error.message).toContain("PUBLIC_PREVIEW_ORIGIN");
+		}
+	});
+
+	it("is closed without PREVIEW_SECRET (503), and never falls back to ADMIN_JWT_SECRET", async () => {
 		const w = await world();
+		const refused = await (await editor(w)).call("POST", "tri-tue/preview-token");
+		expect(refused.status).toBe(503);
+		expect(refused.error.message).toBe("Xem thử chưa được bật: thiếu PREVIEW_SECRET.");
+		expect(JSON.stringify(refused.json)).not.toContain("token");
+	});
+
+	it("needs the update right: an author and a viewer role are refused", async () => {
+		const w = await worldWithKey();
 		expect((await (await w.as("author@example.test")).call("POST", "tri-tue/preview-token")).status).toBe(403);
 		expect((await (await w.as("viewer@example.test")).call("POST", "tri-tue/preview-token")).status).toBe(403);
 	});

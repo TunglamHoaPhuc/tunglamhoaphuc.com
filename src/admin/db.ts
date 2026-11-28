@@ -24,6 +24,10 @@ export type AdminEnv = {
 	ADMIN_ENC_KEY: string;
 	/** The one address the admin answers on, e.g. https://www.tunglamhoaphuc.com */
 	ADMIN_BASE_URL: string;
+	/** Signs the preview code of the page Trí Tuệ Phật Pháp only (its own key, never derived from ADMIN_JWT_SECRET); without it the preview is off. */
+	PREVIEW_SECRET?: string;
+	/** The public site that shows the draft preview, default https://v3.tunglamhoaphuc.com (https only). */
+	PUBLIC_PREVIEW_ORIGIN?: string;
 };
 
 export const text = (value: unknown): string => (typeof value === "string" ? value : "");
