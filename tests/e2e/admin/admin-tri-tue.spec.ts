@@ -79,6 +79,10 @@ test.describe("Trang Trí Tuệ Phật Pháp", () => {
 		expect(pinned.status, JSON.stringify(pinned.json)).toBe(200);
 
 		await page.goto("/quan-tri/trang-tri-tue");
+
+		// the groups start closed except the first (the page is long): open them all
+
+		await page.getByRole("button", { name: "Mở tất cả" }).click();
 		await expect(page.getByRole("heading", { name: "Trang Trí Tuệ Phật Pháp", level: 1 })).toBeVisible({ timeout: 60_000 });
 		for (const label of ["Đầu trang", "Bố cục", "Nổi bật", "Sách & Ấn phẩm", "Bài viết", "Pháp âm", "Video", "Phòng đọc", "Cuối trang"]) {
 			await expect(page.getByRole("heading", { name: label, level: 2 })).toBeVisible();
@@ -134,6 +138,8 @@ test.describe("Trang Trí Tuệ Phật Pháp", () => {
 	test("layout: move a block down and switch one off; the saved list follows", async ({ page, baseURL }) => {
 		await openAsAdmin(page, baseURL!);
 		await page.goto("/quan-tri/trang-tri-tue");
+		// the groups start closed except the first (the page is long): open them all
+		await page.getByRole("button", { name: "Mở tất cả" }).click();
 		const layout = card(page, "layout");
 		await expect(layout).toBeVisible({ timeout: 60_000 });
 		await layout.getByRole("button", { name: "Đưa Nổi bật xuống" }).click();
@@ -163,6 +169,10 @@ test.describe("Trang Trí Tuệ Phật Pháp", () => {
 		await admin.call("PUT", `series/${series.id}/parts`, { version: 1, postIds: [idFirst] });
 
 		await page.goto("/quan-tri/trang-tri-tue");
+
+		// the groups start closed except the first (the page is long): open them all
+
+		await page.getByRole("button", { name: "Mở tất cả" }).click();
 		const audio = card(page, "audio");
 		await expect(audio).toBeVisible({ timeout: 60_000 });
 		await audio.getByLabel("Tìm theo tên").fill(`Địa Tạng ${mark}`);
@@ -181,6 +191,8 @@ test.describe("Trang Trí Tuệ Phật Pháp", () => {
 
 		// a pin the editor did not choose in this visit is named by what the server told (pinTitles)
 		await page.reload();
+		// the groups start closed except the first (the page is long): open them all
+		await page.getByRole("button", { name: "Mở tất cả" }).click();
 		await expect(audio).toBeVisible({ timeout: 60_000 });
 		await expect(audio.getByRole("button", { name: `Bỏ ghim ${second}` })).toBeVisible();
 		await expect(audio.getByRole("button", { name: `Bỏ ghim ${first}` })).toBeVisible();
@@ -201,6 +213,8 @@ test.describe("Trang Trí Tuệ Phật Pháp", () => {
 		const author = await makeAccount(admin, baseURL!, "role-author", "tt-xem");
 		await signInOnPage(page, author.email, author.password);
 		await page.goto("/quan-tri/trang-tri-tue");
+		// the groups start closed except the first (the page is long): open them all
+		await page.getByRole("button", { name: "Mở tất cả" }).click();
 		await expect(card(page, "header")).toBeVisible({ timeout: 60_000 });
 		await expect(page.getByRole("button", { name: "Lưu nháp" })).toHaveCount(0);
 		await expect(page.getByRole("button", { name: "Xuất bản", exact: true })).toHaveCount(0);

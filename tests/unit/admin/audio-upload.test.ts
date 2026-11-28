@@ -235,7 +235,7 @@ describe("uploading a big sound in parts", () => {
 		expect(third.status).toBe(200);
 		const done = await root.call("POST", "audio/complete", {
 			key, uploadId, filename: "bai-giang.mp3", size: total,
-			parts: [started.data.part, second.json.data, third.json.data],
+			parts: [started.data.part, (second.json as { data: unknown }).data, (third.json as { data: unknown }).data],
 		});
 		expect(done.status).toBe(200);
 		expect(done.data).toEqual({ url: `/anh-goc/${key}`, size: total, mime: "audio/mpeg" });
