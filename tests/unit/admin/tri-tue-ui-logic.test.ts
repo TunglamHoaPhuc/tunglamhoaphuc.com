@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { withSection } from "@/components/admin/content/editorLogic";
 import { addPin, layoutRows, pinName, previewUrl, rowsOf, warningsFor } from "@/components/admin/tri-tue/logic";
 import { SECTION_IDS } from "@/libs/triTueSettings";
 
@@ -57,5 +58,16 @@ describe("warningsFor and previewUrl", () => {
 		expect(previewUrl({ path: "javascript:alert(1)" })).toBeNull();
 		expect(previewUrl({ path: "https://user:pw@v3.tunglamhoaphuc.com/x" })).toBeNull();
 		expect(previewUrl({})).toBeNull();
+	});
+});
+
+describe("withSection (the post form's Chuyên trang)", () => {
+	it("clears the category and, outside Trí Tuệ Phật Pháp, the series and part number of the post", () => {
+		const form = { title: "T", section: "tri-tue-phat-phap", categoryId: "c1", seriesId: "series-1", seriesPosition: 3 };
+		expect(withSection(form, "dong-chay-hoang-phap")).toEqual({ title: "T", section: "dong-chay-hoang-phap", categoryId: null, seriesId: null, seriesPosition: 0 });
+		// staying in (or coming back to) the section keeps the series
+		expect(withSection(form, "tri-tue-phat-phap")).toEqual({ title: "T", section: "tri-tue-phat-phap", categoryId: null, seriesId: "series-1", seriesPosition: 3 });
+		// a new post that never had one is not given fields it did not have
+		expect(withSection({ section: "tri-tue-phat-phap", categoryId: "c1" }, "dong-chay-hoang-phap")).toEqual({ section: "dong-chay-hoang-phap", categoryId: null });
 	});
 });

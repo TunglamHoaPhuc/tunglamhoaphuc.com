@@ -17,7 +17,7 @@ import { MediaPicker } from "../media/MediaPicker";
 import { useLoader } from "../media/imageTools";
 import { Alert, Badge, Button, errorText, fieldErrors, Loading, PageHeader, SelectField, TextArea, TextField, when } from "../ui";
 import { LeaveNotice, useLeaveGuard } from "../useLeaveGuard";
-import { advanceBaseline, bodyIsDirty, errorAt, normalizeYoutubeUrl, orphanErrors, publishMessage, rebase, same, SLUG_FROM_TITLE_MAX, slugify, slugOnBlur, tidyVideo, videoFormOf, videoPayload, youtubeId } from "./editorLogic";
+import { advanceBaseline, bodyIsDirty, errorAt, normalizeYoutubeUrl, orphanErrors, publishMessage, rebase, same, SLUG_FROM_TITLE_MAX, slugify, slugOnBlur, tidyVideo, videoFormOf, videoPayload, withSection, youtubeId } from "./editorLogic";
 import { SeriesField } from "../tri-tue/SeriesField";
 import { ExtraFields, MediaField, MilestonesEditor, RelatedPanel, RevisionPanel } from "./parts";
 import { RichEditor, type EditorValue } from "./RichEditor";
@@ -629,10 +629,7 @@ export function ContentEditor({ kind, id }: { kind: KindName; id: string | null 
 								<SelectField
 									label="Chuyên trang"
 									value={str(form.section)}
-									onChange={(e) => {
-										set("section", e.target.value);
-										set("categoryId", null);
-									}}
+									onChange={(e) => setForm((now) => withSection(now, e.target.value))}
 									error={fields.section}
 								>
 									{(options.data?.sections ?? []).map((item) => (
