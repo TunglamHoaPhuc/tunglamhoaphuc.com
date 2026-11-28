@@ -107,7 +107,7 @@ function mergeFields<T extends Record<string, unknown>>(raw: unknown, schema: z.
 	if (!isObject(raw)) return defaults;
 	const out: Record<string, unknown> = { ...defaults };
 	for (const [name, field] of Object.entries(schema.shape)) {
-		const parsed = field.safeParse(raw[name]);
+		const parsed = (field as z.ZodType).safeParse(raw[name]);
 		if (parsed.success) out[name] = parsed.data;
 	}
 	return out as T;
