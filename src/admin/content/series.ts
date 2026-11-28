@@ -178,11 +178,11 @@ export async function setParts(ctx: AuthContext, by: Authed, id: string, version
 	const before = (await partsOf(ctx.db, id)).map((part) => part.id);
 	const now = stamp(ctx);
 	const next = version + 1;
-	const keep = postIds.length ? ` AND id NOT IN (${postIds.map(() => "?").join(", ")})` : "";
 	await ctx.db
 		.batch([
 			ctx.db.prepare("UPDATE series SET version = ?, updated_by = ?, updated_at = ? WHERE id = ? AND version = ?").bind(next, by.user.id, now, id, version),
-			ctx.db.prepare(`UPDATE post SET series_id = NULL, series_position = 0 WHERE series_id = ?${keep}`).bind(id, ...postIds),
+			// Let every old part go first, then give the listed ones their place again: no NOT IN (…), whose bound values D1 limits to 100 a statement.
+			ctx.db.prepare("UPDATE post SET series_id = NULL, series_position = 0 WHERE series_id = ?").bind(id),
 			...postIds.map((postId, index) => ctx.db.prepare("UPDATE post SET series_id = ?, series_position = ? WHERE id = ? AND deleted_at IS NULL").bind(id, index + 1, postId)),
 			revisionStatement(ctx, by, "series", id, next, { id, slug: text(row.slug), ...modelOf(row), postIds }, "Đặt lại các phần"),
 			audit(ctx, by, { action: "series.parts", entityType: "series", entityId: id, before: { postIds: before }, after: { postIds, ...(moved.length ? { movedFromOtherSeries: moved } : {}) } }),

@@ -194,6 +194,31 @@ describe("deleting a series", () => {
 	});
 });
 
+describe("a long series", () => {
+	it("sets and shortens 150 parts in order without a list of ids in the SQL (D1 allows 100 bound values a statement)", async () => {
+		const w = await world();
+		const { client, created } = await make(w);
+		const id = created.data.id as string;
+		const ids = Array.from({ length: 150 }, (_, index) => `long-${String(index).padStart(3, "0")}`);
+		for (const postId of ids) post(w, postId, `Phần ${postId}`);
+		// D1 refuses a statement with more than 100 bound values: no statement of the write may carry the list of ids.
+		const sent: string[] = [];
+		const prepare = w.raw.prepare.bind(w.raw);
+		w.raw.prepare = ((sql: string) => (sent.push(sql), prepare(sql))) as typeof w.raw.prepare;
+		const set = await client.call("PUT", `series/${id}/parts`, { version: 1, postIds: [...ids].reverse() });
+		expect(set.status, JSON.stringify(set.json)).toBe(200);
+		expect(set.data.posts).toHaveLength(150);
+		expect(set.data.posts[0]).toMatchObject({ id: "long-149", position: 1 });
+		const shorter = ids.slice(0, 120);
+		const again = await client.call("PUT", `series/${id}/parts`, { version: set.data.version, postIds: shorter });
+		expect(again.status, JSON.stringify(again.json)).toBe(200);
+		expect(again.data.posts.map((part: Raw) => part.id)).toEqual(shorter);
+		expect(row(w, "SELECT COUNT(*) AS n FROM post WHERE series_id = ?", id)).toEqual({ n: 120 });
+		expect(row(w, "SELECT series_id, series_position FROM post WHERE id = 'long-140'")).toEqual({ series_id: null, series_position: 0 });
+		expect(sent.filter((sql) => (sql.match(/\?/g) ?? []).length > 100)).toEqual([]);
+	});
+});
+
 describe("giving a post a series from the post form", () => {
 	const input = (over: Raw = {}) => ({ title: "Bài mới", section: "tri-tue-phat-phap", categoryId: "post:tri-tue-phat-phap:bai-viet", ...over });
 
