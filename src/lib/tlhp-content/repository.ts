@@ -6,7 +6,7 @@ import type { CacheLike } from "./sources/b2";
 import type { D1Like } from "./sources/d1";
 import type { FileLoaders } from "./sources/files";
 import { type TongChiEntry, tongChiArticle, tongChiSummary } from "./tongChi";
-import type { AboutTopic, Area, CategoryCount, ContentRepository, GalleryImage, Page, Post, PostQuery, PostSort, PostSummary, Quote, Schedule, Statue, StatueSummary, TongChiArticle } from "./types";
+import type { AboutTopic, Area, CategoryCount, ContentRepository, GalleryImage, Page, Post, PostMedia, PostQuery, PostSort, PostSummary, Quote, Schedule, Statue, StatueSummary, TongChiArticle } from "./types";
 
 export const DEFAULT_PAGE_SIZE = 12;
 const MAX_PAGE_SIZE = 60;
@@ -27,10 +27,21 @@ const compare = (sort: PostSort): ((a: PostSummary, b: PostSummary) => number) =
 	return sort === "views" ? by : (a, b) => Number(b.pinned) - Number(a.pinned) || by(a, b);
 };
 
+/** A sound's length and a book's cover and author, from what the editors saved in the post's category fields; `undefined` when it has neither. */
+function mediaOf(post: Post): PostMedia | undefined {
+	const media: PostMedia = {};
+	if (post.extra?.audio?.duration) media.duration = post.extra.audio.duration;
+	if (post.extra?.book) {
+		media.cover = post.extra.book.cover ?? null;
+		if (post.extra.book.author) media.bookAuthor = post.extra.book.author;
+	}
+	return Object.keys(media).length ? media : undefined;
+}
+
 function toSummary(post: Post): PostSummary {
 	const { id, slug, title, subtitle, section, category, author, publishedDate, views, thumbnail, banner, summary, galleryCount, pinned } = post;
 	// A series is the database's (sources/d1.ts); the files and B2 know of none.
-	return { id, slug, title, subtitle, section, category, author, publishedDate, views, thumbnail, banner, summary, galleryCount, pinned, kind: kindOfPost(post), series: null };
+	return { id, slug, title, subtitle, section, category, author, publishedDate, views, thumbnail, banner, summary, galleryCount, pinned, kind: kindOfPost(post), series: null, ...(mediaOf(post) ? { media: mediaOf(post) } : {}) };
 }
 
 /** Slugs arrive decoded from the URL; a few are stored percent-encoded (emoji). Compare both decoded. */
@@ -210,6 +221,10 @@ export function createMemoryRepository(
 		},
 
 		async getTriTueSettings() {
+			return {};
+		},
+
+		async resolveMediaUrls() {
 			return {};
 		},
 

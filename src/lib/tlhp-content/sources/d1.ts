@@ -12,7 +12,7 @@ import { type Kind, mediaTypeOf } from "../kind";
 import { cleanPosition, MEDIA_BASE, mediaUrl } from "../media";
 import { countCategories, createMemoryRepository, lazy, queryPosts, sectionSlugKey, slugKey } from "../repository";
 import type { TongChiEntry } from "../tongChi";
-import type { AboutTopic, Area, ContentRepository, GalleryImage, MediaImage, Post, PostExtra, PostSeries, PostSummary, Quote, Schedule, SeriesDetail, SeriesSummary, StatueImage, StatueSpec, Video } from "../types";
+import type { AboutTopic, Area, ContentRepository, GalleryImage, MediaImage, Post, PostExtra, PostMedia, PostSeries, PostSummary, Quote, Schedule, SeriesDetail, SeriesSummary, StatueImage, StatueSpec, Video } from "../types";
 
 /** The part of a D1 database (or of anything shaped like one) this source uses. */
 export type D1Like = {
@@ -77,11 +77,13 @@ const POST_SELECT = `
 select p.id, p.slug, p.title, p.subtitle, p.section, p.author, p.published_date, p.summary, p.gallery_count, p.pinned, p.extra,
   p.legacy_views + coalesce(v.n, 0) as views, p.thumbnail_position, p.banner_position,
   c.slug as cat_slug, c.name as cat_name,
-  t.r2_key as thumb_key, t.url as thumb_url, b.r2_key as banner_key, b.url as banner_url
+  t.r2_key as thumb_key, t.url as thumb_url, b.r2_key as banner_key, b.url as banner_url,
+  bc.r2_key as bookcover_key, bc.url as bookcover_url
 from post p
 left join category c on c.id = p.category_id
 left join media t on t.id = p.thumbnail_media_id
 left join media b on b.id = p.banner_media_id
+left join media bc on bc.id = case when json_valid(p.extra) then json_extract(p.extra, '$.book.coverMediaId') end
 ${viewsOf("post")}p.id`;
 const POST_SUMMARY = `${POST_SELECT}
 where ${live("p")}
@@ -113,6 +115,19 @@ function kindOfRow(row: Row): Kind {
 	return mediaTypeOf({ subCategory: text(row.cat_slug), title: text(row.title), audio: { src: text(extra.audioMediaId) || text(extra.audioUrl) }, youtubeId: extra.youtubeId || null, sourceBook: book });
 }
 
+/** A sound's length and a book's cover and author, from a list row (the cover joined as `bookcover`); absent when the post has neither. */
+function mediaOfRow(row: Row): PostMedia | undefined {
+	const stored = json<unknown>(row.extra, {});
+	const extra = (stored && typeof stored === "object" ? stored : {}) as { audioMediaId?: string; audioUrl?: string; duration?: string; book?: { title?: string; author?: string; coverMediaId?: string } };
+	const media: PostMedia = {};
+	if ((extra.audioMediaId || extra.audioUrl) && text(extra.duration)) media.duration = text(extra.duration);
+	if (extra.book && (extra.book.title || extra.book.author || extra.book.coverMediaId)) {
+		media.cover = srcOf(row.bookcover_key, row.bookcover_url);
+		if (text(extra.book.author)) media.bookAuthor = text(extra.book.author);
+	}
+	return Object.keys(media).length ? media : undefined;
+}
+
 const summaryOf = (row: Row): PostSummary => ({
 	id: text(row.id),
 	slug: text(row.slug),
@@ -130,6 +145,7 @@ const summaryOf = (row: Row): PostSummary => ({
 	pinned: row.pinned === 1 || row.pinned === true,
 	kind: kindOfRow(row),
 	series: null,
+	...(mediaOfRow(row) ? { media: mediaOfRow(row) } : {}),
 });
 
 /** A read that finds a table or column of a migration not yet applied (0006: series) is "there is none", not a failed page. */
@@ -555,6 +571,19 @@ export function createD1Repository(db: D1Like): ContentRepository {
 		async getSeries(section, slug): Promise<SeriesDetail | null> {
 			const record = (await catalogue()).records.find((item) => item.section === section && slugKey(item.summary.slug) === slugKey(slug));
 			return record ? { ...record.summary, parts: record.parts } : null;
+		},
+		async resolveMediaUrls(ids) {
+			const wanted = [...new Set(ids.filter((id): id is string => typeof id === "string" && id !== ""))];
+			const out: Record<string, string> = {};
+			// D1 takes at most 100 values in a statement
+			for (let from = 0; from < wanted.length; from += 90) {
+				const chunk = wanted.slice(from, from + 90);
+				for (const row of await all(`select id, r2_key, url from media where id in (${chunk.map(() => "?").join(", ")})`, ...chunk)) {
+					const src = srcOf(row.r2_key, row.url);
+					if (src) out[text(row.id)] = src;
+				}
+			}
+			return out;
 		},
 		async getTriTueSettings(opts = {}) {
 			const rows = await triTueRows();
