@@ -23,11 +23,12 @@ export async function seriesDetail(repo: ContentRepository, slug: string): Promi
 	}
 }
 
-/** Bộ mà một bài thuộc về (để vẽ "Các phần khác trong bộ"), hoặc null. Bài chưa có thông tin bộ thì dò các bộ (ít, đã được lưu đệm). */
+/** Bộ mà một bài thuộc về (để vẽ "Các phần khác trong bộ"), hoặc null. Bài đã mang `series` (D1: null hoặc bộ) thì không dò gì; chỉ nguồn không nói gì về bộ (snapshot, B2: không có bộ) mới dò, và khi đó
+ * danh sách bộ rỗng nên không quét. */
 export async function seriesOfPost(repo: ContentRepository, post: { id: string; series?: PostSeries | null }): Promise<SeriesDetail | null> {
 	if (post.series === null) return null;
 	if (post.series?.slug) return seriesDetail(repo, post.series.slug);
-	for (const summary of (await seriesList(repo)).slice(0, 50)) {
+	for (const summary of await seriesList(repo)) {
 		const detail = await seriesDetail(repo, summary.slug);
 		if (detail?.parts.some((p) => p.id === post.id)) return detail;
 	}
