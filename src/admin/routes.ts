@@ -3,6 +3,7 @@ import "./auth/routes";
 import "./users/routes";
 import "./media/routes";
 import "./content/routes";
+import "./content/audioRoutes";
 import "./taxonomy/routes";
 import "./special/routes";
 import "./ops/routes";
