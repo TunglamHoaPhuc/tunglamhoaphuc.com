@@ -98,3 +98,17 @@ Chạy `npm run typecheck`, `npm run lint`, test của phần mình, và toàn b
 ## Đề nghị đổi hợp đồng
 
 (trống)
+
+### Agent 1 (máy chủ admin), 28/11/2026: hình dạng phản hồi và hai chỗ lệch nhỏ
+
+Không đổi đường dẫn, quyền hay SQL; chỉ nói rõ những gì hợp đồng để ngỏ để agent 2 gọi đúng:
+
+- `GET series` trả `{ series: [{id,slug,title,description,coverMediaId,coverUrl,status,position,partCount,version,updatedAt,section}] }` (làm theo `areas`), nhận thêm `?q=` lọc theo tên.
+- `GET series/options?q=` trả `{ items: [{id,title,slug,status,partCount}] }` (tối đa 20, cả bộ ẩn); `GET tri-tue/pin-options` trả `{ items: [{type,id,title,kind,date}] }`.
+- `GET series/:id`, `POST series`, `PUT series/:id`, `PUT series/:id/parts` đều trả cùng một dạng: bộ + `posts: [{id,title,position,kind,date}]` + `version`. `DELETE series/:id` trả 204. Body `POST series` không có `section` (cố định `tri-tue-phat-phap`).
+- Bài lưu qua `PATCH posts/:id` (không phải PUT): thêm `seriesId`, `seriesPosition` vào cả body và dữ liệu trả về. Gỡ `seriesId` (null) thì `seriesPosition` tự về 0; nhân bản bài không giữ bộ.
+- `counts` của `GET tri-tue` đếm bài đã xuất bản (không đếm nháp, đã xóa) của section, mỗi bài một lần (bài trong bộ vẫn được đếm), loại theo cùng quy tắc `mediaTypeOf`; chép tạm vào `src/admin/content/postKind.ts` cho tới khi agent 3 đưa hàm chung vào `src/libs/content`.
+- Mục ghim: lưu bị từ chối (400, trường `pins.N`) chỉ khi id chưa từng có hoặc bài ở section khác; trỏ tới thứ đã xóa, ẩn, chưa xuất bản hay sai loại thì vẫn lưu và hiện trong `warnings`.
+- Migration `0006`: vai trò Author thật chỉ nhận `series.view` (không nhận create/update/delete dù có ở `posts`), cho khớp vai trò mẫu "Author: chỉ view"; quyền `own` ở `posts` không được chép sang `series` vì bộ không có kiểm chủ sở hữu.
+- Thùng rác: loại `series` có `isLive: () => false` (bộ không có quyền xuất bản riêng, và chỉ hiện khi còn phần hiển thị); khôi phục bộ không gắn lại các bài đã được thả ra.
+- Cần thêm vào `tests/unit/helpers/permissionTable.ts` (tệp trợ giúp, không phải test cũ) các dòng tuyến và quyền mới, vì test ma trận quyền buộc mọi tuyến mới phải có mặt ở đó.

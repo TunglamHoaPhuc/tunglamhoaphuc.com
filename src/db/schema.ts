@@ -311,6 +311,27 @@ export const category = sqliteTable(
 
 // ---------------------------------------------------------------- posts
 
+/** Bộ bài (Trí Tuệ Phật Pháp): a run of posts shown as one item ("Giảng Giải Kinh Dược Sư", phần I-IV). A post belongs to at most one. */
+export const series = sqliteTable(
+	"series",
+	{
+		id: text("id").primaryKey(),
+		slug: text("slug").notNull(),
+		/** The section its posts live in: "tri-tue-phat-phap". */
+		section: text("section").notNull(),
+		title: text("title").notNull(),
+		description: text("description").notNull().default(""),
+		coverMediaId: text("cover_media_id").references(() => media.id),
+		position: position(),
+		/** "published" shows on the site; "draft" does not. */
+		status: text("status").notNull().default("published"),
+		createdAt: text("created_at"),
+		updatedAt: text("updated_at"),
+		...audited(),
+	},
+	(table) => [uniqueIndex("series_section_slug").on(table.section, table.slug).where(sql`${table.deletedAt} IS NULL`)],
+);
+
 export const post = sqliteTable(
 	"post",
 	{
@@ -356,9 +377,13 @@ export const post = sqliteTable(
 		extra: json<Record<string, unknown>>("extra").notNull().default(EMPTY_OBJECT),
 		/** Title, summary and text without accents and tags, for the admin's search. */
 		searchText: text("search_text").notNull().default(""),
+		/** The series (bộ) this post is a part of, and its place in it; NULL and 0 for a post on its own. */
+		seriesId: text("series_id").references(() => series.id),
+		seriesPosition: integer("series_position").notNull().default(0),
 	},
 	(table) => [
 		index("post_slug").on(table.slug),
+		index("post_series").on(table.seriesId, table.seriesPosition),
 		index("post_section_date").on(table.section, table.publishedDate),
 		index("post_category").on(table.categoryId),
 	],

@@ -17,6 +17,7 @@ import { cleanPosition, IMAGE_WIDTH, imageAt } from "../../libs/content/media";
 import { renderContent } from "../../libs/content/normalize";
 import { tongChiMarkdown, type BodyTarget } from "../../libs/content/tongChiBody";
 import { extraMediaUses, parseExtra } from "./extra";
+import { assertSeriesFits } from "./series";
 import { type HtmlNode, markdownOf, mediaIdsIn, parseSafe, plainText, serialize, textOf } from "./html";
 import { checkFrom, checkTo } from "../../libs/redirects";
 import { bare } from "../../libs/content/normalize";
@@ -668,6 +669,27 @@ async function prepare(db: AdminDb, kind: Kind, current: State | null, input: St
 		}
 	}
 
+	// Its series (bộ, posts only): the series must exist and be of the post's section; taking the post out of one puts its part number back to 0.
+	// Restoring an old revision whose series is gone since lets the post go without a series rather than refusing the restore.
+	if (kind.table === "post") {
+		if (columns.has("series_id") && !next.seriesId && !has("seriesPosition") && next.seriesPosition) {
+			next.seriesPosition = 0;
+			columns.set("series_position", 0);
+			if (current) mark("seriesPosition");
+		}
+		if (next.seriesId && (columns.has("series_id") || sectionChanged)) {
+			try {
+				await assertSeriesFits(db, String(next.seriesId), String(next.section));
+			} catch (error) {
+				if (!restoring) throw error;
+				next.seriesId = null;
+				next.seriesPosition = 0;
+				columns.set("series_id", null);
+				columns.set("series_position", 0);
+			}
+		}
+	}
+
 	// A slug that arrives as stored is left alone (no slugify, no cutting: 87 of the old site's slugs are longer than the
 	// editor's own limit). Only a slug somebody changed is made into a slug; a new one longer than SLUG_MAX is refused, never cut.
 	const given = has("slug") ? String(input.slug ?? "") : null;
@@ -924,6 +946,11 @@ export async function duplicateItem(ctx: AuthContext, by: Authed, kind: Kind, id
 	if (kind.table === "teaching_article") input.name = `${String(state.name || state.title)} (bản sao)`.slice(0, 300);
 	input.albumId = null;
 	if (kind.hasPinned) input.pinned = false;
+	if (kind.table === "post") {
+		// A copy is a post of its own, not another part of the series.
+		input.seriesId = null;
+		input.seriesPosition = 0;
+	}
 	const base = `${String(state.slug).slice(0, 70)}-sao-chep`;
 	input.slug = await freeSlug(ctx.db, kind, base, (state.section as string) ?? null, null);
 	const copy = await createItem(ctx, by, kind, input, { summary: `Nhân bản từ "${String(state.title).slice(0, 120)}"`, action: "duplicate" });
