@@ -11,6 +11,7 @@ export const NAV: { group?: string; items: NavItem[] }[] = [
 			{ href: "/quan-tri/bai-viet", label: "Bài viết", needs: ["posts", "view"] },
 			{ href: "/quan-tri/tong-chi", label: "Bài Tông chỉ tu học", needs: ["teachings", "view"] },
 			{ href: "/quan-tri/gioi-thieu", label: "Trang Giới thiệu", needs: ["pages", "view"] },
+			{ href: "/quan-tri/bo-bai", label: "Bộ bài", needs: ["series", "view"] },
 			{ href: "/quan-tri/media", label: "Thư viện Media", needs: ["media", "view"] },
 		],
 	},
@@ -20,6 +21,7 @@ export const NAV: { group?: string; items: NavItem[] }[] = [
 			{ href: "/quan-tri/chuyen-muc", label: "Chuyên mục", needs: ["categories", "view"] },
 			{ href: "/quan-tri/menu", label: "Menu và icon", needs: ["menus", "view"] },
 			{ href: "/quan-tri/trang-chu", label: "Trang chủ", needs: ["home", "view"] },
+			{ href: "/quan-tri/trang-tri-tue", label: "Trang Trí Tuệ Phật Pháp", needs: ["pageTriTue", "view"] },
 		],
 	},
 	{

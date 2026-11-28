@@ -32,10 +32,14 @@ export const PAGE_NEEDS: Readonly<Record<string, Need | null>> = {
 	"gioi-thieu/moi": createOf("gioi-thieu"),
 	"gioi-thieu/[id]": viewOf("gioi-thieu"),
 	media: viewOf("media"),
+	"bo-bai": viewOf("bo-bai"),
+	"bo-bai/moi": createOf("bo-bai"),
+	"bo-bai/[id]": viewOf("bo-bai"),
 
 	"chuyen-muc": viewOf("chuyen-muc"),
 	menu: viewOf("menu"),
 	"trang-chu": viewOf("trang-chu"),
+	"trang-tri-tue": viewOf("trang-tri-tue"),
 
 	"lich-tu-hoc": viewOf("lich-tu-hoc"),
 	"lich-tu-hoc/moi": createOf("lich-tu-hoc"),
