@@ -54,3 +54,26 @@ export function previewUrl(answer: { path?: string }): string | null {
 		return null;
 	}
 }
+
+/** The four groups of the Trang Trí Tuệ Phật Pháp screen: which blocks each holds (the order the screen shows them). */
+export const BLOCK_GROUPS: { id: string; label: string; blocks: string[] }[] = [
+	{ id: "dau-trang", label: "Đầu trang & bố cục", blocks: ["header", "layout"] },
+	{ id: "noi-bat", label: "Nổi bật & ghim", blocks: ["featured"] },
+	{ id: "bon-loai", label: "Bốn loại nội dung", blocks: ["book", "article", "audio", "video"] },
+	{ id: "phong-doc", label: "Phòng đọc & lời mời", blocks: ["reading", "invite"] },
+];
+
+/** What a group (or one block) shows in its title: how many blocks have a draft, how many warnings, and whether all are published. */
+export function groupStatus(
+	blocks: { block: string; hasDraft: boolean; live: unknown }[],
+	warnings: { block: string; message: string }[] | undefined,
+	names: string[],
+): { drafts: number; warnings: number; published: number; total: number } {
+	const mine = blocks.filter((item) => names.includes(item.block));
+	return {
+		drafts: mine.filter((item) => item.hasDraft).length,
+		warnings: (warnings ?? []).filter((item) => names.includes(item.block)).length,
+		published: mine.filter((item) => !!item.live).length,
+		total: mine.length,
+	};
+}

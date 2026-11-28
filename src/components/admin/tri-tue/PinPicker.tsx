@@ -6,8 +6,10 @@ import type { Pin } from "@/libs/triTueSettings";
 import { api } from "../api";
 import { useDebounced } from "../media/imageTools";
 import { moved, MoveButtons } from "../special/kit";
-import { Badge, Button, errorText, TextField } from "../ui";
+import { Badge, Button, errorText, Pager, TextField } from "../ui";
 import { addPin, KIND_LABELS, pinKey, pinName, rowsOf } from "./logic";
+
+const PAGE_SIZE = 10;
 
 export type PinOption = { type: "post" | "series"; id: string; title: string; kind?: string; date?: string };
 
@@ -18,6 +20,9 @@ export function PinPicker({ label, pins, max, titles, onChange, onTitle, disable
 	const [found, setFound] = useState<{ key: string; rows: PinOption[]; error: string } | null>(null);
 	const id = useId();
 	const key = `${type}|${search}`;
+	// The page number belongs to one search: a new search starts again at page 1.
+	const [paging, setPaging] = useState({ key: "", page: 1 });
+	const page = paging.key === key ? paging.page : 1;
 
 	useEffect(() => {
 		if (disabled) return;
@@ -32,6 +37,8 @@ export function PinPicker({ label, pins, max, titles, onChange, onTitle, disable
 
 	const current = found?.key === key ? found : null;
 	const full = pins.length >= max;
+	const all = current?.rows ?? [];
+	const shown = all.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 	return (
 		<fieldset className="tq-tt-pins" style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }} disabled={disabled}>
 			<legend className="tq-label">
@@ -69,9 +76,10 @@ export function PinPicker({ label, pins, max, titles, onChange, onTitle, disable
 					<TextField label="Tìm theo tên" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Gõ một phần tên" />
 					{current?.error ? <p className="tq-field-error">{current.error}</p> : null}
 					{!current ? <p className="tq-hint" role="status">Đang tìm…</p> : null}
+					{current && !current.error && all.length > 0 ? <p className="tq-hint" role="status">Tìm thấy {all.length} mục.</p> : null}
 					{current && !current.error && current.rows.length === 0 ? <p className="tq-hint">Không có mục nào khớp.</p> : null}
 					<ul className="tq-tt-list" aria-label="Kết quả tìm">
-						{(current?.rows ?? []).map((row) => {
+						{shown.map((row) => {
 							const already = pins.some((pin) => pin.type === row.type && pin.id === row.id);
 							return (
 								<li key={`${row.type}:${row.id}`} className="tq-tt-row">
@@ -94,6 +102,7 @@ export function PinPicker({ label, pins, max, titles, onChange, onTitle, disable
 							);
 						})}
 					</ul>
+					<Pager page={page} pageSize={PAGE_SIZE} total={all.length} onPage={(next) => setPaging({ key, page: next })} />
 				</div>
 			)}
 		</fieldset>
