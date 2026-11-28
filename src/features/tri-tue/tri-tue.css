@@ -27,9 +27,10 @@
 .tt-root *,
 .tt-root *::before,
 .tt-root *::after { box-sizing: border-box; }
-.tt-root h1, .tt-root h2, .tt-root h3, .tt-root h4, .tt-root p, .tt-root ul { margin: 0; padding: 0; }
-.tt-root ul { list-style: none; }
-.tt-root a { color: inherit; text-decoration: none; }
+/* Luật nền có độ ưu tiên 0 để lớp tt-* ở mọi tệp CSS đều thắng được, không cần nâng độ ưu tiên. */
+:where(.tt-root) :where(h1, h2, h3, h4, p, ul) { margin: 0; padding: 0; }
+:where(.tt-root) :where(ul) { list-style: none; }
+:where(.tt-root a) { color: inherit; text-decoration: none; }
 .tt-root img { display: block; max-width: 100%; }
 .tt-root :focus-visible { outline: 3px solid var(--tt-accent); outline-offset: 3px; border-radius: 6px; }
 
