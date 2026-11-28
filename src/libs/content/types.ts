@@ -48,7 +48,12 @@ export type PostSummary = {
 	kind?: Kind;
 	/** The bộ (series) the post is a part of; `null` when it is in none, or where the source has no series (snapshot, B2, a database before migration 0006). */
 	series?: PostSeries | null;
+	/** What the list needs of the fields saved for the category, so it need not load each post: a sound's length, a book's cover and author. Absent when the post has none of them. */
+	media?: PostMedia;
 };
+
+/** A sound's `duration` ("45:10"), a book's `cover` (its address, `null` when it has none) and `bookAuthor`; each only when the post has it. */
+export type PostMedia = { duration?: string; cover?: string | null; bookAuthor?: string };
 
 /** The bộ a post belongs to: `count` is the number of its parts that are showing, `position` the post's place among them. */
 export type PostSeries = { id: string; slug: string; title: string; position: number; count: number };
@@ -372,6 +377,8 @@ export interface ContentRepository {
 	 * `read*` functions; a block never saved is left out. With `draft` a saved draft stands in for its live value (the preview).
 	 * Empty from the sources that have no settings (snapshot, B2).
 	 */
+	/** The addresses of pictures from the media library, by id. An id that is not there (or has no place) is left out; `{}` from the sources with no library (snapshot, B2). */
+	resolveMediaUrls(ids: string[]): Promise<Record<string, string>>;
 	getTriTueSettings(opts?: { draft?: boolean }): Promise<Partial<Record<TriTueBlock, unknown>>>;
 }
 
