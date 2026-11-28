@@ -11,7 +11,7 @@ import { addressesIn, mediaIdOfSrc } from "../media/ids";
 import { mediaPath, replaceUsageStatements } from "../media/service";
 import { can } from "../rbac/check";
 import { getRevision, listRevisions, revisionStatement } from "../revision";
-import { SLUG_MAX, slugify } from "../slug";
+import { reservedSlugMessage, SLUG_MAX, slugify } from "../slug";
 import { registerTrashable, trashStatement } from "../trash";
 import { cleanPosition, IMAGE_WIDTH, imageAt } from "../../libs/content/media";
 import { renderContent } from "../../libs/content/normalize";
@@ -496,6 +496,7 @@ export async function countByStatus(ctx: AuthContext, kind: Kind, filter: ListFi
 // ------------------------------------------------------------------ slugs
 
 async function slugTaken(db: AdminDb, kind: Kind, slug: string, section: string | null, excludeId: string | null): Promise<boolean> {
+	if (kind.table === "post" && reservedSlugMessage(section, slug)) return true; // a fixed page of the section owns this address
 	const where = ["slug = ?", "deleted_at IS NULL"];
 	const args: unknown[] = [slug];
 	if (kind.hasSection) {
@@ -715,6 +716,8 @@ async function prepare(db: AdminDb, kind: Kind, current: State | null, input: St
 	if (!current && !next.slug) next.slug = slugify(String(next.title)) || kind.idPrefix;
 	if (!current || columns.has("slug") || sectionChanged) {
 		const slug = String(next.slug);
+		const reserved = kind.table === "post" ? reservedSlugMessage(section, slug) : null;
+		if (reserved && (current || explicitSlug)) throw new ApiError(400, "invalid_input", reserved, { slug: reserved }, undefined, { suggestion: { slug: await freeSlug(db, kind, slug, section, ownId) } });
 		if (await slugTaken(db, kind, slug, section, ownId)) {
 			const suggestion = await freeSlug(db, kind, slug, section, ownId);
 			// A slug somebody asked for is theirs to change: the answer carries the free one, nothing is renamed behind their back.

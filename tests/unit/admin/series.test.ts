@@ -194,6 +194,47 @@ describe("deleting a series", () => {
 	});
 });
 
+describe("addresses hidden by fixed pages of Trí Tuệ Phật Pháp", () => {
+	const RESERVED = ["bo", "xem-thu", "hoc-tieng-tang", "di-qua-kho-vui-cuoc-doi"];
+	const input = (over: Raw = {}) => ({ title: "Bài mới", section: "tri-tue-phat-phap", categoryId: "post:tri-tue-phat-phap:bai-viet", ...over });
+
+	it("refuses such a category slug when it is made or changed, in that section only", async () => {
+		const w = await world();
+		const client = await w.as("editor@example.test");
+		for (const slug of RESERVED) {
+			const made = await client.call("POST", "categories", { kind: "post", section: "tri-tue-phat-phap", name: "Chuyên mục", slug });
+			expect(made.status, slug).toBe(400);
+			expect(made.error.fields.slug).toContain("trang cố định");
+		}
+		const ok = await client.call("POST", "categories", { kind: "post", section: "tri-tue-phat-phap", name: "Chuyên mục", slug: "chuyen-muc" });
+		expect(ok.status, JSON.stringify(ok.json)).toBe(200);
+		const renamed = await client.call("PATCH", `categories/${encodeURIComponent(ok.data.id)}`, { slug: "bo" });
+		expect(renamed.status).toBe(400);
+		const elsewhere = await client.call("POST", "categories", { kind: "post", section: "dong-chay-hoang-phap", name: "Bộ", slug: "bo" });
+		expect(elsewhere.status, JSON.stringify(elsewhere.json)).toBe(200);
+	});
+
+	it("refuses such a post slug that somebody typed, and gives a free one to a slug made from the title", async () => {
+		const w = await world();
+		const client = await w.as("editor@example.test");
+		for (const slug of RESERVED) {
+			const typed = await client.call("POST", "posts", input({ slug }));
+			expect(typed.status, slug).toBe(400);
+			expect(typed.error.fields.slug).toContain("trang cố định");
+		}
+		const fromTitle = await client.call("POST", "posts", input({ title: "Bộ" }));
+		expect(fromTitle.status, JSON.stringify(fromTitle.json)).toBe(200);
+		expect(fromTitle.data.slug).not.toBe("bo");
+		const fine = await client.call("POST", "posts", input({ title: "Kinh khác", slug: "kinh-khac" }));
+		const changed = await client.call("PATCH", `posts/${fine.data.id}`, { version: fine.data.version, slug: "xem-thu" });
+		expect(changed.status).toBe(400);
+		const other = await client.call("POST", "posts", input({ section: "dong-chay-hoang-phap", categoryId: "post:dong-chay-hoang-phap:cong-tu", slug: "bo" }));
+		expect(other.status, JSON.stringify(other.json)).toBe(200);
+		const check = await client.call("GET", "posts/slug-check?slug=bo&section=tri-tue-phat-phap");
+		expect(check.data?.available).toBe(false);
+	});
+});
+
 describe("a long series", () => {
 	it("sets and shortens 150 parts in order without a list of ids in the SQL (D1 allows 100 bound values a statement)", async () => {
 		const w = await world();

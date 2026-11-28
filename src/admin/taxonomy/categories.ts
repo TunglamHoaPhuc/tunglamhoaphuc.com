@@ -5,7 +5,7 @@ import { auditStatement, type AuditEntry } from "../audit/log";
 import type { AuthContext, Authed } from "../auth/service";
 import { num, text, type AdminStmt, type Row } from "../db";
 import { ApiError, notFound } from "../http/errors";
-import { slugify } from "../slug";
+import { reservedSlugMessage, slugify } from "../slug";
 import { registerTrashable, trashStatement } from "../trash";
 import { iconColumns, iconOf, resolveIcon, usageStatements, type IconFields, type IconPatch } from "./icon";
 
@@ -253,6 +253,8 @@ export async function createCategory(ctx: AuthContext, by: Authed, input: Catego
 	checkTemplate(input.template);
 	await checkMedia(ctx, input.ogMediaId, "ogMediaId");
 	const slug = cleanSlug(input.slug, input.name);
+	const reserved = input.kind === "post" ? reservedSlugMessage(section, slug) : null;
+	if (reserved) throw fail("slug", reserved);
 	if (await slugTaken(ctx, input.kind, section, slug, "")) throw conflictSlug();
 	const parentId = await checkParent(ctx, input.parentId, { kind: input.kind, section });
 	const icon = await resolveIcon(ctx, input);
@@ -292,6 +294,8 @@ export async function updateCategory(ctx: AuthContext, by: Authed, id: string, i
 	checkTemplate(input.template);
 	if (input.ogMediaId !== undefined) await checkMedia(ctx, input.ogMediaId, "ogMediaId");
 	const slug = input.slug !== undefined ? cleanSlug(input.slug, text(row.name)) : text(row.slug);
+	const reserved = slug !== text(row.slug) && kind === "post" ? reservedSlugMessage(section, slug) : null;
+	if (reserved) throw fail("slug", reserved);
 	if (slug !== text(row.slug) && (await slugTaken(ctx, kind, section, slug, id))) throw conflictSlug();
 	const parentId = input.parentId !== undefined ? await checkParent(ctx, input.parentId, { kind, section }, id) : text(row.parent_id) || null;
 	const icon = await resolveIcon(ctx, input, iconOf(row));
