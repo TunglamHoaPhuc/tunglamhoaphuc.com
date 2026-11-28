@@ -4,6 +4,7 @@ import { fitImage, getImageUrl, PLACEHOLDER_IMAGE } from "@/utils/image";
 import { imageSrcSet } from "@/lib/tlhp-content/media";
 import type { CategoryCount } from "@/lib/tlhp-content/types";
 import { dmy } from "@/lib/wisdom";
+import { kindOfPost as kindOfSlug } from "../tri-tue-sub/kind";
 import {
 	KINDS,
 	readFeatured,
@@ -76,17 +77,9 @@ export type TriTueInput = {
 export const ANCHORS: Record<Kind, string> = { book: "sach", article: "bai-viet", audio: "phap-am", video: "video" };
 const DEFAULT_CATEGORY: Record<Kind, string> = { book: "an-pham-sach", article: "bai-viet", audio: "phap-am", video: "video" };
 
-/** Cùng quy tắc với mediaTypeOf: slug chuyên mục chứa video / phap-am / an-pham-sach, còn lại là bài viết. */
-export function kindOfCategory(slug: string): Kind {
-	if (slug.includes("video")) return "video";
-	if (slug.includes("phap-am")) return "audio";
-	if (slug.includes("an-pham-sach")) return "book";
-	return "article";
-}
-
 /** Trang "Xem tất cả" của một loại: slug chuyên mục có trong D1, hoặc slug quen thuộc khi chưa có. */
 export function kindHref(kind: Kind, categories: readonly CategoryCount[]): string {
-	const hit = categories.filter((c) => kindOfCategory(c.slug) === kind).sort((a, b) => b.count - a.count)[0];
+	const hit = categories.filter((c) => kindOfSlug(c.slug) === kind).sort((a, b) => b.count - a.count)[0];
 	return `${TRI_TUE_PATH}/${hit?.slug ?? DEFAULT_CATEGORY[kind]}`;
 }
 
@@ -161,7 +154,7 @@ function candidatesOf(kind: Kind, input: TriTueInput): Candidate[] {
 }
 
 function kindOfPost(post: PostSummary, input: TriTueInput): Kind {
-	return KINDS.find((k) => input.byKind[k].items.some((p) => p.id === post.id)) ?? post.kind ?? kindOfCategory(post.category.slug);
+	return KINDS.find((k) => input.byKind[k].items.some((p) => p.id === post.id)) ?? post.kind ?? kindOfSlug(post.category.slug);
 }
 
 /** Mục ghim còn tồn tại, theo thứ tự đã ghim; mục trỏ tới thứ không còn (hoặc bộ chưa có phần nào) bị bỏ qua. */
