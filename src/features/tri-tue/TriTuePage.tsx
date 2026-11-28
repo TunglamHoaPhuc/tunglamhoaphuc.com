@@ -12,6 +12,7 @@ type KindSection = Extract<TtSection, { id: Kind }>;
 
 const Img = ({ image, priority = false, className }: { image: TtImage | null; priority?: boolean; className?: string }) =>
 	image ? (
+		// eslint-disable-next-line @next/next/no-img-element -- srcset và kích thước do fitImage/imageSrcSet tính sẵn
 		<img
 			className={className}
 			src={image.src}

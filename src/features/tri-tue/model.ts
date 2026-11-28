@@ -19,7 +19,7 @@ import {
 	type Pin,
 	type TriTueBlock,
 } from "@/lib/tlhp-site/triTueSettings";
-import type { SeriesSummary, TriTuePost } from "./contract";
+import type { PostSummary, SeriesSummary } from "@/lib/tlhp-content/types";
 
 export const TRI_TUE_PATH = "/tri-tue-phat-phap";
 
@@ -65,9 +65,9 @@ export type TriTueInput = {
 	settings: Partial<Record<TriTueBlock, unknown>>;
 	series: SeriesSummary[];
 	/** Mỗi loại: các bài không thuộc bộ nào (đã sắp mới nhất, ít nhất 8 bài) và tổng số bài của loại (cả phần của bộ). */
-	byKind: Record<Kind, { items: TriTuePost[]; total: number }>;
+	byKind: Record<Kind, { items: PostSummary[]; total: number }>;
 	/** Mọi bài của chuyên mục, chỉ cần để tìm mục ghim (rỗng nếu không có ghim). */
-	pool: TriTuePost[];
+	pool: PostSummary[];
 	categories: CategoryCount[];
 	/** id ảnh thư viện → địa chỉ ảnh. */
 	media: ReadonlyMap<string, string>;
@@ -116,7 +116,7 @@ export const itemImage = (item: TtItem, slot: Slot): TtImage | null => ttImage(i
 
 // ------------------------------------------------------------------ mục
 
-function postItem(post: TriTuePost, kind: Kind): TtItem {
+function postItem(post: PostSummary, kind: Kind): TtItem {
 	const cover = kind === "book" ? post.media?.cover : null;
 	return {
 		key: `post:${post.id}`,
@@ -160,8 +160,8 @@ function candidatesOf(kind: Kind, input: TriTueInput): Candidate[] {
 	return [...posts, ...series].sort((a, b) => b.date.localeCompare(a.date) || a.item.title.localeCompare(b.item.title, "vi"));
 }
 
-function kindOfPost(post: TriTuePost, input: TriTueInput): Kind {
-	return KINDS.find((k) => input.byKind[k].items.some((p) => p.id === post.id)) ?? kindOfCategory(post.category.slug);
+function kindOfPost(post: PostSummary, input: TriTueInput): Kind {
+	return KINDS.find((k) => input.byKind[k].items.some((p) => p.id === post.id)) ?? post.kind ?? kindOfCategory(post.category.slug);
 }
 
 /** Mục ghim còn tồn tại, theo thứ tự đã ghim; mục trỏ tới thứ không còn (hoặc bộ chưa có phần nào) bị bỏ qua. */

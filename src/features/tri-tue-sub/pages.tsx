@@ -8,11 +8,13 @@ import { SubItems } from "./cards";
 import { IMAGE_BOX } from "./image-box";
 import { postToItem, subPage, type SubCategory } from "./query";
 import SubList from "./SubList";
-import type { SeriesDetail, SubItem, SubKind, SubRepo } from "./types";
+import type { ContentRepository, SeriesDetail } from "@/lib/tlhp-content/types";
+import type { SubItem, SubKind } from "./types";
 import { imageSrcSet } from "@/lib/tlhp-content/media";
 import { fitImage, getImageUrl } from "@/utils/image";
 import { dmy } from "@/lib/wisdom";
 import { kindOfPost } from "./kind";
+import "@/features/tri-tue/tri-tue.css";
 import "./tri-tue-sub.css";
 
 const LEAD: Record<SubKind, string> = {
@@ -36,10 +38,10 @@ export function subCategoryMetadata(cat: Pick<SubCategory, "slug" | "name" | "ki
 	return pageMetadata({ title: `${cat.name} · Trí Tuệ Phật Pháp`, description: LEAD[cat.kind], path: `/tri-tue-phat-phap/${cat.slug}` });
 }
 
-export async function SubCategoryPage({ cat, repo }: { cat: SubCategory; repo: SubRepo }) {
+export async function SubCategoryPage({ cat, repo }: { cat: SubCategory; repo: ContentRepository }) {
 	const initial = await subPage({ kind: cat.kind, muc: cat.muc }, repo);
 	return (
-		<div className="tt-sub">
+		<div className="tt-root tt-sub">
 			<header className="tt-sub-head">
 				<div className="tt-sub-wrap">
 					{CRUMB(cat.name)}
@@ -58,7 +60,7 @@ export function seriesMetadata(series: Pick<SeriesDetail, "slug" | "title" | "de
 	return pageMetadata({ title: `${series.title} · Trí Tuệ Phật Pháp`, description: series.description || `Bộ bài ${series.title} của Tùng Lâm Hòa Phúc.`, path: `/tri-tue-phat-phap/bo/${series.slug}`, image: series.coverUrl ? getImageUrl(series.coverUrl) : null });
 }
 
-const partItems = (series: SeriesDetail): SubItem[] => series.parts.map((p, i) => postToItem(p, kindOfPost(p.category.slug, p.title), i + 1));
+const partItems = (series: SeriesDetail): SubItem[] => series.parts.map((p, i) => postToItem(p, p.kind ?? kindOfPost(p.category.slug, p.title), i + 1));
 
 export function SeriesPage({ series }: { series: SeriesDetail }) {
 	const items = partItems(series);
@@ -67,7 +69,7 @@ export function SeriesPage({ series }: { series: SeriesDetail }) {
 	const wide = series.kind === "video" || series.kind === "article";
 	const verb = series.kind === "audio" ? "Nghe từ phần 1" : series.kind === "video" ? "Xem từ phần 1" : "Đọc từ phần 1";
 	return (
-		<div className="tt-sub">
+		<div className="tt-root tt-sub">
 			<header className="tt-sub-head">
 				<div className="tt-sub-wrap">
 					{CRUMB(series.title)}

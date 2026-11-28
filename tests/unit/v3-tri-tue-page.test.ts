@@ -4,8 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
-import type { PostSummary } from "@/lib/tlhp-content/types";
-import type { SeriesSummary, TriTuePost } from "@/features/tri-tue/contract";
+import type { PostSummary, SeriesSummary } from "@/lib/tlhp-content/types";
 import { buildTriTuePage, kindHref, type TriTueInput } from "@/features/tri-tue/model";
 import { loadTriTuePageFrom, type TriTueSource } from "@/features/tri-tue/source";
 import { TriTuePage } from "@/features/tri-tue/TriTuePage";
@@ -13,11 +12,11 @@ import { KINDS, SECTION_IDS, TRI_TUE_DEFAULTS, type Kind } from "@/lib/tlhp-site
 
 const CATEGORY: Record<Kind, string> = { book: "an-pham-sach", article: "bai-viet", audio: "phap-am", video: "video" };
 
-const post = (id: string, kind: Kind, date: string, over: Partial<TriTuePost> = {}): TriTuePost =>
+const post = (id: string, kind: Kind, date: string, over: Partial<PostSummary> = {}): PostSummary =>
 	({
 		id, slug: `bai-${id}`, title: `Bài ${id}`, subtitle: "", section: "tri-tue-phat-phap", category: { slug: CATEGORY[kind], name: kind }, author: "Tác giả",
 		publishedDate: date, views: 1, thumbnail: { src: `/anh-goc/media-tunglamhoaphuc/x/${id}.webp`, position: "center center" }, banner: null, summary: `Tóm tắt ${id}`, galleryCount: 0, pinned: false, ...over,
-	}) as PostSummary as TriTuePost;
+	}) as PostSummary;
 
 const series = (id: string, kind: Kind, over: Partial<SeriesSummary> = {}): SeriesSummary => ({ id, slug: `bo-${id}`, title: `Bộ ${id}`, description: "Mô tả bộ", coverUrl: "/anh-goc/media-tunglamhoaphuc/x/bia.webp", partCount: 4, kind, latestDate: "2026-11-20", viewsTotal: 9, ...over });
 

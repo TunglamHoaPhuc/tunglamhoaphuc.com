@@ -1,16 +1,12 @@
 // Nguồn dữ liệu của trang /tri-tue-phat-phap và bộ nạp trang. `TriTueSource` là đường ranh giữa trang và lớp đọc: trang chỉ hỏi
 // qua nó, nên test đưa vào nguồn mẫu, còn chạy thật dùng `repositorySource` (hàm của agent 3 trong hợp đồng).
-import { MEDIA_BASE, mediaUrl } from "@/lib/tlhp-content/media";
 import { getContentRepository } from "@/lib/tlhp-content/repository";
-import type { D1Like } from "@/lib/tlhp-content/sources/d1";
-import type { CategoryCount, ContentRepository } from "@/lib/tlhp-content/types";
-import { siteDb } from "@/lib/v3-db";
+import type { CategoryCount, ContentRepository, PostSummary, SeriesSummary } from "@/lib/tlhp-content/types";
 import { TRI_TUE_SECTION } from "@/lib/wisdom";
 import { KINDS, readFeatured, readHeader, readKindBlock, readReading, type Kind, type TriTueBlock } from "@/lib/tlhp-site/triTueSettings";
-import type { SeriesSummary, TriTuePost } from "./contract";
 import { buildTriTuePage, type TriTueInput, type TtPage } from "./model";
 
-export type SourcePage = { items: TriTuePost[]; total: number; pageCount: number };
+export type SourcePage = { items: PostSummary[]; total: number; pageCount: number };
 
 export type TriTueSource = {
 	/** Giá trị thô của các khối cài đặt (thiếu khóa → không có trong kết quả). */
@@ -24,38 +20,17 @@ export type TriTueSource = {
 	media(ids: string[]): Promise<Map<string, string>>;
 };
 
-type Row = Record<string, unknown>;
-
-/** Địa chỉ ảnh của các dòng bảng `media`: khóa R2 qua /anh-goc/, hoặc địa chỉ cũ đã chuẩn hóa. */
-export async function mediaFromDb(db: D1Like | null, ids: string[]): Promise<Map<string, string>> {
-	const out = new Map<string, string>();
-	if (!db || !ids.length) return out;
-	const marks = ids.map(() => "?").join(",");
-	const rows = (await db.prepare(`select id, r2_key, url from media where id in (${marks}) and deleted_at is null`).bind(...ids).all<Row>()).results;
-	for (const row of rows) {
-		const src = typeof row.r2_key === "string" && row.r2_key ? `${MEDIA_BASE}/${row.r2_key}` : typeof row.url === "string" ? mediaUrl(row.url) : null;
-		if (typeof row.id === "string" && src) out.set(row.id, src);
-	}
-	return out;
-}
-
-/** Các hàm của hợp đồng nằm trên ContentRepository; thiếu (lớp đọc cũ) thì coi như không có bộ và không có cài đặt. */
-type ContractRepository = ContentRepository & {
-	getTriTueSettings?(opts?: { draft?: boolean }): Promise<Partial<Record<TriTueBlock, unknown>>>;
-	listSeries?(section: string): Promise<SeriesSummary[]>;
-};
-
-export function repositorySource(repo: ContractRepository, db: D1Like | null, opts: { draft?: boolean } = {}): TriTueSource {
+/** Nguồn là kho nội dung của site; `draft` đặt bản nháp đè lên cài đặt đã xuất bản (xem thử). */
+export function repositorySource(repo: ContentRepository, opts: { draft?: boolean } = {}): TriTueSource {
 	return {
-		settings: async () => (typeof repo.getTriTueSettings === "function" ? await repo.getTriTueSettings({ draft: opts.draft }) : {}),
-		series: async () => (typeof repo.listSeries === "function" ? await repo.listSeries(TRI_TUE_SECTION) : []),
+		settings: () => repo.getTriTueSettings({ draft: opts.draft }),
+		series: () => repo.listSeries(TRI_TUE_SECTION),
 		posts: async ({ kind, excludeSeriesParts, page, pageSize }) => {
-			const query = { section: TRI_TUE_SECTION, sort: "newest", page, pageSize, kind, excludeSeriesParts } as Parameters<ContentRepository["listPosts"]>[0];
-			const result = await repo.listPosts(query);
-			return { items: result.items as TriTuePost[], total: result.total, pageCount: result.pageCount };
+			const result = await repo.listPosts({ section: TRI_TUE_SECTION, sort: "newest", page, pageSize, kind, excludeSeriesParts });
+			return { items: result.items, total: result.total, pageCount: result.pageCount };
 		},
 		categories: () => repo.listCategories(TRI_TUE_SECTION),
-		media: (ids) => mediaFromDb(db, ids),
+		media: async (ids) => new Map(Object.entries(await repo.resolveMediaUrls(ids))),
 	};
 }
 
@@ -74,7 +49,7 @@ const tolerant = async <T>(what: string, work: () => Promise<T>, fallback: T): P
 const PAGE_SIZE = 60;
 const MAX_ITEMS = 8;
 
-async function everyPost(source: TriTueSource): Promise<TriTuePost[]> {
+async function everyPost(source: TriTueSource): Promise<PostSummary[]> {
 	const first = await source.posts({ page: 1, pageSize: PAGE_SIZE });
 	const items = [...first.items];
 	for (let page = 2; page <= first.pageCount; page++) items.push(...(await source.posts({ page, pageSize: PAGE_SIZE })).items);
@@ -109,8 +84,5 @@ export async function loadTriTuePageFrom(source: TriTueSource): Promise<TtPage> 
 
 /** Trang chạy thật: nguồn là kho nội dung của site (D1 khi chạy trên Worker). */
 export async function loadTriTuePage(opts: { draft?: boolean } = {}): Promise<TtPage> {
-	const repo = (await getContentRepository()) as ContractRepository;
-	const db = await siteDb().catch(() => null);
-	const { withInterimData } = await import("./sample");
-	return loadTriTuePageFrom(withInterimData(repositorySource(repo, db, opts), repo));
+	return loadTriTuePageFrom(repositorySource(await getContentRepository(), opts));
 }

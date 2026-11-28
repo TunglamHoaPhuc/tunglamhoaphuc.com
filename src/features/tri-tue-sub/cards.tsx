@@ -1,7 +1,7 @@
 // Thẻ của danh sách, đúng kiểu từng loại: sách là kệ, pháp âm hàng ngang, video khung 16:9, bài viết là thẻ.
 // Không có trạng thái: vẽ được cả ở máy chủ (trang 1) lẫn trình duyệt (các trang sau). Mọi ảnh có width/height.
 import Link from "next/link";
-import { BookOpen, Calendar, ChevronRight, Eye, FileText, Layers, Play, Video as VideoIcon, Volume2 } from "lucide-react";
+import { BookOpen, Calendar, ChevronRight, Clock, Eye, FileText, Layers, Play, Video as VideoIcon, Volume2 } from "lucide-react";
 import { IMAGE_BOX } from "./image-box";
 import type { SubItem, SubKind } from "./types";
 
@@ -43,6 +43,12 @@ function Info({ item }: { item: SubItem }) {
 					{item.date}
 				</span>
 			)}
+			{item.duration ? (
+				<span>
+					<Clock aria-hidden="true" />
+					{item.duration}
+				</span>
+			) : null}
 			{item.isSeries && item.partCount ? (
 				<span>
 					<Layers aria-hidden="true" />
@@ -75,6 +81,7 @@ function Book({ item, i }: { item: SubItem; i: number }) {
 					<Picture item={item} eager={i < 3} />
 				</span>
 				<h3 className="tt-sub-name">{item.title}</h3>
+				{item.author ? <p className="tt-sub-author">{item.author}</p> : null}
 				<Info item={item} />
 			</Link>
 		</li>

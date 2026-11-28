@@ -1,14 +1,14 @@
 // Danh sách của các trang con: gom bài và bộ thành mục, lọc theo loại, tìm, sắp xếp và cắt trang 12 mục ở máy chủ.
 // Cùng cách với src/lib/dong-chay.ts: trình duyệt chỉ nhận 12 mục mỗi lần.
 import { imageSrcSet } from "@/lib/tlhp-content/media";
-import type { CategoryCount, PostQuery, PostSummary } from "@/lib/tlhp-content/types";
+import type { CategoryCount, ContentRepository, PostSummary, SeriesSummary } from "@/lib/tlhp-content/types";
 import { toPostRecord } from "@/lib/v3-data";
 import { dmy, TRI_TUE_SECTION } from "@/lib/wisdom";
 import { fitImage, getImageUrl } from "@/utils/image";
 import { IMAGE_BOX } from "./image-box";
 import { kindOfPost } from "./kind";
 import { seriesList } from "./source";
-import { SUB_KINDS, type SeriesRef, type SeriesSummary, type SubItem, type SubKind, type SubPageData, type SubRepo } from "./types";
+import { SUB_KINDS, type SubItem, type SubKind, type SubPageData } from "./types";
 
 export const SUB_PAGE_SIZE = 12;
 export const SUB_SORTS = ["moi-nhat", "xem-nhieu"] as const;
@@ -50,6 +50,7 @@ function toImage(url: string, position: string, kind: SubKind): SubItem["image"]
 
 export function postToItem(p: PostSummary, kind: SubKind, order?: number): SubItem {
 	const rec = toPostRecord(p);
+	const cover = kind === "book" ? p.media?.cover : null;
 	return {
 		key: `p-${p.id}`,
 		title: p.title,
@@ -59,7 +60,9 @@ export function postToItem(p: PostSummary, kind: SubKind, order?: number): SubIt
 		date: dmy(p.publishedDate || ""),
 		views: p.views > 0 ? p.views : 0,
 		excerpt: p.summary || p.subtitle || "",
-		image: toImage(rec.thumbnailUrl, rec.thumbnailPosition, kind),
+		image: cover ? toImage(cover, "center center", kind) : toImage(rec.thumbnailUrl, rec.thumbnailPosition, kind),
+		...(p.media?.duration && kind === "audio" ? { duration: p.media.duration } : {}),
+		...(p.media?.bookAuthor && kind === "book" ? { author: p.media.bookAuthor } : {}),
 		...(order ? { order } : {}),
 	};
 }
@@ -84,22 +87,21 @@ type Entry = { item: SubItem; date: string; views: number; text: string };
 
 const collator = new Intl.Collator("vi", { sensitivity: "base", numeric: true });
 
-async function allSummaries(repo: SubRepo, kind: SubKind | "all"): Promise<PostSummary[]> {
-	// kind và excludeSeriesParts là của lớp đọc mới (hợp đồng); lớp cũ bỏ qua hai trường này, và subEntries vẫn lọc lại cho chắc.
-	const base = { section: TRI_TUE_SECTION, sort: "newest", pageSize: 60, excludeSeriesParts: true, ...(kind === "all" ? {} : { kind }) } as PostQuery;
+async function allSummaries(repo: ContentRepository, kind: SubKind | "all"): Promise<PostSummary[]> {
+	const base = { section: TRI_TUE_SECTION, sort: "newest" as const, pageSize: 60, excludeSeriesParts: true, ...(kind === "all" ? {} : { kind }) };
 	const first = await repo.listPosts({ ...base, page: 1 });
 	const items = [...first.items];
 	for (let p = 2; p <= first.pageCount; p++) items.push(...(await repo.listPosts({ ...base, page: p })).items);
 	return items;
 }
 
-export async function subEntries(repo: SubRepo, kind: SubKind | "all", muc: string): Promise<Entry[]> {
+export async function subEntries(repo: ContentRepository, kind: SubKind | "all", muc: string): Promise<Entry[]> {
 	const posts = await allSummaries(repo, kind);
 	const entries: Entry[] = [];
 	for (const p of posts) {
-		const k = kindOfPost(p.category.slug, p.title);
+		const k = p.kind ?? kindOfPost(p.category.slug, p.title);
 		// Phần của một bộ hiện trong bộ, không hiện lẻ.
-		if ((p as PostSummary & { series?: SeriesRef | null }).series) continue;
+		if (p.series) continue;
 		if (kind !== "all" && k !== kind) continue;
 		if (muc && k === "article" && p.category.slug !== muc) continue;
 		const item = postToItem(p, k);
@@ -118,7 +120,7 @@ export async function subEntries(repo: SubRepo, kind: SubKind | "all", muc: stri
 const byDate = (a: Entry, b: Entry) => b.date.localeCompare(a.date) || collator.compare(a.item.title, b.item.title);
 const byViews = (a: Entry, b: Entry) => b.views - a.views || byDate(a, b);
 
-export async function subPage(input: SubQuery, repo: SubRepo): Promise<SubPageData> {
+export async function subPage(input: SubQuery, repo: ContentRepository): Promise<SubPageData> {
 	const f = normalizeSubQuery(input);
 	let list = await subEntries(repo, f.kind, f.muc);
 	if (f.q) {
@@ -140,10 +142,10 @@ export type SubCategory = CategoryCount & { kind: SubKind; muc: string };
  * Chuyên mục của section có slug này và còn bài hiển thị, hoặc null. Slug trùng slug bài thì chuyên mục thắng (tuyến [slug] hỏi đây trước).
  * `muc` khác rỗng khi có nhiều chuyên mục cùng loại "article": mỗi trang chỉ liệt kê bài của chuyên mục đó.
  */
-export async function findSubCategory(repo: SubRepo, slug: string): Promise<SubCategory | null> {
+export async function findSubCategory(repo: ContentRepository, slug: string): Promise<SubCategory | null> {
 	let cats: CategoryCount[];
 	try {
-		cats = typeof repo.listCategories === "function" ? await repo.listCategories(TRI_TUE_SECTION) : [];
+		cats = await repo.listCategories(TRI_TUE_SECTION);
 	} catch {
 		return null;
 	}
