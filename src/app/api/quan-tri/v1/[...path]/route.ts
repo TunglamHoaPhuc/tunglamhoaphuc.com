@@ -41,6 +41,15 @@ async function handle(request: Request, { params }: Context): Promise<Response> 
 	}
 	if (!env) return new Response(null, { status: 503 });
 	const { path } = await params;
+	// Saving a block of the page Trí Tuệ Phật Pháp as a draft shows nothing on the site: read the body (a copy) to tell it from publishing.
+	let publish: boolean | undefined;
+	if (request.method === "PUT" && path[0] === "tri-tue" && path.length === 2) {
+		try {
+			publish = ((await request.clone().json()) as { publish?: unknown } | null)?.publish === true;
+		} catch {
+			publish = undefined;
+		}
+	}
 	const response = await dispatch(request, path.join("/"), {
 		env: env as AdminEnv,
 		defer: (work) => void waitUntil(work),
@@ -54,7 +63,7 @@ async function handle(request: Request, { params }: Context): Promise<Response> 
 	if (request.method !== "GET" && request.method !== "HEAD" && response.ok) {
 		bumpContentEpoch();
 		// And what the edge holds of the public pages is dropped now, not at the next 5-minute renewal. A failure here never undoes the write.
-		if (affectsPublicSite(request.method, path.join("/"))) {
+		if (affectsPublicSite(request.method, path.join("/"), { publish })) {
 			try {
 				revalidatePath("/", "layout");
 			} catch (error) {
