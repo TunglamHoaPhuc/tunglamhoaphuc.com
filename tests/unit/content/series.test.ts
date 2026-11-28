@@ -12,23 +12,12 @@ import { createFileLoaders } from "@/libs/content/sources/files";
 import { content, post } from "../helpers/importContent";
 
 const SECTION = "tri-tue-phat-phap";
-const CONTRACT_0006 = `
-CREATE TABLE series (
-  id text PRIMARY KEY NOT NULL,
-  slug text NOT NULL,
-  section text NOT NULL,
-  title text NOT NULL,
-  description text NOT NULL DEFAULT '',
-  cover_media_id text REFERENCES media(id),
-  position integer NOT NULL DEFAULT 0,
-  status text NOT NULL DEFAULT 'published',
-  version integer NOT NULL DEFAULT 1,
-  created_at text, updated_at text, created_by text, updated_by text, deleted_at text, deleted_by text
-);
-CREATE UNIQUE INDEX series_section_slug ON series (section, slug) WHERE deleted_at IS NULL;
-ALTER TABLE post ADD series_id text REFERENCES series(id);
-ALTER TABLE post ADD series_position integer NOT NULL DEFAULT 0;
-CREATE INDEX post_series ON post (series_id, series_position);
+const UNDO_0006 = `
+DROP INDEX IF EXISTS post_series;
+ALTER TABLE post DROP COLUMN series_id;
+ALTER TABLE post DROP COLUMN series_position;
+DROP INDEX IF EXISTS series_section_slug;
+DROP TABLE series;
 `;
 
 const tt = (id: string, slug: string, name: string, patch = {}) => post(id, { section: SECTION, category: { slug, name }, publishedDate: `2026-10-${String(10 + Number(id)).padStart(2, "0")}`, ...patch });
@@ -37,7 +26,8 @@ function database({ with0006 = false, posts = [] as ReturnType<typeof post>[] } 
 	const db = openDatabase();
 	applyMigrations(db);
 	applyStatements(db, buildStatements(content({ posts })).statements);
-	if (with0006) db.exec(CONTRACT_0006);
+	// Migration 0006 is now one of applyMigrations' own; "before 0006" is made by taking its objects away again.
+	if (!with0006) db.exec(UNDO_0006);
 	return db;
 }
 type Db = ReturnType<typeof database>;
