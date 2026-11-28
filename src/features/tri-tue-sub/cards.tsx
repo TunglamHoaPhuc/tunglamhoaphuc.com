@@ -96,11 +96,11 @@ function Row({ item, i }: { item: SubItem; i: number }) {
 				<span className="tt-sub-row-media">
 					<Picture item={item} eager={i < 3} />
 				</span>
-				<span className="tt-sub-row-body">
+				<div className="tt-sub-row-body">
 					<h3 className="tt-sub-name">{item.title}</h3>
 					{item.excerpt ? <p className="tt-sub-excerpt">{item.excerpt}</p> : null}
 					<Info item={item} />
-				</span>
+				</div>
 				<span className="tt-sub-row-go" aria-hidden="true">
 					{item.kind === "audio" ? <Play /> : <ChevronRight />}
 				</span>
@@ -131,11 +131,11 @@ function Card({ item, i, kind }: { item: SubItem; i: number; kind: SubKind }) {
 						</span>
 					)}
 				</span>
-				<span className="tt-sub-card-body">
+				<div className="tt-sub-card-body">
 					<h3 className="tt-sub-name">{item.title}</h3>
 					{item.excerpt ? <p className="tt-sub-excerpt">{item.excerpt}</p> : null}
 					<Info item={item} />
-				</span>
+				</div>
 			</Link>
 		</li>
 	);

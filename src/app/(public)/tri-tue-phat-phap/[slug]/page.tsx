@@ -5,7 +5,8 @@ import type { Metadata } from 'next';
 import { permanentRedirect } from 'next/navigation';
 import JsonLd from '@/components/public/JsonLd';
 import sachAnPhamData from '@/data/sach-an-pham-data.json';
-import { SeriesNav, SubCategoryPage, subCategoryMetadata } from '@/features/tri-tue-sub/pages';
+import { subCategoryMetadata } from '@/features/tri-tue-sub/meta';
+import { SeriesNav } from '@/features/tri-tue-sub/SeriesNav';
 import { findSubCategory } from '@/features/tri-tue-sub/query';
 import { seriesOfPost, subRepo } from '@/features/tri-tue-sub/source';
 import { BookDualReader } from '@/components/tri-tue-phat-phap/BookDualReader';
@@ -44,7 +45,11 @@ export default async function WisdomDetailPage({ params }: { params: Promise<{ s
   const slug = decodeURIComponent(rawSlug);
   const repo = await subRepo();
   const category = await findSubCategory(repo, slug);
-  if (category) return <SubCategoryPage cat={category} repo={repo} />;
+  if (category) {
+    // Nạp động: CSS của trang con (tri-tue.css, tri-tue-sub.css, ~33 KB) chỉ theo trang con, không theo mọi trang bài.
+    const { SubCategoryPage } = await import('@/features/tri-tue-sub/pages');
+    return <SubCategoryPage cat={category} repo={repo} />;
+  }
   const post = await livePost(slug, TRI_TUE_SECTION);
   if (post) {
     // Mở bằng mã cũ ("4862") thì chuyển 301 về địa chỉ bằng slug ("4862-2"): một bài một địa chỉ (src/lib/v3-canonical.ts).

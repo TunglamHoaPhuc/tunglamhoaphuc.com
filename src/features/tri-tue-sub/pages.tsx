@@ -1,28 +1,21 @@
 // Các trang dựng ở máy chủ: trang con của chuyên mục, trang bộ, khối "Các phần khác trong bộ" ở trang bài.
+// CSS (tri-tue.css, tri-tue-sub.css) chỉ nạp ở đây: trang bài thường không import tệp này (xem [slug]/page.tsx).
 // Không đọc searchParams nên cache được; trang sau/sắp xếp/tìm của trang con đi qua /api/public/tri-tue.
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Layers, Play } from "lucide-react";
-import type { Metadata } from "next";
-import { pageMetadata } from "@/lib/v3-seo";
+import { Play } from "lucide-react";
+import { LEAD, seriesMetadata, subCategoryMetadata } from "./meta";
 import { SubItems } from "./cards";
 import { IMAGE_BOX } from "./image-box";
 import { postToItem, subPage, type SubCategory } from "./query";
 import SubList from "./SubList";
 import type { ContentRepository, SeriesDetail } from "@/lib/tlhp-content/types";
-import type { SubItem, SubKind } from "./types";
+import type { SubItem } from "./types";
 import { imageSrcSet } from "@/lib/tlhp-content/media";
 import { fitImage, getImageUrl } from "@/utils/image";
 import { dmy } from "@/lib/wisdom";
 import { kindOfPost } from "./kind";
 import "@/features/tri-tue/tri-tue.css";
 import "./tri-tue-sub.css";
-
-const LEAD: Record<SubKind, string> = {
-	audio: "Các thời pháp âm để nghe mọi lúc, mọi nơi.",
-	video: "Các buổi giảng và video Phật pháp của Tùng Lâm Hòa Phúc.",
-	book: "Ấn phẩm và sách do chùa biên soạn, lưu thông pháp bảo.",
-	article: "Bài viết và câu chuyện lưu thông pháp bảo.",
-};
 
 const CRUMB = (current: string) => (
 	<nav className="tt-sub-crumb" aria-label="Đường dẫn">
@@ -33,10 +26,6 @@ const CRUMB = (current: string) => (
 		<span aria-current="page">{current}</span>
 	</nav>
 );
-
-export function subCategoryMetadata(cat: Pick<SubCategory, "slug" | "name" | "kind">): Metadata {
-	return pageMetadata({ title: `${cat.name} · Trí Tuệ Phật Pháp`, description: LEAD[cat.kind], path: `/tri-tue-phat-phap/${cat.slug}` });
-}
 
 export async function SubCategoryPage({ cat, repo }: { cat: SubCategory; repo: ContentRepository }) {
 	const initial = await subPage({ kind: cat.kind, muc: cat.muc }, repo);
@@ -55,10 +44,6 @@ export async function SubCategoryPage({ cat, repo }: { cat: SubCategory; repo: C
 }
 
 // ── Trang bộ ────────────────────────────────────────────────────────────────
-
-export function seriesMetadata(series: Pick<SeriesDetail, "slug" | "title" | "description" | "coverUrl">): Metadata {
-	return pageMetadata({ title: `${series.title} · Trí Tuệ Phật Pháp`, description: series.description || `Bộ bài ${series.title} của Tùng Lâm Hòa Phúc.`, path: `/tri-tue-phat-phap/bo/${series.slug}`, image: series.coverUrl ? getImageUrl(series.coverUrl) : null });
-}
 
 const partItems = (series: SeriesDetail): SubItem[] => series.parts.map((p, i) => postToItem(p, p.kind ?? kindOfPost(p.category.slug, p.title), i + 1));
 
@@ -98,6 +83,7 @@ export function SeriesPage({ series }: { series: SeriesDetail }) {
 				</div>
 			</header>
 			<div className="tt-sub-wrap tt-sub-series-body">
+				<h2 className="tt-sub-vh">Các phần của bộ</h2>
 				{/* Các phần theo đúng thứ tự, để nghe hoặc xem liên tiếp: luôn là hàng ngang có số thứ tự. */}
 				<SubItems items={items} kind="audio" />
 			</div>
@@ -105,55 +91,4 @@ export function SeriesPage({ series }: { series: SeriesDetail }) {
 	);
 }
 
-// ── Khối ở trang bài ────────────────────────────────────────────────────────
-
-/** "Các phần khác trong bộ" và nút phần trước, phần sau. Bài không nằm trong danh sách phần của bộ (đã ẩn) thì không vẽ gì. */
-export function SeriesNav({ series, currentId }: { series: SeriesDetail; currentId: string }) {
-	const index = series.parts.findIndex((p) => p.id === currentId);
-	if (index < 0) return null;
-	const prev = series.parts[index - 1];
-	const next = series.parts[index + 1];
-	return (
-		<section className="tt-sub-nav" aria-labelledby="tt-sub-nav-title">
-			<h2 id="tt-sub-nav-title">
-				<Layers aria-hidden="true" size={18} style={{ display: "inline", marginRight: 8, verticalAlign: "-3px" }} />
-				Các phần khác trong bộ
-			</h2>
-			<p className="tt-sub-nav-sub">
-				Bạn đang ở phần {index + 1}/{series.parts.length} của bộ <Link href={`/tri-tue-phat-phap/bo/${series.slug}`} style={{ textDecoration: "underline" }}>{series.title}</Link>.
-			</p>
-			<ol className="tt-sub-nav-list">
-				{series.parts.map((p, i) => (
-					<li key={p.id}>
-						<Link href={`/tri-tue-phat-phap/${p.slug}`} className="tt-sub-nav-item" aria-current={p.id === currentId ? "true" : undefined} prefetch={false}>
-							<b>{i + 1}</b>
-							<span>{p.title}</span>
-						</Link>
-					</li>
-				))}
-			</ol>
-			{(prev || next) && (
-				<div className="tt-sub-nav-steps">
-					{prev ? (
-						<Link href={`/tri-tue-phat-phap/${prev.slug}`} className="tt-sub-step is-prev" rel="prev" prefetch={false}>
-							<small>
-								<ArrowLeft aria-hidden="true" size={12} style={{ display: "inline" }} /> Phần trước
-							</small>
-							<strong>{prev.title}</strong>
-						</Link>
-					) : (
-						<span />
-					)}
-					{next && (
-						<Link href={`/tri-tue-phat-phap/${next.slug}`} className="tt-sub-step is-next" rel="next" prefetch={false}>
-							<small>
-								Phần sau <ArrowRight aria-hidden="true" size={12} style={{ display: "inline" }} />
-							</small>
-							<strong>{next.title}</strong>
-						</Link>
-					)}
-				</div>
-			)}
-		</section>
-	);
-}
+export { seriesMetadata, subCategoryMetadata };

@@ -79,6 +79,8 @@ export default function SubList({ initial, kind, muc }: { initial: SubPageData; 
 
 	return (
 		<div className="tt-sub-wrap" ref={top} style={{ scrollMarginTop: 96 }}>
+			{/* Tiêu đề h2 ẩn (chỉ đọc màn hình): trang đi h1 → h2 → h3 (tên từng mục), không nhảy cấp. */}
+			<h2 className="tt-sub-vh">Danh sách</h2>
 			<div className="tt-sub-tools" role="search">
 				<div className="tt-sub-search">
 					<Search aria-hidden="true" />
