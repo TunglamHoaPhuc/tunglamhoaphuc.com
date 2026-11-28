@@ -372,13 +372,13 @@ export interface ContentRepository {
 	listSeries(section: string): Promise<SeriesSummary[]>;
 	/** `null` when the section has no such published bộ (or none of its parts shows). */
 	getSeries(section: string, slug: string): Promise<SeriesDetail | null>;
+	/** The addresses of pictures from the media library, by id. An id that is not there (or has no place) is left out; `{}` from the sources with no library (snapshot, B2). */
+	resolveMediaUrls(ids: string[]): Promise<Record<string, string>>;
 	/**
 	 * The raw values the editors saved for the blocks of Trí Tuệ Phật Pháp (setting keys page.tri-tue.<block>), for the page's tolerant
 	 * `read*` functions; a block never saved is left out. With `draft` a saved draft stands in for its live value (the preview).
 	 * Empty from the sources that have no settings (snapshot, B2).
 	 */
-	/** The addresses of pictures from the media library, by id. An id that is not there (or has no place) is left out; `{}` from the sources with no library (snapshot, B2). */
-	resolveMediaUrls(ids: string[]): Promise<Record<string, string>>;
 	getTriTueSettings(opts?: { draft?: boolean }): Promise<Partial<Record<TriTueBlock, unknown>>>;
 }
 
