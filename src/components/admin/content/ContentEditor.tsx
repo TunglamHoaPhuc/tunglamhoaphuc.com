@@ -18,6 +18,7 @@ import { useLoader } from "../media/imageTools";
 import { Alert, Badge, Button, errorText, fieldErrors, Loading, PageHeader, SelectField, TextArea, TextField, when } from "../ui";
 import { LeaveNotice, useLeaveGuard } from "../useLeaveGuard";
 import { advanceBaseline, bodyIsDirty, errorAt, normalizeYoutubeUrl, orphanErrors, publishMessage, rebase, same, SLUG_FROM_TITLE_MAX, slugify, slugOnBlur, tidyVideo, videoFormOf, videoPayload, youtubeId } from "./editorLogic";
+import { SeriesField } from "../tri-tue/SeriesField";
 import { ExtraFields, MediaField, MilestonesEditor, RelatedPanel, RevisionPanel } from "./parts";
 import { RichEditor, type EditorValue } from "./RichEditor";
 import { clearDraft, draftKey, readDraft, writeDraft, type LocalDraft } from "./localDraft";
@@ -28,7 +29,7 @@ type Form = Record<string, unknown>;
 
 const COMMON = ["title", "subtitle", "slug", "categoryId", "bannerMediaId", "bannerPosition", "seoTitle", "seoDescription", "ogMediaId"];
 const EDIT_KEYS: Record<KindName, string[]> = {
-	posts: [...COMMON, "section", "author", "publishedDate", "thumbnailMediaId", "thumbnailPosition", "summary", "intro", "pinned", "extra"],
+	posts: [...COMMON, "section", "author", "publishedDate", "thumbnailMediaId", "thumbnailPosition", "summary", "intro", "pinned", "extra", "seriesId", "seriesPosition"],
 	teachings: [...COMMON, "name", "excerpt", "author", "authorHref", "publishedDate", "video", "book", "position"],
 	pages: [...COMMON, "kicker", "portraitMediaId", "portraitPosition", "overview", "quote", "book", "position", "milestones"],
 };
@@ -44,14 +45,14 @@ function formOf(kind: KindName, data: ContentDetail): Form {
 
 /** Paths of the inputs that show a server error beside them; an error anywhere else goes to a block of its own. */
 const SHOWN_ERRORS: Record<KindName, string[]> = {
-	posts: ["title", "subtitle", "slug", "summary", "intro", "section", "categoryId", "publishedDate", "author", "thumbnailMediaId", "bannerMediaId", "ogMediaId", "seoTitle", "seoDescription", "extra", "publishAt", "contentHtml", "contentJson"],
+	posts: ["title", "subtitle", "slug", "summary", "intro", "section", "categoryId", "publishedDate", "author", "thumbnailMediaId", "bannerMediaId", "ogMediaId", "seoTitle", "seoDescription", "extra", "seriesId", "seriesPosition", "publishAt", "contentHtml", "contentJson"],
 	teachings: ["title", "subtitle", "slug", "name", "excerpt", "categoryId", "publishedDate", "author", "authorHref", "position", "bannerMediaId", "ogMediaId", "seoTitle", "seoDescription", "video", "book", "publishAt", "contentHtml", "contentJson"],
 	pages: ["title", "subtitle", "slug", "overview", "categoryId", "kicker", "position", "bannerMediaId", "portraitMediaId", "ogMediaId", "seoTitle", "seoDescription", "quote", "book", "milestones", "publishAt", "contentHtml", "contentJson"],
 };
 
 function blankForm(kind: KindName): Form {
 	const form: Form = { title: "", subtitle: "", slug: "", categoryId: null, bannerMediaId: null, bannerPosition: "center 50%", seoTitle: "", seoDescription: "", ogMediaId: null };
-	if (kind === "posts") Object.assign(form, { section: "dong-chay-hoang-phap", author: "", publishedDate: vietnamToday(), thumbnailMediaId: null, thumbnailPosition: "center 50%", summary: "", intro: "", pinned: false, extra: {} });
+	if (kind === "posts") Object.assign(form, { section: "dong-chay-hoang-phap", author: "", publishedDate: vietnamToday(), thumbnailMediaId: null, thumbnailPosition: "center 50%", summary: "", intro: "", pinned: false, extra: {}, seriesId: null, seriesPosition: null });
 	if (kind === "teachings") Object.assign(form, { name: "", excerpt: "", author: "", authorHref: null, publishedDate: vietnamToday(), video: null, book: null, position: 0 });
 	if (kind === "pages") Object.assign(form, { kicker: "", portraitMediaId: null, portraitPosition: "center 50%", overview: "", quote: null, book: null, position: 0, milestones: [] });
 	return form;
@@ -195,7 +196,11 @@ export function ContentEditor({ kind, id }: { kind: KindName; id: string | null 
 				return;
 			}
 			const payload: Form = { version: detail.version };
-			for (const key of changedKeys) payload[key] = kind === "teachings" && key === "video" ? videoPayload(clean.video) : clean[key];
+			for (const key of changedKeys) {
+				// The series position is a number or absent (never null): a post that never had one keeps what it has.
+				if (key === "seriesPosition" && clean[key] === null) continue;
+				payload[key] = kind === "teachings" && key === "video" ? videoPayload(clean.video) : clean[key];
+			}
 			if (sentBody) Object.assign(payload, { contentHtml: sentBody.html, contentJson: sentBody.json });
 			if (Object.keys(payload).length === 1) {
 				setNotice({ kind: "success", text: "Không có thay đổi để lưu." });
@@ -650,6 +655,14 @@ export function ContentEditor({ kind, id }: { kind: KindName; id: string | null 
 									<input type="checkbox" checked={!!form.pinned} onChange={(e) => set("pinned", e.target.checked)} disabled={!can("posts", "publish")} />
 									<span>Ghim bài lên đầu{can("posts", "publish") ? "" : " (cần quyền xuất bản)"}</span>
 								</label>
+							) : null}
+							{kind === "posts" && str(form.section) === "tri-tue-phat-phap" ? (
+								<SeriesField
+									seriesId={typeof form.seriesId === "string" ? form.seriesId : null}
+									position={typeof form.seriesPosition === "number" ? form.seriesPosition : null}
+									onChange={(patch) => setForm((now) => ({ ...now, ...patch }))}
+									errors={{ seriesId: fields.seriesId, seriesPosition: fields.seriesPosition }}
+								/>
 							) : null}
 							{kind !== "pages" ? <TextField label="Ngày đăng" type="date" value={str(form.publishedDate)} onChange={(e) => set("publishedDate", e.target.value)} error={fields.publishedDate} /> : null}
 							{kind !== "pages" ? <TextField label="Tác giả" value={str(form.author)} onChange={(e) => set("author", e.target.value)} maxLength={200} error={fields.author} /> : null}

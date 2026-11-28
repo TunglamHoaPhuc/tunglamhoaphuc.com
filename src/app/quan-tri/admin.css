@@ -665,3 +665,50 @@ html:has(.tq-center),
 	font-size: 1rem;
 	line-height: 1.4;
 }
+
+/* Trang Trí Tuệ Phật Pháp and Bộ bài (src/components/admin/tri-tue): lists with a row per item, the search under them. */
+.tq-tt-list {
+	list-style: none;
+	padding: 0;
+	margin: 0 0 12px;
+	display: grid;
+	gap: 8px;
+}
+.tq-tt-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	flex-wrap: wrap;
+	border: 1px solid var(--tq-line);
+	border-radius: var(--tq-radius);
+	padding: 8px 12px;
+	background: var(--tq-deep);
+}
+.tq-tt-row-text {
+	flex: 1 1 220px;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+.tq-tt-search {
+	border-top: 1px solid var(--tq-line);
+	padding-top: 12px;
+	margin-top: 12px;
+	display: grid;
+	gap: 8px;
+}
+.tq-tt-fields {
+	border: 0;
+	padding: 0;
+	margin: 0 0 16px;
+	min-width: 0;
+	display: grid;
+	gap: 14px;
+}
+.tq-tt-preview {
+	background: var(--tq-line-soft);
+}
+.tq-tt-sub {
+	margin: 0;
+	background: var(--tq-deep);
+}
