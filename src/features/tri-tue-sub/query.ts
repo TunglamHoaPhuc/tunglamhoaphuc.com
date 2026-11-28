@@ -48,6 +48,9 @@ function toImage(url: string, position: string, kind: SubKind): SubItem["image"]
 	return { src: fitImage(src, box.width), srcSet: imageSrcSet(src, box.widths), position: position || "center center" };
 }
 
+const tagOf = (p: PostSummary) => p.subtitle || p.category.name || "Trí Tuệ Phật Pháp";
+const excerptOf = (p: PostSummary) => p.summary || p.subtitle || "";
+
 export function postToItem(p: PostSummary, kind: SubKind, order?: number): SubItem {
 	const rec = toPostRecord(p);
 	const cover = kind === "book" ? p.media?.cover : null;
@@ -56,10 +59,10 @@ export function postToItem(p: PostSummary, kind: SubKind, order?: number): SubIt
 		title: p.title,
 		href: `/tri-tue-phat-phap/${p.slug}`,
 		kind,
-		tag: p.subtitle || p.category.name || "Trí Tuệ Phật Pháp",
+		tag: tagOf(p),
 		date: dmy(p.publishedDate || ""),
 		views: p.views > 0 ? p.views : 0,
-		excerpt: p.summary || p.subtitle || "",
+		excerpt: excerptOf(p),
 		image: cover ? toImage(cover, "center center", kind) : toImage(rec.thumbnailUrl, rec.thumbnailPosition, kind),
 		...(p.media?.duration && kind === "audio" ? { duration: p.media.duration } : {}),
 		...(p.media?.bookAuthor && kind === "book" ? { author: p.media.bookAuthor } : {}),
@@ -83,7 +86,8 @@ export function seriesToItem(s: SeriesSummary): SubItem {
 	};
 }
 
-type Entry = { item: SubItem; date: string; views: number; text: string };
+/** Một dòng để lọc và sắp xếp: chỉ giữ thứ cần cho việc đó; thẻ (SubItem, có ảnh srcset) chỉ dựng cho 12 mục của trang được chọn. */
+type Entry = { title: string; date: string; views: number; text: string; build: () => SubItem };
 
 const collator = new Intl.Collator("vi", { sensitivity: "base", numeric: true });
 
@@ -104,20 +108,19 @@ export async function subEntries(repo: ContentRepository, kind: SubKind | "all",
 		if (p.series) continue;
 		if (kind !== "all" && k !== kind) continue;
 		if (muc && k === "article" && p.category.slug !== muc) continue;
-		const item = postToItem(p, k);
-		entries.push({ item, date: p.publishedDate || "", views: p.views, text: searchable(`${p.title} ${item.tag} ${item.excerpt}`) });
+		entries.push({ title: p.title, date: p.publishedDate || "", views: p.views, text: searchable(`${p.title} ${tagOf(p)} ${excerptOf(p)}`), build: () => postToItem(p, k) });
 	}
 	// Bộ hiện thành một mục; trang của một chuyên mục bài viết cụ thể (muc) không kèm bộ.
 	if (!muc) {
 		for (const s of await seriesList(repo)) {
 			if (kind !== "all" && s.kind !== kind) continue;
-			entries.push({ item: seriesToItem(s), date: s.latestDate || "", views: s.viewsTotal, text: searchable(`${s.title} ${s.description}`) });
+			entries.push({ title: s.title, date: s.latestDate || "", views: s.viewsTotal, text: searchable(`${s.title} ${s.description}`), build: () => seriesToItem(s) });
 		}
 	}
 	return entries;
 }
 
-const byDate = (a: Entry, b: Entry) => b.date.localeCompare(a.date) || collator.compare(a.item.title, b.item.title);
+const byDate = (a: Entry, b: Entry) => b.date.localeCompare(a.date) || collator.compare(a.title, b.title);
 const byViews = (a: Entry, b: Entry) => b.views - a.views || byDate(a, b);
 
 export async function subPage(input: SubQuery, repo: ContentRepository): Promise<SubPageData> {
@@ -131,7 +134,7 @@ export async function subPage(input: SubQuery, repo: ContentRepository): Promise
 	list.sort(f.sort === "xem-nhieu" ? byViews : byDate);
 	const pageCount = Math.max(1, Math.ceil(list.length / SUB_PAGE_SIZE));
 	const page = Math.min(f.page, pageCount);
-	return { items: list.slice((page - 1) * SUB_PAGE_SIZE, page * SUB_PAGE_SIZE).map((e) => e.item), total: list.length, pageCount, page };
+	return { items: list.slice((page - 1) * SUB_PAGE_SIZE, page * SUB_PAGE_SIZE).map((e) => e.build()), total: list.length, pageCount, page };
 }
 
 // ── Chuyên mục có trang con ─────────────────────────────────────────────────
@@ -154,4 +157,17 @@ export async function findSubCategory(repo: ContentRepository, slug: string): Pr
 	const kind = kindOfSlug(cat.slug);
 	const sameKind = cats.filter((c) => c.count > 0 && kindOfSlug(c.slug) === kind);
 	return { ...cat, kind, muc: kind === "article" && sameKind.length > 1 ? cat.slug : "" };
+}
+
+/**
+ * `muc` của API công khai phải là slug một chuyên mục của section còn bài hiển thị; slug lạ là yêu cầu sai (route trả 400), không để nó
+ * đi tiếp vào việc dựng danh sách. Rỗng nghĩa là không lọc theo chuyên mục.
+ */
+export async function isKnownMuc(repo: ContentRepository, muc: string): Promise<boolean> {
+	if (!muc) return true;
+	try {
+		return (await repo.listCategories(TRI_TUE_SECTION)).some((c) => c.slug === muc && c.count > 0);
+	} catch {
+		return false;
+	}
 }
