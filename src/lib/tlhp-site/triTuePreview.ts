@@ -1,11 +1,12 @@
 // Xem thử bản nháp của trang Trí Tuệ Phật Pháp trên V3 (`?xem-thu=<mã>`), bằng ĐÚNG cơ chế mã xem thử có hạn của bài viết trong admin
 // (www src/admin/content/preview.ts: `signPreview`/`verifyPreview`): mã do admin ký, V3 chỉ kiểm.
-//   mã = base64url(JSON [loại, id, phiên bản, hạn]) + "." + base64url(HMAC-SHA256("preview:" + phần đầu, ADMIN_JWT_SECRET))
+//   mã = base64url(JSON [loại, id, phiên bản, hạn]) + "." + base64url(HMAC-SHA256("preview:" + phần đầu, PREVIEW_SECRET))
 // Admin ký với loại `TRI_TUE_PREVIEW.kind` và id `TRI_TUE_PREVIEW.id` (một mã cho cả trang, không gắn với một bài); phiên bản không dùng
 // (đặt 0). Hạn 30 phút do admin đặt. V3 không lưu gì và không ghi gì; trang xem thử phải `noindex` và không lưu đệm (việc của trang).
 // `verifyPreview` ở www nhập `timingSafeEqual` từ auth/tokens.ts (kéo theo thư viện jose, V3 không có), nên phần kiểm được viết lại ở đây
 // cùng thuật toán; tests/unit/v3-tri-tue-preview.test.ts ký bằng chính mã của www rồi kiểm bằng hàm này (cần TLHP_WWW_SRC).
-// V3 cần bí mật `ADMIN_JWT_SECRET` (cùng giá trị với www) ở Worker `tlhp-v3`; không có thì mọi mã bị từ chối và trang chỉ hiện bản đã xuất bản.
+// Khóa là một bí mật RIÊNG `PREVIEW_SECRET` (không dùng ADMIN_JWT_SECRET: lộ khóa xem thử không được cho phép giả mạo phiên đăng nhập).
+// Chủ dự án đặt cùng một giá trị ở Worker `tlhp-web` (ký) và `tlhp-v3` (kiểm); không có thì mọi mã bị từ chối và trang chỉ hiện bản đã xuất bản.
 import { getContentRepository } from "@/lib/tlhp-content/repository";
 import type { ContentRepository } from "@/lib/tlhp-content/types";
 import type { TriTueBlock } from "./triTueSettings";
@@ -54,11 +55,11 @@ export async function verifyTriTuePreviewToken(token: unknown, secret: string | 
 async function workerSecret(): Promise<string | undefined> {
 	try {
 		const env = ((await import("cloudflare:workers" as string)) as { env?: Record<string, unknown> }).env;
-		if (typeof env?.ADMIN_JWT_SECRET === "string") return env.ADMIN_JWT_SECRET;
+		if (typeof env?.PREVIEW_SECRET === "string") return env.PREVIEW_SECRET;
 	} catch {
 		// chạy ngoài Worker (máy cục bộ, test): rơi xuống biến môi trường
 	}
-	return process.env.ADMIN_JWT_SECRET;
+	return process.env.PREVIEW_SECRET;
 }
 
 export type TriTuePreviewOptions = { secret?: string; now?: Date; repo?: Pick<ContentRepository, "getTriTueSettings"> };
