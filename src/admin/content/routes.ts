@@ -10,6 +10,7 @@ import {
 	changeStatus, checkSlug, compareRevisions, countByStatus, createItem, duplicateItem, getItem, listItems, previewLink, relatedCandidates, restoreRevision, revisionOf, revisionsOf, setRelated,
 	trashItem, updateItem, type ListFilter, type StatusAction,
 } from "./service";
+import "./seriesRoutes";
 
 const MAX_HTML = 1_000_000;
 const MAX_DOC = 1_000_000;
@@ -211,7 +212,5 @@ function routesOf(kind: Kind): RouteSpec[] {
 			: []),
 	];
 }
-
-import "./seriesRoutes";
 
 registerRoutes(...routesOf(KINDS.posts), ...routesOf(KINDS.teachings), ...routesOf(KINDS.pages));

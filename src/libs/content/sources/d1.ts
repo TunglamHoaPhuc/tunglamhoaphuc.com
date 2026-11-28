@@ -73,18 +73,26 @@ const NOW = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
 export const live = (alias: string) => `${alias}.deleted_at is null and (${alias}.status = 'published' or (${alias}.status = 'scheduled' and ${alias}.publish_at <= ${NOW}))`;
 const livePlain = (alias: string) => `${alias}.deleted_at is null and ${alias}.status = 'published'`;
 
-const POST_SELECT = `
-select p.id, p.slug, p.title, p.subtitle, p.section, p.author, p.published_date, p.summary, p.gallery_count, p.pinned, p.extra,
-  p.legacy_views + coalesce(v.n, 0) as views, p.thumbnail_position, p.banner_position,
+/**
+ * The columns and joins every post read shares. `postSelect` puts the extra columns (the bộ's, for POST_SUMMARY_SERIES) after the post's
+ * own, so the variant is built from the same pieces and cannot drift from POST_SELECT when it changes.
+ */
+const POST_COLUMNS = "p.id, p.slug, p.title, p.subtitle, p.section, p.author, p.published_date, p.summary, p.gallery_count, p.pinned, p.extra,";
+const POST_COLUMNS_MORE = `p.legacy_views + coalesce(v.n, 0) as views, p.thumbnail_position, p.banner_position,
   c.slug as cat_slug, c.name as cat_name,
   t.r2_key as thumb_key, t.url as thumb_url, b.r2_key as banner_key, b.url as banner_url,
-  bc.r2_key as bookcover_key, bc.url as bookcover_url
-from post p
+  bc.r2_key as bookcover_key, bc.url as bookcover_url`;
+const POST_FROM = `from post p
 left join category c on c.id = p.category_id
 left join media t on t.id = p.thumbnail_media_id
 left join media b on b.id = p.banner_media_id
 left join media bc on bc.id = case when json_valid(p.extra) then json_extract(p.extra, '$.book.coverMediaId') end
 ${viewsOf("post")}p.id`;
+const postSelect = (seriesColumns = "") => `
+select ${POST_COLUMNS}${seriesColumns ? ` ${seriesColumns}` : ""}
+  ${POST_COLUMNS_MORE}
+${POST_FROM}`;
+const POST_SELECT = postSelect();
 const POST_SUMMARY = `${POST_SELECT}
 where ${live("p")}
 order by p.rowid`;
@@ -93,32 +101,35 @@ order by p.rowid`;
  * is joined, so a post of any other bộ comes with no bộ. One statement, so a read costs what it did; a database that lacks the table
  * or the columns refuses it with "no such table/column", and the reader falls back to POST_SUMMARY.
  */
-const POST_SUMMARY_SERIES = POST_SELECT.replace(
-	"p.pinned, p.extra,",
-	"p.pinned, p.extra, p.series_position, s.id as series_id, s.slug as series_slug, s.section as series_section, s.title as series_title, s.description as series_description, s.position as series_order, sm.r2_key as series_cover_key, sm.url as series_cover_url,",
-).concat(`
+const POST_SUMMARY_SERIES = `${postSelect(
+	"p.series_position, s.id as series_id, s.slug as series_slug, s.section as series_section, s.title as series_title, s.description as series_description, s.position as series_order, sm.r2_key as series_cover_key, sm.url as series_cover_url,",
+)}
 left join series s on s.id = p.series_id and s.deleted_at is null and s.status = 'published'
 left join media sm on sm.id = s.cover_media_id
 where ${live("p")}
-order by p.rowid`);
+order by p.rowid`;
 /** The public posts a post's editors chose as related, in their order (a related statue is not a post). */
 const POST_RELATED = `${POST_SELECT}
 join post_related r on r.target_id = p.id and r.target_type = 'post'
 where r.post_id = ? and ${live("p")}
 order by r.position`;
 
-/** The kind of a post from its list row: the category slug and title, and the fields saved for the category (a sound, a YouTube id, a book). */
-export function kindOfRow(row: Row): Kind {
+type RowExtra = { audioMediaId?: string; audioUrl?: string; duration?: string; youtubeId?: string; book?: { title?: string; author?: string; coverMediaId?: string } };
+
+/** The fields saved for a post's category (a sound, a YouTube id, a book), parsed once per row. */
+function extraOf(row: Row): RowExtra {
 	const stored = json<unknown>(row.extra, {});
-	const extra = (stored && typeof stored === "object" ? stored : {}) as { audioMediaId?: string; audioUrl?: string; youtubeId?: string; book?: { title?: string; author?: string; coverMediaId?: string } };
+	return (stored && typeof stored === "object" ? stored : {}) as RowExtra;
+}
+
+/** The kind of a post from its list row: the category slug and title, and the fields saved for the category (a sound, a YouTube id, a book). */
+export function kindOfRow(row: Row, extra: RowExtra = extraOf(row)): Kind {
 	const book = extra.book && (extra.book.title || extra.book.author || extra.book.coverMediaId) ? extra.book : null;
 	return mediaTypeOf({ subCategory: text(row.cat_slug), title: text(row.title), audio: { src: text(extra.audioMediaId) || text(extra.audioUrl) }, youtubeId: extra.youtubeId || null, sourceBook: book });
 }
 
 /** A sound's length and a book's cover and author, from a list row (the cover joined as `bookcover`); absent when the post has neither. */
-function mediaOfRow(row: Row): PostMedia | undefined {
-	const stored = json<unknown>(row.extra, {});
-	const extra = (stored && typeof stored === "object" ? stored : {}) as { audioMediaId?: string; audioUrl?: string; duration?: string; book?: { title?: string; author?: string; coverMediaId?: string } };
+function mediaOfRow(row: Row, extra: RowExtra = extraOf(row)): PostMedia | undefined {
 	const media: PostMedia = {};
 	if ((extra.audioMediaId || extra.audioUrl) && text(extra.duration)) media.duration = text(extra.duration);
 	if (extra.book && (extra.book.title || extra.book.author || extra.book.coverMediaId)) {
@@ -128,25 +139,31 @@ function mediaOfRow(row: Row): PostMedia | undefined {
 	return Object.keys(media).length ? media : undefined;
 }
 
-const summaryOf = (row: Row): PostSummary => ({
-	id: text(row.id),
-	slug: text(row.slug),
-	title: text(row.title),
-	subtitle: text(row.subtitle),
-	section: text(row.section),
-	category: category(row),
-	author: text(row.author),
-	publishedDate: text(row.published_date),
-	views: num(row.views),
-	thumbnail: imageOf(row, "thumb", row.thumbnail_position),
-	banner: imageOf(row, "banner", row.banner_position),
-	summary: text(row.summary),
-	galleryCount: num(row.gallery_count),
-	pinned: row.pinned === 1 || row.pinned === true,
-	kind: kindOfRow(row),
-	series: null,
-	...(mediaOfRow(row) ? { media: mediaOfRow(row) } : {}),
-});
+const summaryOf = (row: Row): PostSummary => {
+	const extra = extraOf(row);
+	const media = mediaOfRow(row, extra);
+	return {
+		id: text(row.id),
+		slug: text(row.slug),
+		title: text(row.title),
+		subtitle: text(row.subtitle),
+		section: text(row.section),
+		category: category(row),
+		author: text(row.author),
+		publishedDate: text(row.published_date),
+		views: num(row.views),
+		thumbnail: imageOf(row, "thumb", row.thumbnail_position),
+		banner: imageOf(row, "banner", row.banner_position),
+		summary: text(row.summary),
+		galleryCount: num(row.gallery_count),
+		pinned: row.pinned === 1 || row.pinned === true,
+		kind: kindOfRow(row, extra),
+		series: null,
+		...(media ? { media } : {}),
+	};
+};
+
+const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 /** A read that finds a table or column of a migration not yet applied (0006: series) is "there is none", not a failed page. */
 const isMissing = (error: unknown): boolean => /no such (table|column)/i.test(error instanceof Error ? `${error.message} ${error.cause instanceof Error ? error.cause.message : ""}` : String(error));
@@ -192,9 +209,6 @@ export function createD1Repository(db: D1Like): ContentRepository {
 		}
 	}
 
-	// Slugs are unique per section (the admin's index): the same slug in two sections is two posts, each at its own address.
-	// Within a section the import keeps the first post of a slug and leaves out a later one (its address would open the
-	// other post, as on the old site) until its slug is changed in the admin.
 	type SeriesRecord = { summary: SeriesSummary; section: string; order: number; parts: PostSummary[] };
 
 	/** The rows of the summary query: with the bộ joined when the database has migration 0006, without it (and no log line) when it does not. */
@@ -239,7 +253,8 @@ export function createD1Repository(db: D1Like): ContentRepository {
 		const records: SeriesRecord[] = [];
 		const ref = new Map<string, PostSeries>();
 		for (const [id, { row, posts }] of parts) {
-			posts.sort((a, b) => a.position - b.position || a.summary.id.localeCompare(b.summary.id));
+			// the same order as the admin's part list: position, then date, then id (plain comparison, like SQLite's)
+			posts.sort((a, b) => a.position - b.position || cmp(a.summary.publishedDate, b.summary.publishedDate) || cmp(a.summary.id, b.summary.id));
 			const slug = text(row.series_slug);
 			const title = text(row.series_title);
 			const counts = new Map<Kind, number>();
@@ -578,7 +593,7 @@ export function createD1Repository(db: D1Like): ContentRepository {
 			// D1 takes at most 100 values in a statement
 			for (let from = 0; from < wanted.length; from += 90) {
 				const chunk = wanted.slice(from, from + 90);
-				for (const row of await all(`select id, r2_key, url from media where id in (${chunk.map(() => "?").join(", ")})`, ...chunk)) {
+				for (const row of await all(`select id, r2_key, url from media where deleted_at is null and id in (${chunk.map(() => "?").join(", ")})`, ...chunk)) {
 					const src = srcOf(row.r2_key, row.url);
 					if (src) out[text(row.id)] = src;
 				}

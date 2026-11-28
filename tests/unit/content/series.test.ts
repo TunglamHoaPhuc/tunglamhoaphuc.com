@@ -140,6 +140,27 @@ describe("bộ (series) when the table is there", () => {
 		expect(await repoOf(world()).getSeries("dong-chay-hoang-phap", "bo-phap-am")).toBeNull();
 	});
 
+	it("orders parts that share a part number by date, then id (the admin's order for the same list)", async () => {
+		const db = world();
+		link(db, "1", "s1", 5);
+		link(db, "2", "s1", 5);
+		link(db, "3", "s1", 5);
+		// 1, 2 and 3 are dated 2026-10-11, -12 and -13: oldest first; the same date falls back to the id
+		db.prepare("update post set published_date = '2026-10-11' where id = '3'").run();
+		const detail = await repoOf(db).getSeries(SECTION, "bo-phap-am");
+		expect(detail?.parts.map((part) => part.id)).toEqual(["1", "3", "2"]);
+		const admin = db.prepare("select id from post where series_id = 's1' order by series_position, published_date, id").all() as { id: string }[];
+		expect(admin.map((row) => row.id)).toEqual(detail?.parts.map((part) => part.id));
+	});
+
+	it("resolveMediaUrls leaves out a picture that is in the trash", async () => {
+		const db = world();
+		db.prepare("insert into media (id, r2_key, folder, filename) values ('ok', 'a/ok.webp', '', 'ok.webp')").run();
+		db.prepare("insert into media (id, r2_key, folder, filename, deleted_at) values ('gone', 'a/gone.webp', '', 'gone.webp', '2026-11-01T00:00:00Z')").run();
+		const urls = await repoOf(db).resolveMediaUrls(["ok", "gone", "missing"]);
+		expect(Object.keys(urls)).toEqual(["ok"]);
+	});
+
 	it("counts only the parts that show: a draft or a trashed part is not a part", async () => {
 		const db = world();
 		db.prepare("update post set status = 'draft' where id = '1'").run();

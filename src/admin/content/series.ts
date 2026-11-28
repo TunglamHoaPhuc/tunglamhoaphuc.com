@@ -71,7 +71,7 @@ async function findRow(ctx: { db: AdminDb }, id: string): Promise<Row> {
 async function partsOf(db: AdminDb, id: string): Promise<SeriesPart[]> {
 	const { results } = await db
 		.prepare(
-			`SELECT p.id, p.title, p.series_position, p.published_date, p.extra, p.videos, c.slug AS cat_slug
+			`SELECT p.id, p.title, p.series_position, p.published_date, p.extra, c.slug AS cat_slug
 			 FROM post p LEFT JOIN category c ON c.id = p.category_id
 			 WHERE p.series_id = ? AND p.deleted_at IS NULL ORDER BY p.series_position, p.published_date, p.id`,
 		)
