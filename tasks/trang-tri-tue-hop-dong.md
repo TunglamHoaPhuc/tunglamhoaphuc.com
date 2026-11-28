@@ -133,3 +133,9 @@ Không đổi đường dẫn, quyền hay SQL; chỉ nói rõ những gì hợp
 - VIỆC CỦA CHỦ DỰ ÁN trước khi bật xem thử: đặt secret `PREVIEW_SECRET` với CÙNG MỘT giá trị ngẫu nhiên (≥ 32 byte) ở cả hai Worker `tlhp-web` và `tlhp-v3` (ví dụ `wrangler secret put PREVIEW_SECRET`); giá trị không ghi vào repo. Cục bộ: dòng `PREVIEW_SECRET=...` trong `.dev.vars` (đã git-ignore).
 - `/tri-tue-phat-phap?xem-thu=<mã>` trả `Cache-Control: private, no-store` (luật header theo query trong `next.config.ts`; Next khớp header theo đường dẫn gốc nên luật cho `/tri-tue-phat-phap/xem-thu` một mình không đủ). noindex do metadata của trang xem thử.
 - API `/api/public/tri-tue`: phanh 120 lần/phút/người cho mọi yêu cầu, 40 lần/phút cho tìm kiếm; `muc` không có trong chuyên mục của section thì 400.
+
+## Hai Worker (28/11/2026)
+
+- `tlhp-v3` phục vụ `www` và tên miền gốc (trang thật); `tlhp-v3-thu` phục vụ riêng `v3.` (bản thử, noindex theo host).
+- Deploy luôn nói rõ đích: `TLHP_WORKER=thu npm run deploy` hoặc `TLHP_WORKER=www npm run deploy`; thiếu thì dừng. Lên `www` chỉ sau khi chủ dự án duyệt trên `v3.`.
+- Cả hai đọc cùng D1 và R2 (chỉ đọc), nên nội dung sửa ở admin hiện ở cả hai.

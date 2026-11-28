@@ -6,14 +6,19 @@ import { createWorkersCacheConfig } from "@vinext/cloudflare/cache/config";
 // so whatever is edited in www's admin (/quan-tri) shows here too. Nothing here writes to them.
 const cache = await createWorkersCacheConfig();
 
+// Two Workers run this one app (from 28/11/2026): `tlhp-v3` serves www and the bare domain; `tlhp-v3-thu` serves v3. alone, to try a change
+// before it goes to www. `scripts/deploy.mjs` makes TLHP_WORKER explicit ("thu" or "www") so a deploy never reaches www by accident.
+// The test Worker reads and shows the same D1 and R2 (read only); it is noindex by its host (next.config.ts).
+const thu = process.env.TLHP_WORKER === "thu";
+
 export default defineConfig({
   accountId: "b91a395bd9b7ab86ef4cba41d1d828ae",
   worker: defineWorker({
-    name: "tlhp-v3",
+    name: thu ? "tlhp-v3-thu" : "tlhp-v3",
     entrypoint: "vinext/server/fetch-handler",
     compatibilityDate: "2026-11-02",
     compatibilityFlags: ["nodejs_compat"],
-    domains: ["www.tunglamhoaphuc.com", "tunglamhoaphuc.com", "v3.tunglamhoaphuc.com"],
+    domains: thu ? ["v3.tunglamhoaphuc.com"] : ["www.tunglamhoaphuc.com", "tunglamhoaphuc.com"],
     workersDev: false,
     observability: { enabled: true },
     assets: {
