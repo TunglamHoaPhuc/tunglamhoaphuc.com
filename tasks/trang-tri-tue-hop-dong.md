@@ -1,0 +1,100 @@
+# Hợp đồng dữ liệu: trang Trí Tuệ Phật Pháp
+
+Mọi agent bám tệp này và `tasks/trang-tri-tue-thiet-ke.md` (bản thiết kế đã duyệt 28/11/2026). Không tự đổi hợp đồng: nếu cần đổi, ghi vào mục "Đề nghị đổi hợp đồng" ở cuối tệp của agent mình và báo lại.
+
+## Hai repo, hai nhánh (mỗi agent một worktree con của chúng, KHÔNG làm trong thư mục gốc)
+
+| Repo | Nhánh | Thư mục chung | Ghi chú |
+|---|---|---|---|
+| Admin (`tlhp-web`) | `feat/trang-tri-tue` (từ origin/main) | `E:\tlhp-tt-admin` | node_modules là junction tới checkout chính; tạo worktree với `git -c core.autocrlf=false` |
+| V3 (`tlhp-v3`) | `feat/v3-trang-tri-tue` (từ feat/v3-ux-all) | `E:\tlhp-tt-v3` | node_modules là junction |
+
+Mỗi agent chỉ sửa tệp trong mục "Sở hữu" của mình (thiết kế mục 7). Commit chỉ stage từng đường dẫn. Không push, không deploy, không chạy migration lên D1/R2 thật. D1 chỉ cục bộ (`npm run dev:db`). Không sửa test cũ.
+
+## Cài đặt trang (đã viết sẵn)
+
+`src/libs/triTueSettings.ts` (admin) là nguồn sự thật: schema zod, mặc định `TRI_TUE_DEFAULTS`, hàm đọc khoan dung `readHeader/readLayout/readFeatured/readKindBlock/readReading/readInvite`. V3 chép nguyên văn sang `src/lib/tlhp-site/triTueSettings.ts` (agent 3), có test đối chiếu như `v3-home-settings-parity`.
+
+Khóa `setting`: `page.tri-tue.<khối>`; nháp `page.tri-tue.<khối>.draft`. Khối: header, layout, featured, book, article, audio, video, reading, invite. Trang công khai chỉ đọc khóa không có `.draft`, trừ khi có mã xem thử hợp lệ.
+
+## Migration `0006_trang-tri-tue-bo-bai.sql` (agent 1 viết, chỉ thêm)
+
+```sql
+CREATE TABLE `series` (
+  `id` text PRIMARY KEY NOT NULL,
+  `slug` text NOT NULL,
+  `section` text NOT NULL,            -- 'tri-tue-phat-phap'
+  `title` text NOT NULL,
+  `description` text NOT NULL DEFAULT '',
+  `cover_media_id` text REFERENCES media(id),
+  `position` integer NOT NULL DEFAULT 0,
+  `status` text NOT NULL DEFAULT 'published',   -- 'published' | 'draft'
+  `version` integer NOT NULL DEFAULT 1,
+  `created_at` text, `updated_at` text, `created_by` text, `updated_by` text, `deleted_at` text, `deleted_by` text
+);
+CREATE UNIQUE INDEX `series_section_slug` ON `series` (`section`, `slug`) WHERE `deleted_at` IS NULL;
+ALTER TABLE `post` ADD `series_id` text REFERENCES series(id);
+ALTER TABLE `post` ADD `series_position` integer NOT NULL DEFAULT 0;
+CREATE INDEX `post_series` ON `post` (`series_id`, `series_position`);
+```
+
+Cột kiểm toán của `series` theo đúng kiểu `audited()` trong `src/db/schema.ts` (agent 1 đối chiếu và sửa SQL cho khớp, vẫn chỉ thêm). Migration phải chạy được trên bản nhập `data/snapshot`.
+
+## Quyền (agent 1, `src/admin/rbac/catalog.ts`, chỉ thêm)
+
+- Module `pageTriTue` "Trang Trí Tuệ Phật Pháp": view, update, publish.
+- Module `series` "Bộ bài": view, create, update, delete.
+- Vai trò mẫu: Super Admin và Admin có đủ; Editor: `pageTriTue` view/update/publish, `series` view/create/update/delete; Author: chỉ view cả hai.
+- Vai trò đã có trong D1 thật: cấp bằng câu lệnh trong migration `0006` theo đúng mức họ đang có ở `home` (cho `pageTriTue`) và ở `posts` (cho `series`). Chỉ thêm dòng `role_permission`.
+
+## API admin (agent 1 viết, agent 2 gọi; tiền tố `/api/quan-tri/v1`)
+
+| Phương thức, đường dẫn | Quyền | Việc |
+|---|---|---|
+| GET `tri-tue` | pageTriTue.view | Trả `{ blocks: [{block,key,label,live,draft,hasDraft}], media: {id→url}, defaults, counts: {book,article,audio,video}, warnings: [{block,message}] }` (warnings: mục ghim trỏ tới thứ đã xóa/ẩn) |
+| PUT `tri-tue/:block` | pageTriTue.update (publish: .publish) | Body `{ value, publish? }`, như `home/:block` |
+| POST `tri-tue/:block/publish` | pageTriTue.publish | Xuất bản bản nháp |
+| DELETE `tri-tue/:block/draft` | pageTriTue.update | Bỏ nháp |
+| GET `tri-tue/pin-options?q=&type=post\|series` | pageTriTue.view | Tìm bài/bộ để ghim (≤20 dòng: `{type,id,title,kind,date}`) |
+| GET `series` | series.view | Danh sách bộ: `{id,slug,title,status,partCount,coverUrl}` |
+| POST `series` | series.create | Tạo: `{title, slug?, description, coverMediaId, status}` |
+| GET `series/:id` | series.view | Một bộ + các phần (`posts: [{id,title,position,kind,date}]`) + `version` |
+| PUT `series/:id` | series.update | Sửa bộ (có `version`) |
+| PUT `series/:id/parts` | series.update | Đặt lại danh sách phần: `{ version, postIds: string[] }` (thứ tự = vị trí; bài không còn trong danh sách bị gỡ khỏi bộ) |
+| DELETE `series/:id` | series.delete | Vào thùng rác; các bài về không thuộc bộ nào |
+| GET `series/options?q=` | posts.view | Cho ô "Thuộc bộ" trong biểu mẫu bài |
+
+Mọi ghi là một `db.batch` (thay đổi + nhật ký + ghi nhận ảnh dùng); sửa đồng thời chặn bằng `version`. Trường mới của bài: `seriesId?: string | null`, `seriesPosition?: number` — chỉ thêm vào schema lưu bài (tùy chọn); thiếu trường thì không đổi giá trị đang có. Gán bài vào bộ qua biểu mẫu bài cũng phải đi qua cùng kiểm tra bộ tồn tại, cùng section.
+
+## Lớp đọc (agent 3; admin `src/libs/content`, V3 `src/lib/tlhp-content`)
+
+Thêm vào `ContentRepository` (và cả ba nguồn nó có: D1, snapshot, B2; snapshot/B2 trả rỗng):
+
+```ts
+type SeriesSummary = { id: string; slug: string; title: string; description: string; coverUrl: string | null; partCount: number; kind: "audio" | "video" | "article" | "book"; latestDate: string; viewsTotal: number };
+type SeriesDetail = SeriesSummary & { parts: PostSummary[] };           // parts theo series_position, chỉ bài đang hiển thị
+listSeries(section: string): Promise<SeriesSummary[]>;                   // bộ published, còn ≥1 phần hiển thị
+getSeries(section: string, slug: string): Promise<SeriesDetail | null>;
+getTriTueSettings(opts?: { draft?: boolean }): Promise<Partial<Record<TriTueBlock, unknown>>>;   // giá trị thô; trang dùng read* của triTueSettings
+```
+
+- `PostSummary` thêm tùy chọn `series?: { id: string; slug: string; title: string; position: number; count: number } | null`.
+- `PostQuery` thêm tùy chọn `kind?: Kind` (lọc theo loại như `mediaTypeOf`) và `excludeSeriesParts?: boolean` (mặc định false; khi true chỉ trả bài không thuộc bộ nào). Trang chính và trang con dùng `excludeSeriesParts: true` rồi ghép thêm bộ từ `listSeries`, để một bộ hiện thành một mục.
+- Đọc khoan dung: bảng `series` chưa có (migration chưa chạy) → `listSeries` trả `[]`, `getSeries` trả `null`, `series` của bài là `null`, không ném lỗi; `getTriTueSettings` thiếu khóa → `{}`.
+- Loại của bài (`kind`): giữ đúng quy tắc `mediaTypeOf` của V3 (`src/lib/wisdom.ts`): âm thanh → audio, video/YouTube → video, `sourceBook` → book, slug chuyên mục chứa `video`/`phap-am`/`an-pham-sach`, còn lại article. Admin và V3 dùng chung một hàm (chép nguyên văn, có test đối chiếu).
+
+## Trang công khai V3 (agent 4, 5)
+
+- `/tri-tue-phat-phap`: các khối theo thiết kế mục 4.1, đọc cài đặt qua `getTriTueSettings` + `read*`; revalidate 60 giây; không đọc `searchParams` (để giữ cache).
+- Xem thử bản nháp: `?xem-thu=<mã>` đi qua cơ chế mã xem thử có hạn của bài viết hiện có (agent 3 tìm cách dùng lại, không tạo cơ chế mới); trang xem thử không lưu đệm và noindex.
+- `/tri-tue-phat-phap/<slug chuyên mục>` (4 trang con): slug lấy từ chuyên mục có trong D1 của section; `/tri-tue-phat-phap/bo/<slug bộ>` (trang bộ). Thứ tự giải tuyến ở `[slug]`: trang cố định có sẵn (`hoc-tieng-tang`, `di-qua-kho-vui-cuoc-doi`) → `bo` → chuyên mục → bài (như hiện nay). Không đổi địa chỉ bài.
+- API công khai `/api/public/tri-tue?kind=&sap-xep=&q=&trang=` trả `{ items, total, pageCount }` (12 mục/trang), cùng cách làm của `/api/public/dong-chay`.
+- CSS Bexon: lớp `tt-*` trong `.tt-root`, tệp riêng; không đổi `globals.css` ngoài một dòng import. Không ảnh ngoài; ảnh qua `fitImage`/`imageSrcSet`; mọi ảnh có width/height (CLS 0). Chữ tiếng Việt có dấu đầy đủ. Mặc định khi chưa có dữ liệu: `TRI_TUE_DEFAULTS`.
+
+## Việc kiểm của mỗi agent trước khi báo xong
+
+Chạy `npm run typecheck`, `npm run lint`, test của phần mình, và toàn bộ test sẵn có của repo (admin: `npm test`; V3: `npm test` với `TLHP_WWW_SRC`). Test cũ phải xanh không sửa. Báo lại: tệp đã thêm/sửa, lệnh đã chạy và kết quả thật, điều chưa làm được.
+
+## Đề nghị đổi hợp đồng
+
+(trống)
