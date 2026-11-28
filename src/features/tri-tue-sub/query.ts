@@ -1,0 +1,155 @@
+// Danh sách của các trang con: gom bài và bộ thành mục, lọc theo loại, tìm, sắp xếp và cắt trang 12 mục ở máy chủ.
+// Cùng cách với src/lib/dong-chay.ts: trình duyệt chỉ nhận 12 mục mỗi lần.
+import { imageSrcSet } from "@/lib/tlhp-content/media";
+import type { CategoryCount, PostQuery, PostSummary } from "@/lib/tlhp-content/types";
+import { toPostRecord } from "@/lib/v3-data";
+import { dmy, TRI_TUE_SECTION } from "@/lib/wisdom";
+import { fitImage, getImageUrl } from "@/utils/image";
+import { IMAGE_BOX } from "./image-box";
+import { kindOfPost } from "./kind";
+import { seriesList } from "./source";
+import { SUB_KINDS, type SeriesRef, type SeriesSummary, type SubItem, type SubKind, type SubPageData, type SubRepo } from "./types";
+
+export const SUB_PAGE_SIZE = 12;
+export const SUB_SORTS = ["moi-nhat", "xem-nhieu"] as const;
+export type SubSort = (typeof SUB_SORTS)[number];
+export const MAX_PAGE = 500;
+export const MAX_Q = 80;
+
+export type SubQuery = { kind?: string | null; muc?: string | null; sort?: string | null; q?: string | null; page?: number | null };
+export type SubFilter = { kind: SubKind | "all"; muc: string; sort: SubSort; q: string; page: number };
+
+/** Loại của một slug chuyên mục, theo đúng quy tắc mediaTypeOf của hợp đồng. */
+export const kindOfSlug = (slug: string): SubKind => kindOfPost(slug);
+
+const SLUG = /^[a-z0-9][a-z0-9-]{0,79}$/i;
+
+/** Giới hạn tham số: loại lạ → tất cả, sắp xếp lạ → mới nhất, trang ngoài 1..MAX_PAGE → 1, tìm kiếm cắt còn MAX_Q ký tự. */
+export function normalizeSubQuery(input: SubQuery): SubFilter {
+	const kind = (SUB_KINDS as readonly string[]).includes(input.kind ?? "") ? (input.kind as SubKind) : "all";
+	const sort = (SUB_SORTS as readonly string[]).includes(input.sort ?? "") ? (input.sort as SubSort) : "moi-nhat";
+	const muc = input.muc && SLUG.test(input.muc) ? input.muc : "";
+	const q = (input.q ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, MAX_Q);
+	const n = Math.floor(Number(input.page));
+	const page = Number.isFinite(n) && n >= 1 ? Math.min(n, MAX_PAGE) : 1;
+	return { kind, muc, sort, q, page };
+}
+
+/** Chữ thường, bỏ dấu: "Pháp Âm" khớp "phap am". */
+export const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
+
+/** Văn bản để tìm: bỏ dấu, chỉ còn chữ và số cách nhau một dấu cách, có dấu cách đầu để khớp đầu từ. */
+const searchable = (s: string) => ` ${fold(s).replace(/[^a-z0-9]+/g, " ").trim()}`;
+
+function toImage(url: string, position: string, kind: SubKind): SubItem["image"] {
+	const src = getImageUrl(url);
+	if (!src) return null;
+	const box = IMAGE_BOX[kind];
+	return { src: fitImage(src, box.width), srcSet: imageSrcSet(src, box.widths), position: position || "center center" };
+}
+
+export function postToItem(p: PostSummary, kind: SubKind, order?: number): SubItem {
+	const rec = toPostRecord(p);
+	return {
+		key: `p-${p.id}`,
+		title: p.title,
+		href: `/tri-tue-phat-phap/${p.slug}`,
+		kind,
+		tag: p.subtitle || p.category.name || "Trí Tuệ Phật Pháp",
+		date: dmy(p.publishedDate || ""),
+		views: p.views > 0 ? p.views : 0,
+		excerpt: p.summary || p.subtitle || "",
+		image: toImage(rec.thumbnailUrl, rec.thumbnailPosition, kind),
+		...(order ? { order } : {}),
+	};
+}
+
+export function seriesToItem(s: SeriesSummary): SubItem {
+	return {
+		key: `s-${s.id}`,
+		title: s.title,
+		href: `/tri-tue-phat-phap/bo/${s.slug}`,
+		kind: s.kind,
+		tag: "Bộ bài",
+		date: dmy(s.latestDate || ""),
+		views: s.viewsTotal > 0 ? s.viewsTotal : 0,
+		excerpt: s.description,
+		image: s.coverUrl ? toImage(s.coverUrl, "center center", s.kind) : null,
+		isSeries: true,
+		partCount: s.partCount,
+	};
+}
+
+type Entry = { item: SubItem; date: string; views: number; text: string };
+
+const collator = new Intl.Collator("vi", { sensitivity: "base", numeric: true });
+
+async function allSummaries(repo: SubRepo, kind: SubKind | "all"): Promise<PostSummary[]> {
+	// kind và excludeSeriesParts là của lớp đọc mới (hợp đồng); lớp cũ bỏ qua hai trường này, và subEntries vẫn lọc lại cho chắc.
+	const base = { section: TRI_TUE_SECTION, sort: "newest", pageSize: 60, excludeSeriesParts: true, ...(kind === "all" ? {} : { kind }) } as PostQuery;
+	const first = await repo.listPosts({ ...base, page: 1 });
+	const items = [...first.items];
+	for (let p = 2; p <= first.pageCount; p++) items.push(...(await repo.listPosts({ ...base, page: p })).items);
+	return items;
+}
+
+export async function subEntries(repo: SubRepo, kind: SubKind | "all", muc: string): Promise<Entry[]> {
+	const posts = await allSummaries(repo, kind);
+	const entries: Entry[] = [];
+	for (const p of posts) {
+		const k = kindOfPost(p.category.slug, p.title);
+		// Phần của một bộ hiện trong bộ, không hiện lẻ.
+		if ((p as PostSummary & { series?: SeriesRef | null }).series) continue;
+		if (kind !== "all" && k !== kind) continue;
+		if (muc && k === "article" && p.category.slug !== muc) continue;
+		const item = postToItem(p, k);
+		entries.push({ item, date: p.publishedDate || "", views: p.views, text: searchable(`${p.title} ${item.tag} ${item.excerpt}`) });
+	}
+	// Bộ hiện thành một mục; trang của một chuyên mục bài viết cụ thể (muc) không kèm bộ.
+	if (!muc) {
+		for (const s of await seriesList(repo)) {
+			if (kind !== "all" && s.kind !== kind) continue;
+			entries.push({ item: seriesToItem(s), date: s.latestDate || "", views: s.viewsTotal, text: searchable(`${s.title} ${s.description}`) });
+		}
+	}
+	return entries;
+}
+
+const byDate = (a: Entry, b: Entry) => b.date.localeCompare(a.date) || collator.compare(a.item.title, b.item.title);
+const byViews = (a: Entry, b: Entry) => b.views - a.views || byDate(a, b);
+
+export async function subPage(input: SubQuery, repo: SubRepo): Promise<SubPageData> {
+	const f = normalizeSubQuery(input);
+	let list = await subEntries(repo, f.kind, f.muc);
+	if (f.q) {
+		// Mỗi từ khóa phải là đầu của một từ ("vu" khớp "vu lan", không khớp "nhu").
+		const terms = fold(f.q).replace(/[^a-z0-9]+/g, " ").split(" ").filter(Boolean);
+		list = list.filter((e) => terms.every((t) => e.text.includes(` ${t}`)));
+	}
+	list.sort(f.sort === "xem-nhieu" ? byViews : byDate);
+	const pageCount = Math.max(1, Math.ceil(list.length / SUB_PAGE_SIZE));
+	const page = Math.min(f.page, pageCount);
+	return { items: list.slice((page - 1) * SUB_PAGE_SIZE, page * SUB_PAGE_SIZE).map((e) => e.item), total: list.length, pageCount, page };
+}
+
+// ── Chuyên mục có trang con ─────────────────────────────────────────────────
+
+export type SubCategory = CategoryCount & { kind: SubKind; muc: string };
+
+/**
+ * Chuyên mục của section có slug này và còn bài hiển thị, hoặc null. Slug trùng slug bài thì chuyên mục thắng (tuyến [slug] hỏi đây trước).
+ * `muc` khác rỗng khi có nhiều chuyên mục cùng loại "article": mỗi trang chỉ liệt kê bài của chuyên mục đó.
+ */
+export async function findSubCategory(repo: SubRepo, slug: string): Promise<SubCategory | null> {
+	let cats: CategoryCount[];
+	try {
+		cats = typeof repo.listCategories === "function" ? await repo.listCategories(TRI_TUE_SECTION) : [];
+	} catch {
+		return null;
+	}
+	const cat = cats.find((c) => c.slug === slug && c.count > 0);
+	if (!cat) return null;
+	const kind = kindOfSlug(cat.slug);
+	const sameKind = cats.filter((c) => c.count > 0 && kindOfSlug(c.slug) === kind);
+	return { ...cat, kind, muc: kind === "article" && sameKind.length > 1 ? cat.slug : "" };
+}
