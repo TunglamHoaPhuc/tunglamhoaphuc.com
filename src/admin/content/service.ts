@@ -314,6 +314,7 @@ async function detailOf(ctx: AuthContext, by: Authed, kind: Kind, row: Row): Pro
 		updatedByName: text(row.updated_by_name),
 		legacyViews: row.legacy_views === undefined ? null : num(row.legacy_views),
 		galleryCount: row.gallery_count === undefined ? null : num(row.gallery_count),
+		...(kind.table === "post" && state.seriesId ? { seriesTitle: text((await ctx.db.prepare("SELECT title FROM series WHERE id = ? AND deleted_at IS NULL").bind(String(state.seriesId)).first())?.title) || null } : {}),
 		...(kind.hasRelated ? { related: await relatedOf(ctx.db, id) } : {}),
 		media: await mediaPreviews(ctx.db, mediaIds),
 		previewPath: `/quan-tri/xem-truoc/${kind.path}/${encodeURIComponent(id)}`,

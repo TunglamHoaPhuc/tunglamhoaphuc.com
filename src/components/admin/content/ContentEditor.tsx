@@ -656,6 +656,7 @@ export function ContentEditor({ kind, id }: { kind: KindName; id: string | null 
 							{kind === "posts" && str(form.section) === "tri-tue-phat-phap" ? (
 								<SeriesField
 									seriesId={typeof form.seriesId === "string" ? form.seriesId : null}
+									currentTitle={detail?.seriesTitle ?? null}
 									position={typeof form.seriesPosition === "number" ? form.seriesPosition : null}
 									onChange={(patch) => setForm((now) => ({ ...now, ...patch }))}
 									errors={{ seriesId: fields.seriesId, seriesPosition: fields.seriesPosition }}

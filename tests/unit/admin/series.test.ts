@@ -331,6 +331,23 @@ describe("giving a post a series from the post form", () => {
 		expect(row(w, "SELECT series_id, series_position FROM post WHERE id = ?", id)).toEqual({ series_id: sid, series_position: 1 });
 	});
 
+	it("names the series in the post's detail, and finds a series beyond the first 20 of the options box by what is typed", async () => {
+		const w = await world();
+		const { client } = await make(w, "editor@example.test", { title: "Bộ số 00" });
+		let last = "";
+		for (let n = 1; n <= 24; n++) last = ((await client.call("POST", "series", { title: `Bộ số ${String(n).padStart(2, "0")}` })).data.id as string);
+		const all = await client.call("GET", "series/options");
+		expect(all.data.items).toHaveLength(20);
+		expect(all.data.items.some((item: Raw) => item.id === last)).toBe(false);
+		const found = await client.call("GET", `series/options?q=${encodeURIComponent("số 24")}`);
+		expect(found.data.items).toEqual([expect.objectContaining({ id: last, title: "Bộ số 24" })]);
+		const made = await client.call("POST", "posts", input({ seriesId: last }));
+		expect(made.data.seriesTitle).toBe("Bộ số 24");
+		expect((await client.call("GET", `posts/${made.data.id}`)).data.seriesTitle).toBe("Bộ số 24");
+		const plain = await client.call("POST", "posts", input());
+		expect(plain.data).not.toHaveProperty("seriesTitle");
+	});
+
 	it("a copy of a post is not another part of the series", async () => {
 		const w = await world();
 		const { client, created: series } = await make(w);

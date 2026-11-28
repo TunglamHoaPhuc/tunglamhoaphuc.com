@@ -335,4 +335,30 @@ test.describe("Biểu mẫu bài viết", () => {
 		const saved = unwrap<{ seriesId: string; seriesPosition: number }>(await admin.call("GET", `posts/${post.id}`));
 		expect(saved).toMatchObject({ seriesId: series.id, seriesPosition: 2 });
 	});
+	test("with more than 20 series the box finds one by name and a reload still names the post's series", async ({ page, baseURL }) => {
+		const admin = await openAsAdmin(page, baseURL!);
+		const mark = stamp();
+		const created = await admin.call("POST", "posts", { title: `Bài bộ dài ${mark}`, section: SECTION, summary: "Tóm tắt", contentHtml: "<p>Nội dung</p>" });
+		const post = unwrap<{ id: string }>(created);
+		for (let n = 1; n <= 22; n++) expect((await admin.call("POST", "series", { title: `Bộ dài ${mark} ${String(n).padStart(2, "0")}` })).status).toBe(200);
+		const wanted = `Bộ dài ${mark} 22`;
+
+		await page.goto(`/quan-tri/bai-viet/${post.id}`);
+		await expect(page.locator(".ProseMirror")).toBeVisible({ timeout: 90_000 });
+		// the box lists 20 of them; the 22nd is found by typing its name
+		await expect(page.getByLabel("Thuộc bộ").locator("option", { hasText: wanted })).toHaveCount(0);
+		await page.getByLabel("Tìm bộ").fill(`${mark} 22`);
+		await expect(page.getByLabel("Thuộc bộ").locator("option", { hasText: wanted })).toHaveCount(1);
+		await page.getByLabel("Thuộc bộ").selectOption({ label: wanted });
+		// clearing the search does not lose the chosen series' name
+		await page.getByLabel("Tìm bộ").fill("");
+		await expect(page.getByLabel("Thuộc bộ").locator("option:checked")).toHaveText(wanted);
+		await page.keyboard.press("Control+s");
+		await expect(page.getByText(/Đã lưu \(phiên bản \d+\)/)).toBeVisible();
+
+		// after a reload the series is outside the first 20 of the list, and its name is still the one shown
+		await page.reload();
+		await expect(page.locator(".ProseMirror")).toBeVisible({ timeout: 90_000 });
+		await expect(page.getByLabel("Thuộc bộ").locator("option:checked")).toHaveText(wanted);
+	});
 });

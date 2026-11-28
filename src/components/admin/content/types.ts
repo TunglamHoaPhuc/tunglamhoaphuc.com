@@ -89,6 +89,8 @@ export type ContentDetail = {
 	categoryId: string | null;
 	categoryName: string;
 	categorySlug: string;
+	/** The title of the series the post belongs to (posts that have one). */
+	seriesTitle?: string | null;
 	title: string;
 	subtitle: string;
 	contentHtml: string;
