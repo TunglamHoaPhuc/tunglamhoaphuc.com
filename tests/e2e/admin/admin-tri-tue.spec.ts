@@ -209,6 +209,52 @@ test.describe("Trang Trí Tuệ Phật Pháp", () => {
 });
 
 test.describe("Bộ bài", () => {
+	test("parts: a post of another series is named and warned about, unsaved parts ask before leaving, and a save takes the server's answer (no second GET)", async ({ page, baseURL }) => {
+		const admin = await openAsAdmin(page, baseURL!);
+		const mark = stamp();
+		const post = await seedPost(admin, `Bài đang ở bộ khác ${mark}`, "phap-am", audioExtra);
+		const free = await seedPost(admin, `Bài chưa vào bộ ${mark}`, "phap-am", audioExtra);
+		const owner = unwrap<{ id: string; version: number }>(await admin.call("POST", "series", { title: `Bộ chủ cũ ${mark}` }));
+		expect((await admin.call("PUT", `series/${owner.id}/parts`, { version: owner.version, postIds: [post] })).status).toBe(200);
+		const target = unwrap<{ id: string }>(await admin.call("POST", "series", { title: `Bộ nhận ${mark}` }));
+
+		await page.goto(`/quan-tri/bo-bai/${target.id}`);
+		await expect(page.getByLabel("Tên bộ")).toHaveValue(`Bộ nhận ${mark}`, { timeout: 60_000 });
+		await page.getByLabel("Thêm bài: tìm theo tên").fill(`Bài đang ở bộ khác ${mark}`);
+		const result = page.getByRole("list", { name: "Kết quả tìm bài" }).getByRole("listitem").filter({ hasText: `Bài đang ở bộ khác ${mark}` });
+		await expect(result).toContainText(`Đang thuộc bộ “Bộ chủ cũ ${mark}”`);
+		await result.getByRole("button", { name: /Thêm .* vào bộ/ }).click();
+		await expect(page.getByText(`đang thuộc bộ “Bộ chủ cũ ${mark}”. Khi bạn lưu danh sách phần`)).toBeVisible();
+
+		// an unsaved list asks before the page is left, in the page itself
+		await page.getByRole("link", { name: "← Về danh sách bộ" }).click();
+		await expect(page.getByText("Còn thay đổi chưa lưu.")).toBeVisible();
+		await page.getByRole("button", { name: "Ở lại" }).click();
+		await expect(page.getByText("Còn thay đổi chưa lưu.")).toHaveCount(0);
+		await expect(page).toHaveURL(new RegExp(`/quan-tri/bo-bai/${target.id}$`));
+
+		// the save: one PUT, and no GET of the series after it; the warning goes, the post is now in this series only
+		const seen: string[] = [];
+		page.on("request", (request) => {
+			if (request.url().includes(`/series/${target.id}`)) seen.push(`${request.method()} ${new URL(request.url()).pathname.split("/v1/")[1]}`);
+		});
+		await page.getByLabel("Thêm bài: tìm theo tên").fill(`Bài chưa vào bộ ${mark}`);
+		await page.getByRole("button", { name: `Thêm Bài chưa vào bộ ${mark} vào bộ` }).click();
+		await page.getByRole("button", { name: "Lưu danh sách phần" }).click();
+		await expect(page.getByText("Đã lưu danh sách phần.")).toBeVisible();
+		await expect(page.getByText("Khi bạn lưu danh sách phần")).toHaveCount(0);
+		expect(seen).toEqual([`PUT series/${target.id}/parts`]);
+		const held = unwrap<{ posts: { id: string }[] }>(await admin.call("GET", `series/${target.id}`));
+		expect(held.posts.map((part) => part.id)).toEqual([post, free]);
+		// saved: leaving no longer asks; and the details save with the version the parts' answer gave
+		await page.getByLabel("Mô tả").fill("Mô tả sau khi lưu phần.");
+		await page.getByRole("button", { name: "Lưu thông tin" }).click();
+		await expect(page.getByText("Đã lưu thông tin bộ.")).toBeVisible();
+		expect(seen).toEqual([`PUT series/${target.id}/parts`, `PUT series/${target.id}`]);
+		await page.getByRole("link", { name: "← Về danh sách bộ" }).click();
+		await expect(page).toHaveURL(/\/quan-tri\/bo-bai$/);
+	});
+
 	test("create a series, add posts, reorder, remove, save; a stale version shows a block; delete", async ({ page, baseURL }) => {
 		const admin = await openAsAdmin(page, baseURL!);
 		const mark = stamp();

@@ -359,6 +359,9 @@ export type ListRow = {
 	version: number;
 	canUpdate: boolean;
 	canDelete: boolean;
+	/** Posts only: the series the post belongs to (null when none). */
+	seriesId?: string | null;
+	seriesTitle?: string | null;
 };
 
 // SQLite orders NULL first going up and last going down, which is what the lists want.
@@ -436,8 +439,9 @@ export async function listItems(ctx: AuthContext, by: Authed, kind: Kind, filter
 			`SELECT t.id, t.slug, t.title, t.status, t.publish_at, t.version, t.updated_at, t.created_by, t.${kind.categoryColumn} AS category_id,
 				${kind.hasSection ? "t.section" : "NULL AS section"}, ${kind.dateColumn === "published_date" ? "t.published_date" : "NULL AS published_date"},
 				${kind.hasPinned ? "t.pinned" : "0 AS pinned"}, ${kind.hasPosition ? "t.position" : "NULL AS position"}, ${kind.table === "page" ? "'' AS author" : "t.author"},
-				c.name AS category_name, cu.name AS created_by_name, uu.name AS updated_by_name, m.r2_key AS thumb_key, m.url AS thumb_url
+				c.name AS category_name, cu.name AS created_by_name, uu.name AS updated_by_name, m.r2_key AS thumb_key, m.url AS thumb_url${kind.table === "post" ? ", t.series_id, sr.title AS series_title" : ""}
 			 FROM ${kind.table} t
+			 ${kind.table === "post" ? "LEFT JOIN series sr ON sr.id = t.series_id AND sr.deleted_at IS NULL" : ""}
 			 LEFT JOIN category c ON c.id = t.${kind.categoryColumn}
 			 LEFT JOIN user cu ON cu.id = t.created_by
 			 LEFT JOIN user uu ON uu.id = t.updated_by
@@ -471,6 +475,8 @@ export async function listItems(ctx: AuthContext, by: Authed, kind: Kind, filter
 				version: num(row.version) || 1,
 				canUpdate: rights.canUpdate,
 				canDelete: rights.canDelete,
+				// Posts only: the series a post belongs to (the series screen warns before it takes a post from another one).
+				...(kind.table === "post" ? { seriesId: text(row.series_id) && text(row.series_title) ? text(row.series_id) : null, seriesTitle: text(row.series_title) || null } : {}),
 			};
 		}),
 		total: num(total?.n),

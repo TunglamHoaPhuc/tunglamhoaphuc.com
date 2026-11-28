@@ -131,6 +131,9 @@ export type ListRow = {
 	version: number;
 	canUpdate: boolean;
 	canDelete: boolean;
+	/** Posts only: the series the post belongs to. */
+	seriesId?: string | null;
+	seriesTitle?: string | null;
 };
 
 export type Options = {

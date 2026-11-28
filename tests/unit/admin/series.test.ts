@@ -348,6 +348,20 @@ describe("giving a post a series from the post form", () => {
 		expect(plain.data).not.toHaveProperty("seriesTitle");
 	});
 
+	it("tells in the post list which series a post is in (the series screen warns before it takes the post from there)", async () => {
+		const w = await world();
+		const { client, created } = await make(w);
+		const sid = created.data.id as string;
+		await client.call("PUT", `series/${sid}/parts`, { version: 1, postIds: ["p1"] });
+		const list = await client.call("GET", `posts?section=tri-tue-phat-phap&pageSize=50`);
+		const rowOf = (id: string) => (list.data.rows ?? list.data.items ?? list.data).find((item: Raw) => item.id === id);
+		expect(rowOf("p1")).toMatchObject({ seriesId: sid, seriesTitle: "Giảng Giải Kinh Dược Sư" });
+		expect(rowOf("p2")).toMatchObject({ seriesId: null, seriesTitle: null });
+		await client.call("DELETE", `series/${sid}`);
+		const after = await client.call("GET", `posts?section=tri-tue-phat-phap&pageSize=50`);
+		expect((after.data.rows ?? after.data.items ?? after.data).find((item: Raw) => item.id === "p1")).toMatchObject({ seriesId: null });
+	});
+
 	it("a copy of a post is not another part of the series", async () => {
 		const w = await world();
 		const { client, created: series } = await make(w);

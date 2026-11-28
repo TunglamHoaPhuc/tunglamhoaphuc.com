@@ -9,6 +9,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, apiList, ApiClientError } from "../api";
 import { useAdmin } from "../AdminProvider";
 import { useDebounced } from "../media/imageTools";
+import { LeaveNotice, useLeaveGuard } from "../useLeaveGuard";
 import { ConfirmDelete, Feedback, moved, MoveButtons, PictureField } from "../special/kit";
 import { Alert, Badge, Button, EmptyState, errorText, fieldErrors, Loading, PageHeader, SelectField, TextArea, TextField } from "../ui";
 import { KIND_LABELS } from "./logic";
@@ -16,9 +17,10 @@ import { SERIES_STATUS } from "./SeriesList";
 
 const SECTION = "tri-tue-phat-phap";
 
-type Part = { id: string; title: string; kind?: string; date?: string };
+/** `fromSeries`: the title of the other series a post searched for is in now (it is taken from there when the list is saved). */
+type Part = { id: string; title: string; kind?: string; date?: string; fromSeries?: string };
 type Detail = { id: string; slug: string; title: string; description: string; coverMediaId: string | null; coverUrl: string; status: string; version: number; parts: Part[] };
-type PostRow = { id: string; title: string; publishedDate: string | null };
+type PostRow = { id: string; title: string; publishedDate: string | null; seriesId?: string | null; seriesTitle?: string | null };
 
 function detailOf(data: unknown): Detail | null {
 	if (!data || typeof data !== "object") return null;
@@ -65,10 +67,10 @@ export function SeriesEditor({ id }: { id?: string }) {
 			</>
 		);
 	}
-	return <EditorBody key={key} id={id} initial={detail} fetchDetail={fetchDetail} onReload={() => setEpoch((n) => n + 1)} />;
+	return <EditorBody key={key} id={id} initial={detail} onReload={() => setEpoch((n) => n + 1)} />;
 }
 
-function EditorBody({ id, initial, fetchDetail, onReload }: { id?: string; initial: Detail | null; fetchDetail: () => Promise<Detail | null>; onReload: () => void }) {
+function EditorBody({ id, initial, onReload }: { id?: string; initial: Detail | null; onReload: () => void }) {
 	const router = useRouter();
 	const { can } = useAdmin();
 	const canUpdate = id ? can("series", "update") : can("series", "create");
@@ -76,6 +78,7 @@ function EditorBody({ id, initial, fetchDetail, onReload }: { id?: string; initi
 	const [info, setInfo] = useState({ title: initial?.title ?? "", slug: initial?.slug ?? "", description: initial?.description ?? "", status: initial?.status ?? "published" });
 	const [cover, setCover] = useState<{ id: string; url: string } | null>(initial?.coverMediaId ? { id: initial.coverMediaId, url: initial.coverUrl } : null);
 	const [parts, setParts] = useState<Part[]>(initial?.parts ?? []);
+	const [savedIds, setSavedIds] = useState<string[]>((initial?.parts ?? []).map((part) => part.id));
 	const [busy, setBusy] = useState("");
 	const [error, setError] = useState("");
 	const [notice, setNotice] = useState("");
@@ -84,11 +87,9 @@ function EditorBody({ id, initial, fetchDetail, onReload }: { id?: string; initi
 	const [partsError, setPartsError] = useState("");
 	const [partsNotice, setPartsNotice] = useState("");
 
-	async function adoptVersion() {
-		// The server bumped the version: take the new number (and nothing else, so what is still being typed stays).
-		const fresh = await fetchDetail();
-		if (fresh) setVersion(fresh.version);
-	}
+	// The order or the list of parts changed and not saved yet: leaving the page asks first.
+	const partsDirty = !!id && can("series", "update") && JSON.stringify(parts.map((part) => part.id)) !== JSON.stringify(savedIds);
+	const guard = useLeaveGuard(partsDirty);
 
 	async function saveInfo() {
 		setBusy("info");
@@ -104,8 +105,9 @@ function EditorBody({ id, initial, fetchDetail, onReload }: { id?: string; initi
 				else router.replace("/quan-tri/bo-bai");
 				return;
 			}
-			await api("PUT", `series/${encodeURIComponent(id)}`, { ...body, slug: info.slug, version });
-			await adoptVersion();
+			// The answer is the saved series: take its version from it (and nothing else, so what is still being typed stays); no second request.
+			const saved = detailOf(await api<unknown>("PUT", `series/${encodeURIComponent(id)}`, { ...body, slug: info.slug, version }));
+			if (saved) setVersion(saved.version);
 			setNotice("Đã lưu thông tin bộ.");
 		} catch (caught) {
 			if (isConflict(caught)) setConflict(true);
@@ -124,9 +126,12 @@ function EditorBody({ id, initial, fetchDetail, onReload }: { id?: string; initi
 		setPartsError("");
 		setPartsNotice("");
 		try {
-			await api("PUT", `series/${encodeURIComponent(id)}/parts`, { version, postIds: next.map((part) => part.id) });
-			setParts(next);
-			await adoptVersion();
+			const saved = detailOf(await api<unknown>("PUT", `series/${encodeURIComponent(id)}/parts`, { version, postIds: next.map((part) => part.id) }));
+			// What the server answers is what is stored: the list shows it, and its version is the one the next save carries.
+			const stored = saved?.parts ?? next;
+			setParts(stored);
+			setSavedIds(stored.map((part) => part.id));
+			if (saved) setVersion(saved.version);
 			setPartsNotice(message);
 		} catch (caught) {
 			if (isConflict(caught)) setConflict(true);
@@ -152,6 +157,7 @@ function EditorBody({ id, initial, fetchDetail, onReload }: { id?: string; initi
 	return (
 		<>
 			<PageHeader title={id ? "Sửa bộ bài" : "Tạo bộ bài"} back={<Link href="/quan-tri/bo-bai" className="tq-back">← Về danh sách bộ</Link>} />
+			<LeaveNotice guard={guard} />
 			{conflict ? (
 				<div className="tq-alert tq-alert--warning" role="alert" data-testid="series-conflict">
 					<p style={{ margin: "0 0 8px" }}>Bộ này vừa được người khác sửa nên lần lưu của bạn chưa được ghi. Hãy tải bản mới nhất rồi làm lại; những gì bạn đang gõ sẽ mất.</p>
@@ -193,7 +199,7 @@ function EditorBody({ id, initial, fetchDetail, onReload }: { id?: string; initi
 			</section>
 
 			{id ? (
-				<PartsPanel parts={parts} onChange={setParts} onSave={(next, message) => void saveParts(next, message)} busy={busy === "parts"} canUpdate={can("series", "update")} error={partsError} notice={partsNotice} />
+				<PartsPanel seriesId={id} parts={parts} onChange={setParts} onSave={(next, message) => void saveParts(next, message)} busy={busy === "parts"} canUpdate={can("series", "update")} error={partsError} notice={partsNotice} />
 			) : (
 				<p className="tq-hint">Lưu bộ trước, rồi thêm bài vào bộ.</p>
 			)}
@@ -211,7 +217,7 @@ function EditorBody({ id, initial, fetchDetail, onReload }: { id?: string; initi
 	);
 }
 
-function PartsPanel({ parts, onChange, onSave, busy, canUpdate, error, notice }: { parts: Part[]; onChange: (parts: Part[]) => void; onSave: (parts: Part[], message: string) => void; busy: boolean; canUpdate: boolean; error: string; notice: string }) {
+function PartsPanel({ seriesId, parts, onChange, onSave, busy, canUpdate, error, notice }: { seriesId: string; parts: Part[]; onChange: (parts: Part[]) => void; onSave: (parts: Part[], message: string) => void; busy: boolean; canUpdate: boolean; error: string; notice: string }) {
 	const [q, setQ] = useState("");
 	const search = useDebounced(q.trim(), 300);
 	const [found, setFound] = useState<{ key: string; rows: PostRow[]; error: string } | null>(null);
@@ -234,6 +240,13 @@ function PartsPanel({ parts, onChange, onSave, busy, canUpdate, error, notice }:
 			</h2>
 			<Feedback error={error} notice={notice} />
 			{parts.length === 0 ? <EmptyState>Bộ chưa có bài nào.</EmptyState> : null}
+			{parts
+				.filter((part) => part.fromSeries)
+				.map((part) => (
+					<Alert key={part.id} kind="warning">
+						Bài “{part.title}” đang thuộc bộ “{part.fromSeries}”. Khi bạn lưu danh sách phần, bài sẽ được chuyển sang bộ này.
+					</Alert>
+				))}
 			<ol className="tq-tt-list">
 				{parts.map((part, index) => (
 					<li key={part.id} className="tq-tt-row">
@@ -267,13 +280,15 @@ function PartsPanel({ parts, onChange, onSave, busy, canUpdate, error, notice }:
 						<ul className="tq-tt-list" aria-label="Kết quả tìm bài">
 							{(current?.rows ?? []).map((row) => {
 								const already = parts.some((part) => part.id === row.id);
+								const elsewhere = row.seriesId && row.seriesId !== seriesId ? (row.seriesTitle ?? "một bộ khác") : null;
 								return (
 									<li key={row.id} className="tq-tt-row">
 										<span className="tq-tt-row-text">
 											{row.title}
 											{row.publishedDate ? <span className="tq-muted"> · {row.publishedDate.slice(0, 10)}</span> : null}
+											{elsewhere ? <span className="tq-muted"> · Đang thuộc bộ “{elsewhere}”</span> : null}
 										</span>
-										<Button variant="secondary" disabled={already} aria-label={`Thêm ${row.title} vào bộ`} onClick={() => onChange([...parts, { id: row.id, title: row.title, date: row.publishedDate ?? undefined }])}>
+										<Button variant="secondary" disabled={already} aria-label={`Thêm ${row.title} vào bộ`} onClick={() => onChange([...parts, { id: row.id, title: row.title, date: row.publishedDate ?? undefined, fromSeries: elsewhere ?? undefined }])}>
 											{already ? "Đã trong bộ" : "Thêm vào bộ"}
 										</Button>
 									</li>
