@@ -7,16 +7,23 @@ import type { SubItem, SubKind } from "./types";
 
 const ICONS = { audio: Volume2, video: VideoIcon, book: BookOpen, article: FileText } as const;
 
+// Mục không có ảnh dùng ảnh toàn cảnh chùa (public/images/hero), đúng cỡ từng loại để không phải kéo giãn ảnh nhỏ.
+const DEFAULT_IMAGE: Record<SubKind, { src: string; w: number; h: number }> = {
+	book: { src: "/images/hero/toan-canh-chua-doc-760.webp", w: 760, h: 1080 },
+	audio: { src: "/images/hero/toan-canh-chua-nho.webp", w: 160, h: 160 },
+	video: { src: "/images/hero/toan-canh-chua-1280.webp", w: 1280, h: 720 },
+	article: { src: "/images/hero/toan-canh-chua-1280.webp", w: 1280, h: 720 },
+};
+
 function Picture({ item, eager }: { item: SubItem; eager?: boolean }) {
-	const Icon = ICONS[item.kind];
+	const box = IMAGE_BOX[item.kind];
 	if (!item.image) {
+		const d = DEFAULT_IMAGE[item.kind];
 		return (
-			<span className="tt-sub-ph" aria-hidden="true">
-				<Icon />
-			</span>
+			// eslint-disable-next-line @next/next/no-img-element
+			<img className="tt-sub-img is-default" src={d.src} width={d.w} height={d.h} alt="" loading={eager ? "eager" : "lazy"} decoding="async" />
 		);
 	}
-	const box = IMAGE_BOX[item.kind];
 	return (
 		// eslint-disable-next-line @next/next/no-img-element
 		<img
@@ -34,7 +41,10 @@ function Picture({ item, eager }: { item: SubItem; eager?: boolean }) {
 	);
 }
 
-function Info({ item }: { item: SubItem }) {
+function Info({ item, hideDuration }: { item: SubItem; hideDuration?: boolean }) {
+	const duration = hideDuration ? "" : item.duration;
+	// Không có gì để hiện thì không vẽ khối rỗng (khỏi để khoảng trống).
+	if (!item.date && !duration && !(item.isSeries && item.partCount) && !(item.views > 0)) return null;
 	return (
 		<div className="tt-sub-info">
 			{item.date && (
@@ -43,10 +53,10 @@ function Info({ item }: { item: SubItem }) {
 					{item.date}
 				</span>
 			)}
-			{item.duration ? (
+			{duration ? (
 				<span>
 					<Clock aria-hidden="true" />
-					{item.duration}
+					{duration}
 				</span>
 			) : null}
 			{item.isSeries && item.partCount ? (
@@ -99,8 +109,14 @@ function Row({ item, i }: { item: SubItem; i: number }) {
 				<div className="tt-sub-row-body">
 					<h3 className="tt-sub-name">{item.title}</h3>
 					{item.excerpt ? <p className="tt-sub-excerpt">{item.excerpt}</p> : null}
-					<Info item={item} />
+					<Info item={item} hideDuration />
 				</div>
+				{item.duration ? (
+					<span className="tt-sub-dur">
+						<Clock aria-hidden="true" />
+						{item.duration}
+					</span>
+				) : null}
 				<span className="tt-sub-row-go" aria-hidden="true">
 					{item.kind === "audio" ? <Play /> : <ChevronRight />}
 				</span>

@@ -65,7 +65,7 @@ export function SeriesPage({ series }: { series: SeriesDetail }) {
 								<img className="tt-sub-img" src={fitImage(cover, box.width)} srcSet={imageSrcSet(cover, box.widths)} sizes="(min-width: 768px) 220px, 90vw" width={box.width} height={box.height} alt="" fetchPriority="high" decoding="async" />
 							</div>
 						)}
-						<div>
+						<div className="tt-sub-series-text">
 							<h1 className="tt-sub-title">{series.title}</h1>
 							{series.description && <p className="tt-sub-lead">{series.description}</p>}
 							<div className="tt-sub-meta">
