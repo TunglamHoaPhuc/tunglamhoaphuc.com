@@ -58,7 +58,7 @@ export function SeriesPage({ series }: { series: SeriesDetail }) {
 			<header className="tt-sub-head">
 				<div className="tt-sub-wrap">
 					{CRUMB(series.title)}
-					<div className="tt-sub-series-head">
+					<div className={`tt-sub-series-head${cover ? " has-cover" : ""}`}>
 						{cover && (
 							<div className={`tt-sub-series-cover${wide ? " is-wide" : series.kind === "audio" ? " is-square" : ""}`}>
 								{/* eslint-disable-next-line @next/next/no-img-element */}

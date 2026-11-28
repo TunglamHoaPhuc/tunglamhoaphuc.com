@@ -489,8 +489,9 @@
 	gap: 20px;
 	align-items: start;
 }
+/* Cột ảnh bìa chỉ có khi bộ có bìa: không bìa thì tiêu đề dùng cả bề ngang (không để lại một cột trống bên phải). */
 @media (min-width: 768px) {
-	.tt-sub-series-head {
+	.tt-sub-series-head.has-cover {
 		grid-template-columns: 220px 1fr;
 		gap: 32px;
 	}
