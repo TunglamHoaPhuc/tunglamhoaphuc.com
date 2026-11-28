@@ -268,6 +268,29 @@ describe("finding something to pin", () => {
 	});
 });
 
+describe("scheduled posts count as showing once their time has come (the same rule as the public reader)", () => {
+	const schedule = (w: ContentWorld, id: string, at: string) => w.raw.prepare("UPDATE post SET status = 'scheduled', publish_at = ? WHERE id = ?").run(at, id);
+
+	it("counts, offers and stops warning about a scheduled post that is due, and not one that is not due yet", async () => {
+		const w = await world();
+		post(w, "due", "Pháp âm hẹn giờ đã tới", "phap-am", { extra: { audioUrl: "https://example.test/d.mp3" } });
+		post(w, "later", "Pháp âm hẹn giờ chưa tới", "phap-am", { extra: { audioUrl: "https://example.test/l.mp3" } });
+		schedule(w, "due", "2020-01-01T00:00:00.000Z");
+		schedule(w, "later", "2999-01-01T00:00:00.000Z");
+		const ed = await editor(w);
+		const before = await ed.call("GET", "tri-tue");
+		expect(before.data.counts.audio).toBe(3); // audio-1, audio-2 and the due one
+		const found = await ed.call("GET", `tri-tue/pin-options?type=post&q=${encodeURIComponent("hen gio")}`);
+		expect(found.data.items.map((item: Raw) => item.id)).toEqual(["due"]);
+		// pinned in the audio block: the due one gives no warning, the one not due yet does
+		const saved = await ed.call("PUT", "tri-tue/audio", { value: { ...KIND, pins: [{ type: "post", id: "due" }, { type: "post", id: "later" }] }, publish: true });
+		expect(saved.status, JSON.stringify(saved.json)).toBe(200);
+		const warnings = (await ed.call("GET", "tri-tue")).data.warnings as { block: string; message: string }[];
+		expect(warnings.filter((item) => item.block === "audio").map((item) => item.message).join(" ")).toContain("hẹn giờ chưa tới");
+		expect(warnings.filter((item) => item.block === "audio").map((item) => item.message).join(" ")).not.toContain("đã tới");
+	});
+});
+
 describe("the preview code of the page", () => {
 	const SECRET = "p".repeat(40);
 	const ADMIN_SECRET = "j".repeat(40);

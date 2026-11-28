@@ -7,7 +7,8 @@ import { bare } from "../../libs/content/normalize";
 import { text, type AdminStmt, type Row } from "../db";
 import { ApiError, notFound } from "../http/errors";
 import { mediaPath, replaceUsageStatements } from "../media/service";
-import { kindOfRow as kindOfPost } from "../../libs/content/sources/d1";
+import { kindOfRow as kindOfPost, live as liveCondition } from "../../libs/content/sources/d1";
+import { effectiveStatus } from "../content/service";
 import { SERIES_SECTION } from "../content/series";
 import { searchWords } from "../content/search";
 import { audit, checkMediaAll, invalid, json } from "./common";
@@ -39,12 +40,12 @@ function collectMediaIds(value: unknown, into: Set<string>): void {
 
 // ------------------------------------------------------------------ posts of the section, by kind
 
-const POST_SELECT = `SELECT p.id, p.title, p.status, p.published_date, p.extra, p.videos, p.deleted_at, p.section, c.slug AS cat_slug
+const POST_SELECT = `SELECT p.id, p.title, p.status, p.publish_at, p.published_date, p.extra, p.videos, p.deleted_at, p.section, c.slug AS cat_slug
 	FROM post p LEFT JOIN category c ON c.id = p.category_id`;
 
 /** The number of published posts of the section, by kind. */
 async function countByKind(ctx: AuthContext): Promise<Record<Kind, number>> {
-	const { results } = await ctx.db.prepare(`${POST_SELECT} WHERE p.section = ? AND p.deleted_at IS NULL AND p.status = 'published'`).bind(SERIES_SECTION).all();
+	const { results } = await ctx.db.prepare(`${POST_SELECT} WHERE p.section = ? AND ${liveCondition("p")}`).bind(SERIES_SECTION).all();
 	const counts: Record<Kind, number> = { book: 0, article: 0, audio: 0, video: 0 };
 	for (const row of results) counts[kindOfPost(row)] += 1;
 	return counts;
@@ -81,7 +82,7 @@ async function pinWarning(ctx: AuthContext, block: TriTueBlock, pin: Pin): Promi
 	if (!row) return `Bài đã ghim (${pin.id}) không còn tồn tại. Trang công khai bỏ qua mục này.`;
 	const title = text(row.title);
 	if (row.deleted_at) return `Bài "${title}" đã vào thùng rác. Trang công khai bỏ qua mục này.`;
-	if (text(row.status) !== "published") return `Bài "${title}" chưa xuất bản hoặc đang ẩn. Trang công khai bỏ qua mục này.`;
+	if (effectiveStatus(row, ctx.now()) !== "published") return `Bài "${title}" chưa xuất bản hoặc đang ẩn. Trang công khai bỏ qua mục này.`;
 	if (KIND_BLOCKS.includes(block as Kind) && kindOfPost(row) !== block) return `Bài "${title}" không thuộc loại của khối này.`;
 	return null;
 }
@@ -139,12 +140,12 @@ export async function pinOptions(ctx: AuthContext, q: string, type: string): Pro
 	if (type === "post") {
 		const where = words.map(() => "p.search_text LIKE ?").join(" AND ");
 		const { results: indexed } = await ctx.db
-			.prepare(`${POST_SELECT} WHERE p.section = ? AND p.deleted_at IS NULL AND p.status = 'published'${where ? ` AND ${where}` : ""} ORDER BY p.published_date DESC, p.id LIMIT 20`)
+			.prepare(`${POST_SELECT} WHERE p.section = ? AND ${liveCondition("p")}${where ? ` AND ${where}` : ""} ORDER BY p.published_date DESC, p.id LIMIT 20`)
 			.bind(SERIES_SECTION, ...words.map((word) => `%${word}%`))
 			.all();
 		// Rows the import left without search text are matched on their title, without accents, here.
 		const { results: unindexed } = words.length
-			? await ctx.db.prepare(`${POST_SELECT} WHERE p.section = ? AND p.deleted_at IS NULL AND p.status = 'published' AND p.search_text = '' ORDER BY p.published_date DESC LIMIT 1000`).bind(SERIES_SECTION).all()
+			? await ctx.db.prepare(`${POST_SELECT} WHERE p.section = ? AND ${liveCondition("p")} AND p.search_text = '' ORDER BY p.published_date DESC LIMIT 1000`).bind(SERIES_SECTION).all()
 			: { results: [] as Row[] };
 		const byTitle = unindexed.filter((row) => words.every((word) => bare(text(row.title)).includes(word)));
 		return { items: [...indexed, ...byTitle].slice(0, 20).map((row) => ({ type: "post" as const, id: text(row.id), title: text(row.title), kind: kindOfPost(row), date: text(row.published_date) })) };
@@ -154,7 +155,7 @@ export async function pinOptions(ctx: AuthContext, q: string, type: string): Pro
 	for (const row of results) {
 		if (!words.every((word) => bare(text(row.title)).includes(word))) continue;
 		const { results: parts } = await ctx.db
-			.prepare(`${POST_SELECT} WHERE p.series_id = ? AND p.deleted_at IS NULL AND p.status = 'published' ORDER BY p.series_position, p.id`)
+			.prepare(`${POST_SELECT} WHERE p.series_id = ? AND ${liveCondition("p")} ORDER BY p.series_position, p.published_date, p.id`)
 			.bind(text(row.id))
 			.all();
 		const first = parts[0];

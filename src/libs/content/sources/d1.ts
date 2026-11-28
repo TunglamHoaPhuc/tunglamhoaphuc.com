@@ -70,7 +70,7 @@ const viewsOf = (entityType: string) =>
  * Statues and events have no schedule: only "published" shows.
  */
 const NOW = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
-const live = (alias: string) => `${alias}.deleted_at is null and (${alias}.status = 'published' or (${alias}.status = 'scheduled' and ${alias}.publish_at <= ${NOW}))`;
+export const live = (alias: string) => `${alias}.deleted_at is null and (${alias}.status = 'published' or (${alias}.status = 'scheduled' and ${alias}.publish_at <= ${NOW}))`;
 const livePlain = (alias: string) => `${alias}.deleted_at is null and ${alias}.status = 'published'`;
 
 const POST_SELECT = `
