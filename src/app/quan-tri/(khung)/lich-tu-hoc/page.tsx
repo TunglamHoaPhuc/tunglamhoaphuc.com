@@ -51,6 +51,11 @@ export default function EventsPage() {
 				<Link href="/quan-tri/lich-tu-hoc/chu-de" className="tq-btn tq-btn--secondary">
 					Chủ đề tháng và chương trình định kỳ
 				</Link>
+				{can("quoteImages", "view") ? (
+					<Link href="/quan-tri/lich-tu-hoc/slide" className="tq-btn tq-btn--secondary">
+						Slide ảnh Lịch tu học
+					</Link>
+				) : null}
 			</PageHeader>
 
 			<div className="tq-toolbar" role="search">

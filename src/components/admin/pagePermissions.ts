@@ -44,6 +44,7 @@ export const PAGE_NEEDS: Readonly<Record<string, Need | null>> = {
 	"lich-tu-hoc": viewOf("lich-tu-hoc"),
 	"lich-tu-hoc/moi": createOf("lich-tu-hoc"),
 	"lich-tu-hoc/chu-de": viewOf("lich-tu-hoc"),
+	"lich-tu-hoc/slide": ["quoteImages", "view"],
 	"lich-tu-hoc/[id]": viewOf("lich-tu-hoc"),
 	"bao-tuong": viewOf("bao-tuong"),
 	"bao-tuong/moi": createOf("bao-tuong"),
