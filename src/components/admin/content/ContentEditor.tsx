@@ -19,6 +19,7 @@ import { Alert, Badge, Button, errorText, fieldErrors, Loading, PageHeader, Sele
 import { LeaveNotice, useLeaveGuard } from "../useLeaveGuard";
 import { advanceBaseline, bodyIsDirty, errorAt, normalizeYoutubeUrl, orphanErrors, publishMessage, rebase, same, SLUG_FROM_TITLE_MAX, slugify, slugOnBlur, tidyVideo, videoFormOf, videoPayload, withSection, youtubeId } from "./editorLogic";
 import { SeriesField } from "../tri-tue/SeriesField";
+import { PostGalleryPanel } from "../post-gallery/PostGalleryPanel";
 import { ExtraFields, MediaField, MilestonesEditor, RelatedPanel, RevisionPanel } from "./parts";
 import { RichEditor, type EditorValue } from "./RichEditor";
 import { clearDraft, draftKey, readDraft, writeDraft, type LocalDraft } from "./localDraft";
@@ -718,6 +719,12 @@ export function ContentEditor({ kind, id }: { kind: KindName; id: string | null 
 								/>
 							) : null}
 						</Section>
+
+						{kind === "posts" && id ? (
+							<Section title="Thư viện ảnh" id="thu-vien-anh">
+								<PostGalleryPanel postId={id} disabled={!editable} />
+							</Section>
+						) : null}
 
 						{kind === "teachings" ? (
 							<Section title="Video kèm bài" id="video-kem">
