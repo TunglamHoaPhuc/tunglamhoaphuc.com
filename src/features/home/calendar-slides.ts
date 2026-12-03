@@ -28,6 +28,15 @@ export function quoteImageSlug(url: string | null | undefined): string {
   return base.replace(/^thang-[0-9]+-?/, '');
 }
 
+/** Khóa gộp "cùng câu ở hai tháng": chỉ áp cho tên có tiền tố "thang-NN-" và chỉ trong cùng thư mục. Ảnh admin tự đặt tên (vd "loi-thay.webp"
+ *  ở hai thư mục khác nhau) là hai ảnh khác nhau, không được gộp. Rỗng nếu không áp dụng. */
+function monthSlugKey(url: string | null | undefined): string {
+  const parts = quoteImageKey(url).split('/');
+  const base = parts.pop() ?? '';
+  const slug = base.replace(/^thang-[0-9]+-/, '');
+  return slug && slug !== base ? `${parts.join('/')}/${slug}` : '';
+}
+
 /** Dựng danh sách ảnh quote cho slide: bỏ mục không có ảnh, trùng id, trùng ảnh (cùng khóa hoặc cùng tên sau tiền tố tháng), ảnh đã báo lỗi; đưa ảnh của tháng đang xem lên đầu. */
 export function buildQuoteList(
   gallery: ReadonlyArray<QuoteItem>,
@@ -48,7 +57,7 @@ export function buildQuoteList(
   const list: QuoteItem[] = [];
   for (const q of ordered) {
     const key = quoteImageKey(q.url);
-    const slug = quoteImageSlug(q.url);
+    const slug = monthSlugKey(q.url);
     if ((q.id && seenId.has(q.id)) || seenKey.has(key) || (slug && seenSlug.has(slug))) continue;
     if (q.id) seenId.add(q.id);
     seenKey.add(key);
