@@ -36,7 +36,7 @@ export default async function GioiThieuOverviewPage() {
   }));
   return (
     <div className="min-h-screen bg-[#2A1D14] text-[#e3d2c1] selection:bg-[#F2C14E] selection:text-black flex flex-col justify-between">
-      <main className="flex-1 pb-16">
+      <main className="flex-1 pb-12 md:pb-16">
         {/* ── HERO BANNER TOP ── */}
         <div className="relative w-full overflow-hidden bg-[#2A1D14] pt-28 pb-12">
           {/* Background image */}
@@ -61,7 +61,7 @@ export default async function GioiThieuOverviewPage() {
               <div className="flex-1 h-[1px] bg-gradient-to-r from-transparent via-[#F2C14E]/50 to-[#F2C14E]" />
               <h1
                 style={{ fontFamily: "'UTM Niagara', sans-serif" }}
-                className="text-5xl sm:text-6xl md:text-7xl font-normal text-[#ffde59] uppercase tracking-wider drop-shadow-[0_0_18px_rgba(242,193,78,0.7)] whitespace-nowrap flex-shrink-0"
+                className="text-4xl sm:text-5xl md:text-7xl font-normal text-[#ffde59] uppercase tracking-wider drop-shadow-[0_0_18px_rgba(242,193,78,0.7)] text-balance md:text-wrap md:whitespace-nowrap min-w-0 md:flex-shrink-0"
               >
                 GIỚI THIỆU TÙNG LÂM HÒA PHÚC
               </h1>

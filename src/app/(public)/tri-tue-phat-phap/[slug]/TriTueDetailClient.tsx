@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { Eye, Calendar, Play, ArrowLeft, ChevronRight, Bell, Sparkles, Video, Images, BookOpen, Clock, Landmark, ArrowRight } from 'lucide-react';
 import Header from '@/components/public/layout/Header';
@@ -21,7 +21,7 @@ export interface WisdomRelatedCard {
 }
 
 // Bài do máy chủ lấy từ D1 (page.tsx). Lượt xem là số thật của D1; chưa ai đọc thì không hiện số.
-export default function TriTueDetailClient({ item, relatedFormatted }: { item: any; relatedFormatted: WisdomRelatedCard[] }) {
+export default function TriTueDetailClient({ item, relatedFormatted, extra }: { item: any; relatedFormatted: WisdomRelatedCard[]; extra?: ReactNode }) {
   const [activeKeyword, setActiveKeyword] = useState<any>(null);
 
   return (
@@ -140,6 +140,9 @@ export default function TriTueDetailClient({ item, relatedFormatted }: { item: a
         {item.sourceBook && (
           <BookCitationSection sourceBook={item.sourceBook} />
         )}
+
+        {/* ── 5b. CÁC PHẦN KHÁC TRONG BỘ (chỉ khi bài thuộc một bộ) ── */}
+        {extra}
 
         {/* ── 6. BLOCK TÌM HIỂU THÊM ── */}
         <div className="w-full">

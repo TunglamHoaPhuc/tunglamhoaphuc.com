@@ -1,6 +1,9 @@
 // Domain types of the content layer. Pages and components see only these, never the raw
 // JSON of the old admin, so the source (snapshot, B2, D1) can change underneath.
 
+import type { Kind } from "./kind";
+import type { TriTueBlock } from "../tlhp-site/triTueSettings";
+
 /** A picture and the CSS object-position the editors chose for it ("center 50%"). */
 export type MediaImage = { src: string; position: string };
 
@@ -41,7 +44,39 @@ export type PostSummary = {
 	galleryCount: number;
 	/** Pinned by the editors: first in the lists that sort by date or title. */
 	pinned: boolean;
+	/** The kind of the post (sách, bài viết, pháp âm, video), by the one rule of `mediaTypeOf` (kind.ts). Set by every source. */
+	kind?: Kind;
+	/** The bộ (series) the post is a part of; `null` when it is in none, or where the source has no series (snapshot, B2, a database before migration 0006). */
+	series?: PostSeries | null;
+	/** What the list needs of the fields saved for the category, so it need not load each post: a sound's length, a book's cover and author. Absent when the post has none of them. */
+	media?: PostMedia;
 };
+
+/** A sound's `duration` ("45:10"), a book's `cover` (its address, `null` when it has none) and `bookAuthor`; each only when the post has it. */
+export type PostMedia = { duration?: string; cover?: string | null; bookAuthor?: string };
+
+/** The bộ a post belongs to: `count` is the number of its parts that are showing, `position` the post's place among them. */
+export type PostSeries = { id: string; slug: string; title: string; position: number; count: number };
+
+/** A bộ of Trí Tuệ Phật Pháp as a list shows it: one entry for all its parts. */
+export type SeriesSummary = {
+	id: string;
+	slug: string;
+	title: string;
+	description: string;
+	coverUrl: string | null;
+	/** The parts that are showing (published, not in the trash), never the stored count. */
+	partCount: number;
+	/** The kind most of its parts have (the first part's on a tie). */
+	kind: Kind;
+	/** The newest `publishedDate` among the showing parts, YYYY-MM-DD. */
+	latestDate: string;
+	/** The views of all the showing parts together. */
+	viewsTotal: number;
+};
+
+/** A bộ with its showing parts in order of `series_position`. */
+export type SeriesDetail = SeriesSummary & { parts: PostSummary[] };
 
 /** What the editors saved in the fields of a post's category (Pháp Âm, Video Phật Pháp, Ấn Phẩm & Sách), their pictures and sounds as addresses. */
 export type PostExtra = {
@@ -78,6 +113,10 @@ export type PostQuery = {
 	/** One section, or several (the home page lists every section that has its pages). */
 	section?: string | string[];
 	category?: string;
+	/** Only the posts of this kind (by `mediaTypeOf`). */
+	kind?: Kind;
+	/** True: only the posts that are part of no bộ, so a bộ can be listed as one entry (`listSeries`). Default false: every post. */
+	excludeSeriesParts?: boolean;
 	sort?: PostSort;
 	/** 1-based. */
 	page?: number;
@@ -329,6 +368,18 @@ export interface ContentRepository {
 	getStatue(slug: string): Promise<Statue | null>;
 	/** Lời Thầy dạy: the sayings the editors switched on, in their order. Empty from the sources that have none (snapshot, B2). */
 	listQuotes(): Promise<Quote[]>;
+	/** The published bộ of a section that have at least one showing part. Empty from the sources that have none, and where the table is not there yet. */
+	listSeries(section: string): Promise<SeriesSummary[]>;
+	/** `null` when the section has no such published bộ (or none of its parts shows). */
+	getSeries(section: string, slug: string): Promise<SeriesDetail | null>;
+	/** The addresses of pictures from the media library, by id. An id that is not there (or has no place) is left out; `{}` from the sources with no library (snapshot, B2). */
+	resolveMediaUrls(ids: string[]): Promise<Record<string, string>>;
+	/**
+	 * The raw values the editors saved for the blocks of Trí Tuệ Phật Pháp (setting keys page.tri-tue.<block>), for the page's tolerant
+	 * `read*` functions; a block never saved is left out. With `draft` a saved draft stands in for its live value (the preview).
+	 * Empty from the sources that have no settings (snapshot, B2).
+	 */
+	getTriTueSettings(opts?: { draft?: boolean }): Promise<Partial<Record<TriTueBlock, unknown>>>;
 }
 
 /** Something wrong or odd in the source data, for `npm run snapshot:check`. */

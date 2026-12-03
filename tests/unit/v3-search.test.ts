@@ -113,6 +113,11 @@ function fakeRepo(parts: { posts?: PostSummary[]; calls?: { n: number } } = {}):
 		listStatues: async () => [{ id: "s1", code: "TP0001", slug: "duc_phat_tp0001", name: "Đức Phật Thích Ca", subtitle: "Vô Thượng", areaCode: "tam_bao", main: true, image: null, href: "/bao-tuong/duc_phat_tp0001", assembly: { slug: "x", name: "X" }, cluster: "" }],
 		getStatue: notUsed,
 		listQuotes: async () => [],
+		// trang Trí Tuệ Phật Pháp (bộ bài, cài đặt, ảnh): chỉ mục tìm kiếm không dùng
+		listSeries: async () => [],
+		getSeries: notUsed,
+		resolveMediaUrls: async () => ({}),
+		getTriTueSettings: async () => ({}),
 	};
 }
 
