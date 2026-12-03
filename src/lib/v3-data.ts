@@ -114,6 +114,8 @@ export function toPostRecord(post: PostSummary | Post) {
 		audio: full?.extra.audio ? { src: absUrl(full.extra.audio.src), duration: full.extra.audio.duration } : undefined,
 		photoGallery: full ? gallery(full.gallery) : [],
 		galleryCount: post.galleryCount,
+		// The bộ (series) the post is a part of; absent when the source does not say (a list read before migration 0006, snapshot, B2).
+		...(post.series !== undefined ? { series: post.series } : {}),
 		previousEditions: [],
 		upcomingEvents: [],
 	};

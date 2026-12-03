@@ -36,10 +36,29 @@ const SECTIONS = [
 	{ slug: "tri-tue-phat-phap", path: TRI_TUE_PATH },
 ];
 
+const SUB_SLUG = /^[a-z0-9][a-z0-9-]*$/i;
+
+/** /tri-tue-phat-phap/<chuyên mục còn bài> và /tri-tue-phat-phap/bo/<bộ còn phần hiển thị>. Chuyên mục thắng slug bài trùng tên. */
+export async function triTueSubPaths(repo: ContentRepository): Promise<string[]> {
+	const paths: string[] = [];
+	try {
+		const cats = typeof repo.listCategories === "function" ? await repo.listCategories("tri-tue-phat-phap") : [];
+		for (const c of cats) if (c.count > 0 && SUB_SLUG.test(c.slug)) paths.push(`${TRI_TUE_PATH}/${c.slug}`);
+		const listSeries = (repo as { listSeries?: (section: string) => Promise<{ slug: string; partCount: number }[]> }).listSeries;
+		if (listSeries) for (const s of await listSeries.call(repo, "tri-tue-phat-phap")) if (s.partCount > 0) paths.push(`${TRI_TUE_PATH}/bo/${s.slug}`);
+	} catch {
+		// Nguồn không có chuyên mục hay bộ: không có trang con nào.
+	}
+	return paths;
+}
+
 /** Mọi trang công khai: các trang cố định, rồi từng bài, chủ đề, khu vực, tượng, sự kiện và khóa lễ. Mỗi địa chỉ một lần. */
 export async function sitemapEntries(repository?: ContentRepository): Promise<SitemapEntry[]> {
 	const repo = repository ?? (await getContentRepository());
 	const entries: SitemapEntry[] = FIXED_PATHS.map((path) => ({ path }));
+
+	// Trang con của chuyên mục Trí Tuệ Phật Pháp và trang bộ (kho chưa có hai hàm này, hoặc chưa có bảng bộ: bỏ qua).
+	entries.push(...(await triTueSubPaths(repo)).map((path) => ({ path })));
 
 	for (const section of SECTIONS) {
 		for (let page = 1; ; page++) {

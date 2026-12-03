@@ -60,6 +60,11 @@ const nextConfig: NextConfig = {
       },
       // Mặc định an toàn cho mọi trang và API, trên mọi host (khớp www).
       { source: '/:path*', headers: SECURITY_HEADERS },
+      // Trang xem thử bản nháp: không lưu đệm ở đâu cả (mã xem thử nằm trong địa chỉ).
+      // Next khớp header theo đường dẫn GỐC (trước rewrite), nên người dùng vào `/tri-tue-phat-phap?xem-thu=<mã>` cần luật riêng theo query.
+      // noindex của trang xem thử do metadata của chính trang đó (không thêm X-Robots-Tag ở đây: v3-next-config.test.ts đòi đúng một luật đặt nó).
+      { source: '/tri-tue-phat-phap/xem-thu', headers: [{ key: 'Cache-Control', value: 'private, no-store' }] },
+      { source: '/tri-tue-phat-phap', has: [{ type: 'query', key: 'xem-thu' }], headers: [{ key: 'Cache-Control', value: 'private, no-store' }] },
       {
         // Cho phép các file tĩnh trong tibetan-study được nhúng qua iframe
         source: '/tibetan-study/:path*',
@@ -69,6 +74,17 @@ const nextConfig: NextConfig = {
         ],
       },
     ];
+  },
+  // Xem thử bản nháp trang Trí Tuệ Phật Pháp: admin trả `/tri-tue-phat-phap?xem-thu=<mã>`. Trang chính không được đọc searchParams (mất
+  // bộ nhớ đệm), nên yêu cầu có `xem-thu` đi sang trang riêng không lưu đệm, noindex (src/app/(public)/tri-tue-phat-phap/xem-thu).
+  async rewrites() {
+    return {
+      beforeFiles: [
+        { source: '/tri-tue-phat-phap', has: [{ type: 'query' as const, key: 'xem-thu', value: '(?<ma>.+)' }], destination: '/tri-tue-phat-phap/xem-thu?ma=:ma' },
+      ],
+      afterFiles: [],
+      fallback: [],
+    };
   },
   async redirects() {
     return [

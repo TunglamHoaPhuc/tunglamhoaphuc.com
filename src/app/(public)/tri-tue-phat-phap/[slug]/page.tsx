@@ -5,6 +5,10 @@ import type { Metadata } from 'next';
 import { permanentRedirect } from 'next/navigation';
 import JsonLd from '@/components/public/JsonLd';
 import sachAnPhamData from '@/data/sach-an-pham-data.json';
+import { subCategoryMetadata } from '@/features/tri-tue-sub/meta';
+import { SeriesNav } from '@/features/tri-tue-sub/SeriesNav';
+import { findSubCategory } from '@/features/tri-tue-sub/query';
+import { seriesOfPost, subRepo } from '@/features/tri-tue-sub/source';
 import { BookDualReader } from '@/components/tri-tue-phat-phap/BookDualReader';
 import { legacyIdTarget } from '@/lib/v3-canonical';
 import { postJsonLdFor } from '@/lib/v3-jsonld';
@@ -26,6 +30,9 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const slug = decodeURIComponent((await params).slug);
+  // Thứ tự giải tuyến: chuyên mục thắng slug bài trùng tên.
+  const category = await findSubCategory(await subRepo(), slug);
+  if (category) return subCategoryMetadata(category);
   const fromPost = await postMetadataFor(slug, TRI_TUE_SECTION);
   if (fromPost.title) return fromPost;
   // Năm ấn phẩm đóng gói (đọc song ngữ) chưa nằm trong D1: lấy tên sách, mô tả và bìa của chúng.
@@ -36,16 +43,25 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function WisdomDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug: rawSlug } = await params;
   const slug = decodeURIComponent(rawSlug);
+  const repo = await subRepo();
+  const category = await findSubCategory(repo, slug);
+  if (category) {
+    // Nạp động: CSS của trang con (tri-tue.css, tri-tue-sub.css, ~33 KB) chỉ theo trang con, không theo mọi trang bài.
+    const { SubCategoryPage } = await import('@/features/tri-tue-sub/pages');
+    return <SubCategoryPage cat={category} repo={repo} />;
+  }
   const post = await livePost(slug, TRI_TUE_SECTION);
   if (post) {
     // Mở bằng mã cũ ("4862") thì chuyển 301 về địa chỉ bằng slug ("4862-2"): một bài một địa chỉ (src/lib/v3-canonical.ts).
     const moved = legacyIdTarget(rawSlug, post.slug, '/tri-tue-phat-phap');
-    if (moved) permanentRedirect(moved);
+    // Bài có slug trùng một chuyên mục: địa chỉ slug là của chuyên mục, nên bài vẫn mở ở địa chỉ mã cũ, không chuyển.
+    if (moved && !(await findSubCategory(repo, post.slug))) permanentRedirect(moved);
+    const series = await seriesOfPost(repo, post);
     const item = { ...post, primaryCategoryTag: post.subtitle || post.categoryName || 'Trí Tuệ Phật Pháp', publishDate: post.publishedDate };
     return (
       <>
         <JsonLd data={await postJsonLdFor(slug, TRI_TUE_SECTION, 'Trí Tuệ Phật Pháp', '/tri-tue-phat-phap')} />
-        <TriTueDetailClient item={item} relatedFormatted={relatedWisdom(post, await livePosts(TRI_TUE_SECTION))} />
+        <TriTueDetailClient item={item} relatedFormatted={relatedWisdom(post, await livePosts(TRI_TUE_SECTION))} extra={series ? <SeriesNav series={series} currentId={post.id} /> : null} />
       </>
     );
   }

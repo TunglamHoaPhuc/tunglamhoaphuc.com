@@ -1,3 +1,4 @@
+import { serveAudio, type AudioReadBucket } from "@/lib/tlhp-content/audioRoute";
 import { serveMedia, type MediaBucket, type MediaCache } from "@/lib/tlhp-content/mediaRoute";
 
 // Originals of the old admin's pictures, on this site's own address so that Cloudflare's image
@@ -20,6 +21,7 @@ async function workers(): Promise<Workers | undefined> {
 export async function GET(request: Request, { params }: Context) {
 	const { bucket, key } = await params;
 	const worker = await workers();
+	if (bucket === "audio") return serveAudio(key, worker?.env?.MEDIA as unknown as AudioReadBucket | undefined, request.headers.get("range"));
 	const cache = (globalThis as { caches?: { default?: MediaCache } }).caches?.default;
 	return serveMedia(bucket, key, worker?.env?.MEDIA, undefined, {
 		accept: request.headers.get("accept"),
