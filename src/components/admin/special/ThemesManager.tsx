@@ -168,6 +168,15 @@ export function ThemesManager() {
 				</>
 			)}
 
+			{can("quoteImages", "view") ? (
+				<>
+					<h2 className="tq-h2">Ảnh các trang sau trong slide</h2>
+					<p className="tq-muted">Các trang ảnh quay vòng sau trang chủ đề tháng ở khối Lịch tu học: thêm, thay ảnh, đổi tên, sắp thứ tự hoặc xóa.</p>
+					<Link href="/quan-tri/lich-tu-hoc/slide" className="tq-btn tq-btn--secondary">
+						Sửa ảnh slide
+					</Link>
+				</>
+			) : null}
 			<h2 className="tq-h2">Chương trình định kỳ</h2>
 			{programs.error ? (
 				<>
