@@ -7,6 +7,7 @@ export type Action = (typeof ACTIONS)[number];
 export const MODULES = {
 	dashboard: "Tổng quan",
 	posts: "Bài viết",
+	postGallery: "Thư viện ảnh bài viết",
 	teachings: "Bài Tông chỉ tu học",
 	pages: "Trang Giới thiệu",
 	categories: "Chuyên mục",
@@ -101,6 +102,7 @@ export const SYSTEM_ROLES: SystemRole[] = [
 		description: "Quản trị nội dung và tài khoản; không đụng vào sao lưu và vai trò.",
 		grants: grant({
 			...only(CONTENT, ALL),
+			postGallery: ["view", "update"],
 			...only(SPECIAL, ALL),
 			categories: ALL,
 			menus: ALL,
@@ -126,6 +128,7 @@ export const SYSTEM_ROLES: SystemRole[] = [
 		description: "Biên tập và duyệt bài, quản lý media, lịch, bảo tượng.",
 		grants: grant({
 			...only(CONTENT, ALL),
+			postGallery: ["view", "update"],
 			...only(SPECIAL, ALL),
 			categories: ["view", "create", "update"],
 			menus: ["view", "create", "update"],
@@ -147,6 +150,7 @@ export const SYSTEM_ROLES: SystemRole[] = [
 		description: "Viết bài của mình và gửi duyệt; không tự xuất bản.",
 		grants: grant({
 			...only(CONTENT, ["view", "create", "update:own", "delete:own"]),
+			postGallery: ["view", "update"], // route không khai own: bài của ai do dịch vụ kiểm (posts.update:own)
 			categories: ["view"],
 			menus: ["view"],
 			media: ["view", "create", "update:own"],
