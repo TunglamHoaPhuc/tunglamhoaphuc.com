@@ -881,3 +881,129 @@ html:has(.tq-center),
 	height: 100%;
 	object-fit: cover;
 }
+
+/* ---- post gallery (tq-gal-*) ---- */
+.tq-gal {
+	display: grid;
+	gap: 12px;
+}
+.tq-gal-drop {
+	padding: 16px;
+	background: var(--tq-card);
+	border: 2px dashed var(--tq-line);
+	border-radius: var(--tq-radius);
+}
+.tq-gal-drop--over {
+	background: var(--tq-accent-soft);
+	border-color: var(--tq-line-strong);
+}
+.tq-gal-drop-title {
+	margin: 0 0 8px;
+}
+.tq-gal-progress {
+	display: grid;
+	gap: 6px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.tq-gal-progress li {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 10px;
+}
+.tq-gal-name {
+	word-break: break-all;
+}
+.tq-gal-err {
+	color: var(--tq-danger);
+}
+.tq-gal-alert-text {
+	margin: 0 0 10px;
+}
+.tq-gal-empty {
+	margin: 0;
+}
+.tq-gal-list {
+	display: grid;
+	gap: 10px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.tq-gal-item {
+	position: relative;
+	display: grid;
+	grid-template-columns: 96px minmax(0, 1fr);
+	gap: 8px 12px;
+	padding: 10px;
+	background: var(--tq-deep);
+	border: 1px solid var(--tq-line);
+	border-radius: 10px;
+}
+.tq-gal-item[draggable="true"] {
+	cursor: grab;
+}
+.tq-gal-item--drag {
+	opacity: 0.5;
+}
+.tq-gal-item--drop {
+	border-color: var(--tq-gold-bright);
+	box-shadow: 0 0 0 2px var(--tq-accent-soft);
+}
+.tq-gal-no {
+	position: absolute;
+	top: 14px;
+	left: 14px;
+	min-width: 24px;
+	padding: 0 6px;
+	text-align: center;
+	font-weight: 600;
+	color: var(--tq-accent-ink);
+	background: var(--tq-accent);
+	border-radius: 12px;
+}
+.tq-gal-thumb {
+	aspect-ratio: 1;
+	background: var(--tq-line-soft);
+	border-radius: 6px;
+	overflow: hidden;
+}
+.tq-gal-thumb img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+.tq-gal-fields {
+	display: grid;
+	gap: 4px;
+	min-width: 0;
+}
+.tq-gal-meta {
+	margin: 0;
+}
+.tq-gal-actions {
+	grid-column: 1 / -1;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+.tq-gal-save {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 14px;
+}
+.tq-gal-sr {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+	border: 0;
+}
