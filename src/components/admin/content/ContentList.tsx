@@ -26,7 +26,7 @@ export function ContentList({ kind }: { kind: KindName }) {
 	const [pinned, setPinned] = useState("");
 	const [from, setFrom] = useState("");
 	const [to, setTo] = useState("");
-	const [sort, setSort] = useState(ui.hasPosition ? "position" : "-updatedAt");
+	const [sort, setSort] = useState(ui.hasPosition ? "position" : ui.hasDate ? "-publishedDate" : "-updatedAt");
 	const [confirming, setConfirming] = useState<string | null>(null);
 	const [busy, setBusy] = useState<string | null>(null);
 	const [notice, setNotice] = useState<{ kind: "success" | "error"; text: string } | null>(null);
