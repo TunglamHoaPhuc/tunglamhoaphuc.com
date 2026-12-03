@@ -534,6 +534,11 @@ export function ContentEditor({ kind, id }: { kind: KindName; id: string | null 
 
 					{kind === "pages" ? <MilestonesEditor items={(form.milestones as Milestone[]) ?? []} onChange={(items) => set("milestones", items)} disabled={!editable} error={Object.entries(fields).find(([key]) => key.startsWith("milestones"))?.[1]} /> : null}
 					{kind === "posts" && detail ? <RelatedPanel postId={detail.id} initial={detail.related ?? []} disabled={!editable} /> : null}
+					{kind === "posts" && id && can("postGallery", "view") ? (
+						<Section title="Thư viện ảnh" id="thu-vien-anh">
+							<PostGalleryPanel postId={id} disabled={!editable} />
+						</Section>
+					) : null}
 				</div>
 
 				<aside style={{ flex: "1 1 300px", minWidth: 0, display: "grid", gap: 16 }} aria-label="Thiết lập bài">
@@ -719,12 +724,6 @@ export function ContentEditor({ kind, id }: { kind: KindName; id: string | null 
 								/>
 							) : null}
 						</Section>
-
-						{kind === "posts" && id && can("postGallery", "view") ? (
-							<Section title="Thư viện ảnh" id="thu-vien-anh">
-								<PostGalleryPanel postId={id} disabled={!editable} />
-							</Section>
-						) : null}
 
 						{kind === "teachings" ? (
 							<Section title="Video kèm bài" id="video-kem">
