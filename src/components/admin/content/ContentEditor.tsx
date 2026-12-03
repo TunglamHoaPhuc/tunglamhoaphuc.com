@@ -720,7 +720,7 @@ export function ContentEditor({ kind, id }: { kind: KindName; id: string | null 
 							) : null}
 						</Section>
 
-						{kind === "posts" && id ? (
+						{kind === "posts" && id && can("postGallery", "view") ? (
 							<Section title="Thư viện ảnh" id="thu-vien-anh">
 								<PostGalleryPanel postId={id} disabled={!editable} />
 							</Section>
