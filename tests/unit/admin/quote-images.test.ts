@@ -92,6 +92,27 @@ describe("quote images: add, edit, order, delete", () => {
 		expect((await editor.call("PATCH", "quote-images/khong-co", { title: "A" })).status).toBe(404);
 	});
 
+	it("replaces the picture in the same place: id, position and title stay; usage and audit follow; a picture already there, a missing or a trashed one are refused", async () => {
+		const { w, editor } = await world();
+		const a = await editor.call("POST", "quote-images", { mediaId: "media-1", title: "Một" });
+		const b = await editor.call("POST", "quote-images", { mediaId: "media-2", title: "Hai" });
+		const swapped = await editor.call("PATCH", `quote-images/${a.data.id}`, { mediaId: "media-3" });
+		expect(swapped.status, JSON.stringify(swapped.json)).toBe(200);
+		expect(swapped.data).toMatchObject({ id: a.data.id, title: "Một", mediaId: "media-3", position: 0 });
+		expect(rows(w).map((row) => [row.id, row.media_id, row.position])).toEqual([[a.data.id, "media-3", 0], [b.data.id, "media-2", 1]]);
+		expect(w.raw.prepare("SELECT media_id FROM media_usage WHERE entity_type = 'quote_image' AND entity_id = ?").all(a.data.id)).toEqual([{ media_id: "media-3" }]);
+		const log = w.raw.prepare("SELECT data_before, data_after FROM audit_log WHERE action = 'quote_image.update' AND entity_id = ?").get(a.data.id) as { data_before: string; data_after: string };
+		expect(JSON.parse(log.data_before)).toMatchObject({ mediaId: "media-1" });
+		expect(JSON.parse(log.data_after)).toMatchObject({ mediaId: "media-3", title: "Một" });
+		const twice = await editor.call("PATCH", `quote-images/${a.data.id}`, { mediaId: "media-2" });
+		expect(twice.status).toBe(409);
+		expect((await editor.call("PATCH", `quote-images/${a.data.id}`, { mediaId: "khong-co" })).status).toBe(400);
+		w.raw.prepare("UPDATE media SET deleted_at = '2026-02-01' WHERE id = 'media-1'").run();
+		expect((await editor.call("PATCH", `quote-images/${a.data.id}`, { mediaId: "media-1" })).status).toBe(400);
+		expect((await editor.call("PATCH", `quote-images/${a.data.id}`, {})).status).toBe(400);
+		expect(rows(w)[0].media_id).toBe("media-3");
+	});
+
 	it("saves a new order as positions 0..n, refuses a list that is not exactly the pictures there are, and logs it", async () => {
 		const { w, editor } = await world();
 		const a = (await editor.call("POST", "quote-images", { mediaId: "media-1" })).data.id as string;

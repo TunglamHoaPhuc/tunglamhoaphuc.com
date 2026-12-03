@@ -25,6 +25,7 @@ export function QuoteSlidesManager() {
 	const [titles, setTitles] = useState<Record<string, string>>({});
 	const [asking, setAsking] = useState<string | null>(null);
 	const [picking, setPicking] = useState(false);
+	const [replacing, setReplacing] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
 	const [notice, setNotice] = useState("");
@@ -72,6 +73,17 @@ export function QuoteSlidesManager() {
 			return "Đã xóa ảnh khỏi slide.";
 		});
 
+	const replace = (item: MediaItem) => {
+		const id = replacing;
+		setReplacing(null);
+		if (!id) return Promise.resolve();
+		return run(async () => {
+			const saved = await api<Slide>("PATCH", `quote-images/${encodeURIComponent(id)}`, { mediaId: item.id });
+			setOverride(images.map((slide) => (slide.id === saved.id ? saved : slide)));
+			return "Đã thay ảnh, vị trí và tiêu đề giữ nguyên.";
+		});
+	};
+
 	const add = (item: MediaItem) => {
 		setPicking(false);
 		return run(async () => {
@@ -106,6 +118,7 @@ export function QuoteSlidesManager() {
 			{!canUpdate && !canCreate && !canDelete ? <Alert kind="info">Bạn chỉ xem được danh sách này.</Alert> : null}
 			<Feedback error={error} notice={notice} />
 			{picking ? <MediaPicker onPick={add} onCancel={() => setPicking(false)} /> : null}
+			{replacing ? <MediaPicker onPick={replace} onCancel={() => setReplacing(null)} /> : null}
 
 			{loaded.error && !loaded.data ? (
 				<>
@@ -143,6 +156,9 @@ export function QuoteSlidesManager() {
 													Lưu tiêu đề
 												</Button>
 											) : null}
+											<Button variant="secondary" disabled={busy} onClick={() => { setPicking(false); setReplacing(slide.id); }} aria-label={`Thay ${label} bằng ảnh khác`}>
+												Thay ảnh
+											</Button>
 											<Button variant="secondary" disabled={busy || index <= 0} onClick={() => reorder(index, 0)} aria-label={`Đưa ${label} lên đầu`}>
 												Đầu
 											</Button>
