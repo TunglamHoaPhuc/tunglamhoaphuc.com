@@ -143,3 +143,13 @@ export function leavingHref(click: ClickInfo): string | null {
 	if (url.pathname + url.search === click.current) return null;
 	return url.pathname + url.search + url.hash;
 }
+
+/** The place a post belongs to when its "Chuyên trang" changes: its category goes, and so does a series (the box is hidden outside Trí Tuệ Phật Pháp, so nobody could take it out by hand). */
+export function withSection<T extends Record<string, unknown>>(form: T, section: string): T {
+	const next: Record<string, unknown> = { ...form, section, categoryId: null };
+	if (section !== "tri-tue-phat-phap" && (form.seriesId || form.seriesPosition)) {
+		next.seriesId = null;
+		next.seriesPosition = 0;
+	}
+	return next as T;
+}

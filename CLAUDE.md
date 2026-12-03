@@ -54,6 +54,29 @@ Tài khoản đăng nhập thử cục bộ nằm trong `.dev.vars` (`ADMIN_SEED
 - Chỉ stage tệp theo từng đường dẫn khi commit (cây làm việc có thể chứa việc dở của người khác).
 - Nội dung chữ trong giao diện là tiếng Việt có dấu đầy đủ; không dùng cửa sổ bật, toast hay `window.confirm` (phản hồi là khối nằm trong luồng trang).
 
+## Thử trên v3. trước, duyệt rồi mới lên www (quy tắc từ 28/11/2026)
+
+Áp dụng cho mọi việc đổi trang công khai, kể từ 28/11/2026:
+
+1. Làm và kiểm ở máy cục bộ (typecheck, lint, test, bản build).
+2. Đưa lên **bản thử `v3.tunglamhoaphuc.com`**; chủ dự án xem ở đó.
+3. Chỉ khi chủ dự án nói đồng ý mới đưa lên `www` (và tên miền gốc). Mỗi lần lên www là một lần xin đồng ý riêng.
+
+Trang công khai của www chạy bằng bản V3 (Worker `tlhp-v3`, repo `E:\tung-lam-hoa-phuc-v3`, nhánh deploy `feat/v3-ux-all`); repo này (Worker `tlhp-web`) chỉ còn phục vụ admin ở `quantri.` và `v2.`. **Hai Worker (từ 28/11/2026):** `tlhp-v3` phục vụ `www` và tên miền gốc (trang thật); `tlhp-v3-thu` phục vụ riêng `v3.` (bản thử, noindex theo host), cùng đọc D1 và R2. Deploy V3 luôn nói rõ đích: `TLHP_WORKER=thu npm run deploy` (v3.) hoặc `TLHP_WORKER=www npm run deploy` (trang thật, chỉ sau khi chủ dự án duyệt trên v3.); thiếu biến thì script dừng. Deploy từ thư mục sạch và hồ sơ `cf` `tlhp` (xem `docs/van-hanh/d1.md`).
+
+Thứ tự khi một việc cần cả admin lẫn trang công khai: migration chỉ thêm (chủ đồng ý) → admin `quantri.` → bản thử `v3.` → chủ duyệt → `www`. Trang công khai phải chạy đúng cả khi dữ liệu mới chưa có (dùng nội dung mặc định).
+
+## Tính năng admin mới phải đứng riêng (quy tắc từ 28/11/2026)
+
+Chủ dự án sửa trực tiếp trên admin đang chạy, nên một màn mới không được làm đổi cách chạy của các mục đã có:
+
+- **Dữ liệu riêng:** khóa `setting` có tiền tố riêng của trang (ví dụ `page.tri-tue.*`) hoặc bảng mới; không dùng lại khóa hay cột của mục khác cho nghĩa mới. Migration chỉ thêm (bảng mới, cột mới có giá trị mặc định), không đổi tên, không xóa, không sửa dữ liệu cũ.
+- **Mã riêng:** tệp dịch vụ và tệp route riêng trong `src/admin/`, thư mục component riêng trong `src/components/admin/`, lớp CSS `tq-*` có tiền tố riêng. Tệp dùng chung chỉ được **thêm dòng** (đăng ký route, mục menu, mục quyền, một ô mới trong biểu mẫu); không sửa hàm, schema hay handler của mục khác.
+- **Quyền riêng:** module quyền mới trong `src/admin/rbac/catalog.ts`; không nới quyền của module cũ.
+- **Trang công khai đọc khoan dung:** giá trị thiếu hoặc sai thì dùng mặc định trong mã, không bao giờ làm trang trống hay lỗi. Schema dùng chung giữa www và V3 phải có test đối chiếu (như `v3-home-settings-parity`).
+- **Lưu nháp rồi xuất bản:** sửa xong lưu nháp, trang công khai chỉ đọc bản đã xuất bản; mỗi lần ghi có dòng nhật ký.
+- **Bằng chứng không ảnh hưởng:** toàn bộ test đã có (unit và e2e admin) phải xanh mà không sửa test cũ; nếu buộc phải sửa một test cũ thì dừng lại hỏi chủ dự án.
+
 ## Vận hành admin
 
 Xem `docs/admin-architecture.md` (thiết kế), `docs/van-hanh/` (D1, ảnh, sao lưu, chuyển www). Các tài khoản, vai trò và quyền quản lý tại `/quan-tri/tai-khoan` và `/quan-tri/vai-tro`; nhật ký tại `/quan-tri/nhat-ky`; thùng rác tại `/quan-tri/thung-rac`.

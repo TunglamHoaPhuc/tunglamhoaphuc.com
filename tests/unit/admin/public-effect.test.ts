@@ -49,3 +49,18 @@ describe("which admin writes drop the public pages' cache", () => {
 		}
 	});
 });
+
+describe("the page Trí Tuệ Phật Pháp", () => {
+	it("drops the cache only when something is published: not for a preview code, a saved draft or a dropped draft", () => {
+		expect(affectsPublicSite("POST", "tri-tue/preview-token")).toBe(false);
+		expect(affectsPublicSite("PUT", "tri-tue/header", { publish: false })).toBe(false);
+		expect(affectsPublicSite("DELETE", "tri-tue/header/draft")).toBe(false);
+		expect(affectsPublicSite("PUT", "tri-tue/header", { publish: true })).toBe(true);
+		expect(affectsPublicSite("PUT", "tri-tue/header")).toBe(true); // body unknown: assume it publishes
+		expect(affectsPublicSite("POST", "tri-tue/header/publish")).toBe(true);
+		expect(affectsPublicSite("GET", "tri-tue")).toBe(false);
+		// series and the other areas are as before
+		expect(affectsPublicSite("PUT", "series/abc/parts")).toBe(true);
+		expect(affectsPublicSite("PUT", "home/hero", { publish: false })).toBe(true);
+	});
+});

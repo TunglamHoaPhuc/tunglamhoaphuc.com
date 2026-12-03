@@ -1,0 +1,212 @@
+[
+	{
+		"title": "Giảng Giải Kinh Dược Sư: Đức Tin Là Mẹ Sinh Ra Mọi Công Đức Lành – Đại Đức Thích Tâm Hòa",
+		"slug": "giang-giai-kinh-duoc-su-duc-tin-la-me-sinh-ra-moi-cong-duc-lanh-dai",
+		"section": "tri-tue-phat-phap",
+		"kind": "audio",
+		"confidence": "high",
+		"parts": [
+			{
+				"postId": "post-26369",
+				"position": 1
+			},
+			{
+				"postId": "post-26377",
+				"position": 2
+			},
+			{
+				"postId": "post-26385",
+				"position": 3
+			},
+			{
+				"postId": "post-26394",
+				"position": 4
+			}
+		]
+	},
+	{
+		"title": "Từ Bỏ Sự Bám Chấp",
+		"slug": "tu-bo-su-bam-chap",
+		"section": "tri-tue-phat-phap",
+		"kind": "article",
+		"confidence": "high",
+		"parts": [
+			{
+				"postId": "post-17636",
+				"position": 1
+			},
+			{
+				"postId": "post-17643",
+				"position": 2
+			}
+		]
+	},
+	{
+		"title": "Kinh Pháp Cú",
+		"slug": "kinh-phap-cu",
+		"section": "tri-tue-phat-phap",
+		"kind": "article",
+		"confidence": "medium",
+		"parts": [
+			{
+				"postId": "post-9412",
+				"position": 1
+			},
+			{
+				"postId": "post-9453",
+				"position": 2
+			}
+		]
+	},
+	{
+		"title": "Lá thư",
+		"slug": "la-thu",
+		"section": "tri-tue-phat-phap",
+		"kind": "article",
+		"confidence": "medium",
+		"parts": [
+			{
+				"postId": "post-10970",
+				"position": 1
+			},
+			{
+				"postId": "post-12276",
+				"position": 2
+			},
+			{
+				"postId": "post-13344",
+				"position": 3
+			}
+		]
+	},
+	{
+		"title": "Lời Thầy",
+		"slug": "loi-thay",
+		"section": "tri-tue-phat-phap",
+		"kind": "article",
+		"confidence": "medium",
+		"parts": [
+			{
+				"postId": "post-4826",
+				"position": 1
+			},
+			{
+				"postId": "post-4856",
+				"position": 2
+			},
+			{
+				"postId": "post-4862",
+				"position": 3
+			},
+			{
+				"postId": "post-4870",
+				"position": 4
+			},
+			{
+				"postId": "post-4897",
+				"position": 5
+			},
+			{
+				"postId": "post-4904",
+				"position": 6
+			}
+		]
+	},
+	{
+		"title": "Những Điều Quan Trọng Về Pháp Môn Tịnh Độ",
+		"slug": "nhung-dieu-quan-trong-ve-phap-mon-tinh-do",
+		"section": "tri-tue-phat-phap",
+		"kind": "audio",
+		"confidence": "medium",
+		"parts": [
+			{
+				"postId": "post-15179",
+				"position": 1
+			},
+			{
+				"postId": "post-15197",
+				"position": 2
+			},
+			{
+				"postId": "post-15222",
+				"position": 3
+			},
+			{
+				"postId": "post-15666",
+				"position": 4
+			},
+			{
+				"postId": "post-16031",
+				"position": 5
+			}
+		]
+	},
+	{
+		"title": "Đ.Đ Thích Tâm Hòa vấn Đáp Phật Pháp tại Chùa Hoằng Pháp",
+		"slug": "d-d-thich-tam-hoa-van-dap-phat-phap-tai-chua-hoang-phap",
+		"section": "tri-tue-phat-phap",
+		"kind": "audio",
+		"confidence": "low",
+		"parts": [
+			{
+				"postId": "post-921",
+				"position": 1
+			},
+			{
+				"postId": "post-2607",
+				"position": 2
+			}
+		]
+	},
+	{
+		"title": "Gửi Về Quê Nhà",
+		"slug": "gui-ve-que-nha",
+		"section": "tri-tue-phat-phap",
+		"kind": "article",
+		"confidence": "low",
+		"parts": [
+			{
+				"postId": "post-9250",
+				"position": 1
+			},
+			{
+				"postId": "post-11790",
+				"position": 2
+			}
+		]
+	},
+	{
+		"title": "Nhớ Thầy",
+		"slug": "nho-thay",
+		"section": "tri-tue-phat-phap",
+		"kind": "article",
+		"confidence": "low",
+		"parts": [
+			{
+				"postId": "post-9784",
+				"position": 1
+			},
+			{
+				"postId": "post-9920",
+				"position": 2
+			}
+		]
+	},
+	{
+		"title": "Ý Nghĩa Chẩn Tế Bạt Độ Chư Hương Linh",
+		"slug": "y-nghia-chan-te-bat-do-chu-huong-linh",
+		"section": "tri-tue-phat-phap",
+		"kind": "article",
+		"confidence": "low",
+		"parts": [
+			{
+				"postId": "post-13683",
+				"position": 1
+			},
+			{
+				"postId": "post-13902",
+				"position": 2
+			}
+		]
+	}
+]

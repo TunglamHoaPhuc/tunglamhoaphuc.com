@@ -48,6 +48,10 @@ export default defineConfig({
             ADMIN_JWT_SECRET: bindings.secret(),
             ADMIN_ENC_KEY: bindings.secret(),
             ADMIN_BASE_URL: bindings.text(process.env.ADMIN_BASE_URL ?? "http://localhost:3001"),
+            // "Xem thử bản nháp" of the page Trí Tuệ Phật Pháp (docs/van-hanh/d1.md section 8): its own signing key (a secret the owner sets;
+            // without it the preview answers 503) and the public origin it opens (https only).
+            PREVIEW_SECRET: bindings.secret(),
+            PUBLIC_PREVIEW_ORIGIN: bindings.text(process.env.PUBLIC_PREVIEW_ORIGIN ?? "https://v3.tunglamhoaphuc.com"),
             // Backups of the database (docs/van-hanh/sao-luu.md): private, no route reads it.
             BACKUP: bindings.r2({ name: "tlhp-backup" }),
           }

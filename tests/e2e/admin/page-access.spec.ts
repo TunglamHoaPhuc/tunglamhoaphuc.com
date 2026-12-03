@@ -30,6 +30,10 @@ const PAGES: [string, string | null][] = [
 	["chuyen-muc", "categories.view"],
 	["menu", "menus.view"],
 	["trang-chu", "home.view"],
+	["trang-tri-tue", "pageTriTue.view"],
+	["bo-bai", "series.view"],
+	["bo-bai/moi", "series.create"],
+	["bo-bai/[id]", "series.view"],
 	["lich-tu-hoc", "events.view"],
 	["lich-tu-hoc/moi", "events.create"],
 	["lich-tu-hoc/chu-de", "events.view"],
@@ -75,6 +79,7 @@ test.beforeAll(async ({ baseURL }) => {
 	const page = unwrap<{ id: string }>(await admin.call("POST", "pages", { title: `Trang cho kiểm quyền ${stamp}` }));
 	const event = unwrap<{ id: string }>(await admin.call("POST", "events", { title: `Sự kiện kiểm quyền ${stamp}`, startDate: "2026-12-12" }));
 	const statue = unwrap<{ id: string }>(await admin.call("POST", "statues", { name: `Bảo tượng kiểm quyền ${stamp}` }));
+	const series = unwrap<{ id: string }>(await admin.call("POST", "series", { title: `Bộ kiểm quyền ${stamp}` }));
 	// areas only come from an import: one is put into the local database by hand
 	const db = localDb();
 	db.prepare("INSERT OR IGNORE INTO area (id, slug, name) VALUES (?, ?, ?)").run(`area-e2e-${stamp}`, `khu-e2e-${stamp}`, `Khu vực kiểm quyền ${stamp}`);
@@ -82,7 +87,7 @@ test.beforeAll(async ({ baseURL }) => {
 	const role = unwrap<{ id: string }>(
 		await admin.call("POST", "roles", { name: `Vai riêng ${stamp}`, description: "e2e", permissions: ["dashboard.view", "posts.view", "posts.update:own", "media.view", "categories.view"] }),
 	);
-	ids = { "bai-viet": post.id, "tong-chi": teaching.id, "gioi-thieu": page.id, "lich-tu-hoc": event.id, "bao-tuong": statue.id, "khu-vuc": `area-e2e-${stamp}`, "tai-khoan": "", "vai-tro": "role-editor" };
+	ids = { "bai-viet": post.id, "tong-chi": teaching.id, "gioi-thieu": page.id, "lich-tu-hoc": event.id, "bao-tuong": statue.id, "bo-bai": series.id, "khu-vuc": `area-e2e-${stamp}`, "tai-khoan": "", "vai-tro": "role-editor" };
 	for (const item of ROLES) {
 		const made = await makeAccount(admin, baseURL!, item.roleId || role.id, item.label);
 		const mine = await AdminApi.signIn(baseURL!, made.email, made.password);

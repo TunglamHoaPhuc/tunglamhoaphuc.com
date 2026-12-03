@@ -665,3 +665,175 @@ html:has(.tq-center),
 	font-size: 1rem;
 	line-height: 1.4;
 }
+
+/* Trang Trí Tuệ Phật Pháp and Bộ bài (src/components/admin/tri-tue): lists with a row per item, the search under them. */
+.tq-tt-list {
+	list-style: none;
+	padding: 0;
+	margin: 0 0 12px;
+	display: grid;
+	gap: 8px;
+}
+.tq-tt-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	flex-wrap: wrap;
+	border: 1px solid var(--tq-line);
+	border-radius: var(--tq-radius);
+	padding: 8px 12px;
+	background: var(--tq-deep);
+}
+.tq-tt-row-text {
+	flex: 1 1 220px;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+.tq-tt-search {
+	border-top: 1px solid var(--tq-line);
+	padding-top: 12px;
+	margin-top: 12px;
+	display: grid;
+	gap: 8px;
+}
+.tq-tt-fields {
+	border: 0;
+	padding: 0;
+	margin: 0 0 16px;
+	min-width: 0;
+	display: grid;
+	gap: 14px;
+}
+.tq-tt-preview {
+	background: var(--tq-line-soft);
+}
+.tq-tt-sub {
+	margin: 0;
+	background: var(--tq-deep);
+}
+.tq-tt-card .tq-h2 .tq-badge {
+	white-space: normal;
+	max-width: 100%;
+}
+
+/* Trang Trí Tuệ Phật Pháp, bản gọn: nhóm thu gọn/mở, thanh trạng thái dính, biểu mẫu hai cột. Chỉ lớp tq-tt-*. */
+.tq-tt-bar {
+	position: sticky;
+	top: 0;
+	z-index: 5;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 12px;
+	padding: 8px 12px;
+	margin: 0 0 12px;
+	border: 1px solid var(--tq-line);
+	border-radius: var(--tq-radius);
+	background: var(--tq-deep);
+}
+.tq-tt-bar-text {
+	flex: 1 1 200px;
+	min-width: 0;
+}
+.tq-tt-bar .tq-actions {
+	margin: 0;
+	gap: 8px;
+}
+.tq-tt-disc {
+	margin: 0 0 12px;
+	border: 1px solid var(--tq-line);
+	border-radius: var(--tq-radius);
+}
+.tq-tt-disc--sub {
+	margin: 0 0 8px;
+}
+.tq-tt-disc-btn {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 6px 10px;
+	width: 100%;
+	padding: 10px 14px;
+	text-align: left;
+	font: inherit;
+	font-weight: 600;
+	color: inherit;
+	background: transparent;
+	border: 0;
+	border-radius: var(--tq-radius);
+	cursor: pointer;
+}
+.tq-tt-disc-btn:hover {
+	background: var(--tq-line-soft);
+}
+.tq-tt-disc-btn:focus-visible {
+	outline: 2px solid var(--tq-accent);
+	outline-offset: 2px;
+}
+.tq-tt-disc-title {
+	flex: 1 1 auto;
+}
+.tq-tt-disc-badges {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+.tq-tt-disc-body {
+	padding: 0 14px 12px;
+}
+.tq-tt-disc-body[hidden] {
+	display: none;
+}
+.tq-tt-sr {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+	border: 0;
+}
+.tq-tt-card {
+	padding: 14px 16px;
+	margin: 0 0 12px;
+	scroll-margin-top: 72px;
+}
+.tq-tt-card .tq-h2 {
+	margin: 0 0 8px;
+	font-size: 1.1rem;
+}
+.tq-tt-fields {
+	margin: 0 0 12px;
+	gap: 10px 14px;
+}
+.tq-tt-sub {
+	display: grid;
+	gap: 10px 14px;
+}
+.tq-tt-preview {
+	padding: 8px 12px;
+	margin: 0 0 12px;
+}
+.tq-tt-preview > summary {
+	cursor: pointer;
+	font-weight: 600;
+}
+.tq-tt-fields > .tq-tt-wide,
+.tq-tt-sub > .tq-tt-wide,
+.tq-tt-fields > .tq-tt-pins,
+.tq-tt-fields > p,
+.tq-tt-fields > ol,
+.tq-tt-sub > .tq-check,
+.tq-tt-fields .tq-field:has(textarea),
+.tq-tt-sub .tq-field:has(textarea) {
+	grid-column: 1 / -1;
+}
+@media (min-width: 900px) {
+	.tq-tt-fields,
+	.tq-tt-sub {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}

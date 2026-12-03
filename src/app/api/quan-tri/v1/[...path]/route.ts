@@ -5,6 +5,7 @@ import { affectsPublicSite } from "@/admin/http/publicEffect";
 import type { AdminEnv } from "@/admin/db";
 import { createSmtpMailer } from "@/admin/mail/smtp";
 import type { BackupBucket } from "@/admin/ops/backup";
+import type { AudioBucket } from "@/admin/content/audioStore";
 import { r2Store, type R2Like } from "@/admin/media/store";
 import { bumpContentEpoch } from "@/libs/content/repository";
 
@@ -41,10 +42,20 @@ async function handle(request: Request, { params }: Context): Promise<Response> 
 	}
 	if (!env) return new Response(null, { status: 503 });
 	const { path } = await params;
+	// Saving a block of the page Trí Tuệ Phật Pháp as a draft shows nothing on the site: read the body (a copy) to tell it from publishing.
+	let publish: boolean | undefined;
+	if (request.method === "PUT" && path[0] === "tri-tue" && path.length === 2) {
+		try {
+			publish = ((await request.clone().json()) as { publish?: unknown } | null)?.publish === true;
+		} catch {
+			publish = undefined;
+		}
+	}
 	const response = await dispatch(request, path.join("/"), {
 		env: env as AdminEnv,
 		defer: (work) => void waitUntil(work),
 		media: env.MEDIA ? r2Store(env.MEDIA as R2Like) : undefined,
+		audio: env.MEDIA ? (env.MEDIA as AudioBucket) : undefined,
 		// The private backup bucket (R2 tlhp-backup), declared with the admin in cloudflare.config.ts.
 		backup: env.BACKUP ? (env.BACKUP as BackupBucket) : undefined,
 		// SMTP settings are read from D1 on every send; without them the mailer throws and the caller reports it.
@@ -54,7 +65,7 @@ async function handle(request: Request, { params }: Context): Promise<Response> 
 	if (request.method !== "GET" && request.method !== "HEAD" && response.ok) {
 		bumpContentEpoch();
 		// And what the edge holds of the public pages is dropped now, not at the next 5-minute renewal. A failure here never undoes the write.
-		if (affectsPublicSite(request.method, path.join("/"))) {
+		if (affectsPublicSite(request.method, path.join("/"), { publish })) {
 			try {
 				revalidatePath("/", "layout");
 			} catch (error) {

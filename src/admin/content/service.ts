@@ -11,12 +11,13 @@ import { addressesIn, mediaIdOfSrc } from "../media/ids";
 import { mediaPath, replaceUsageStatements } from "../media/service";
 import { can } from "../rbac/check";
 import { getRevision, listRevisions, revisionStatement } from "../revision";
-import { SLUG_MAX, slugify } from "../slug";
+import { reservedSlugMessage, SLUG_MAX, slugify } from "../slug";
 import { registerTrashable, trashStatement } from "../trash";
 import { cleanPosition, IMAGE_WIDTH, imageAt } from "../../libs/content/media";
 import { renderContent } from "../../libs/content/normalize";
 import { tongChiMarkdown, type BodyTarget } from "../../libs/content/tongChiBody";
 import { extraMediaUses, parseExtra } from "./extra";
+import { assertSeriesFits } from "./series";
 import { type HtmlNode, markdownOf, mediaIdsIn, parseSafe, plainText, serialize, textOf } from "./html";
 import { checkFrom, checkTo } from "../../libs/redirects";
 import { bare } from "../../libs/content/normalize";
@@ -161,6 +162,11 @@ function mayEditLive(by: Authed, kind: Kind, row: Row) {
 /** Pinning (or unpinning) puts an article at the top of the public lists: that is a publishing decision, not an author's. */
 function mayPin(by: Authed, kind: Kind, touchesPinned: boolean) {
 	if (touchesPinned && !can(by.permissions, kind.module, "publish")) throw new ApiError(403, "needs_publisher", "Ghim bài lên đầu danh sách cần quyền xuất bản; hãy nhờ biên tập viên.");
+}
+
+/** Putting a post into a series, taking it out or changing its part number rearranges the series: that is the series.update right, not the author's. */
+function maySeries(by: Authed, kind: Kind, touchesSeries: boolean) {
+	if (kind.table === "post" && touchesSeries && !can(by.permissions, "series", "update")) throw new ApiError(403, "needs_publisher", "Gán bài vào bộ hoặc đổi phần số cần quyền sửa bộ bài; hãy nhờ biên tập viên.");
 }
 
 const rightsOn = (by: Authed, kind: Kind, row: Row) => ({
@@ -308,6 +314,7 @@ async function detailOf(ctx: AuthContext, by: Authed, kind: Kind, row: Row): Pro
 		updatedByName: text(row.updated_by_name),
 		legacyViews: row.legacy_views === undefined ? null : num(row.legacy_views),
 		galleryCount: row.gallery_count === undefined ? null : num(row.gallery_count),
+		...(kind.table === "post" && state.seriesId ? { seriesTitle: text((await ctx.db.prepare("SELECT title FROM series WHERE id = ? AND deleted_at IS NULL").bind(String(state.seriesId)).first())?.title) || null } : {}),
 		...(kind.hasRelated ? { related: await relatedOf(ctx.db, id) } : {}),
 		media: await mediaPreviews(ctx.db, mediaIds),
 		previewPath: `/quan-tri/xem-truoc/${kind.path}/${encodeURIComponent(id)}`,
@@ -352,6 +359,9 @@ export type ListRow = {
 	version: number;
 	canUpdate: boolean;
 	canDelete: boolean;
+	/** Posts only: the series the post belongs to (null when none). */
+	seriesId?: string | null;
+	seriesTitle?: string | null;
 };
 
 // SQLite orders NULL first going up and last going down, which is what the lists want.
@@ -429,8 +439,9 @@ export async function listItems(ctx: AuthContext, by: Authed, kind: Kind, filter
 			`SELECT t.id, t.slug, t.title, t.status, t.publish_at, t.version, t.updated_at, t.created_by, t.${kind.categoryColumn} AS category_id,
 				${kind.hasSection ? "t.section" : "NULL AS section"}, ${kind.dateColumn === "published_date" ? "t.published_date" : "NULL AS published_date"},
 				${kind.hasPinned ? "t.pinned" : "0 AS pinned"}, ${kind.hasPosition ? "t.position" : "NULL AS position"}, ${kind.table === "page" ? "'' AS author" : "t.author"},
-				c.name AS category_name, cu.name AS created_by_name, uu.name AS updated_by_name, m.r2_key AS thumb_key, m.url AS thumb_url
+				c.name AS category_name, cu.name AS created_by_name, uu.name AS updated_by_name, m.r2_key AS thumb_key, m.url AS thumb_url${kind.table === "post" ? ", t.series_id, sr.title AS series_title" : ""}
 			 FROM ${kind.table} t
+			 ${kind.table === "post" ? "LEFT JOIN series sr ON sr.id = t.series_id AND sr.deleted_at IS NULL" : ""}
 			 LEFT JOIN category c ON c.id = t.${kind.categoryColumn}
 			 LEFT JOIN user cu ON cu.id = t.created_by
 			 LEFT JOIN user uu ON uu.id = t.updated_by
@@ -464,6 +475,8 @@ export async function listItems(ctx: AuthContext, by: Authed, kind: Kind, filter
 				version: num(row.version) || 1,
 				canUpdate: rights.canUpdate,
 				canDelete: rights.canDelete,
+				// Posts only: the series a post belongs to (the series screen warns before it takes a post from another one).
+				...(kind.table === "post" ? { seriesId: text(row.series_id) && text(row.series_title) ? text(row.series_id) : null, seriesTitle: text(row.series_title) || null } : {}),
 			};
 		}),
 		total: num(total?.n),
@@ -490,6 +503,7 @@ export async function countByStatus(ctx: AuthContext, kind: Kind, filter: ListFi
 // ------------------------------------------------------------------ slugs
 
 async function slugTaken(db: AdminDb, kind: Kind, slug: string, section: string | null, excludeId: string | null): Promise<boolean> {
+	if (kind.table === "post" && reservedSlugMessage(section, slug)) return true; // a fixed page of the section owns this address
 	const where = ["slug = ?", "deleted_at IS NULL"];
 	const args: unknown[] = [slug];
 	if (kind.hasSection) {
@@ -668,6 +682,27 @@ async function prepare(db: AdminDb, kind: Kind, current: State | null, input: St
 		}
 	}
 
+	// Its series (bộ, posts only): the series must exist and be of the post's section; taking the post out of one puts its part number back to 0.
+	// Restoring an old revision whose series is gone since lets the post go without a series rather than refusing the restore.
+	if (kind.table === "post") {
+		if (columns.has("series_id") && !next.seriesId && !has("seriesPosition") && next.seriesPosition) {
+			next.seriesPosition = 0;
+			columns.set("series_position", 0);
+			if (current) mark("seriesPosition");
+		}
+		if (next.seriesId && (columns.has("series_id") || sectionChanged)) {
+			try {
+				await assertSeriesFits(db, String(next.seriesId), String(next.section));
+			} catch (error) {
+				if (!restoring) throw error;
+				next.seriesId = null;
+				next.seriesPosition = 0;
+				columns.set("series_id", null);
+				columns.set("series_position", 0);
+			}
+		}
+	}
+
 	// A slug that arrives as stored is left alone (no slugify, no cutting: 87 of the old site's slugs are longer than the
 	// editor's own limit). Only a slug somebody changed is made into a slug; a new one longer than SLUG_MAX is refused, never cut.
 	const given = has("slug") ? String(input.slug ?? "") : null;
@@ -688,6 +723,8 @@ async function prepare(db: AdminDb, kind: Kind, current: State | null, input: St
 	if (!current && !next.slug) next.slug = slugify(String(next.title)) || kind.idPrefix;
 	if (!current || columns.has("slug") || sectionChanged) {
 		const slug = String(next.slug);
+		const reserved = kind.table === "post" ? reservedSlugMessage(section, slug) : null;
+		if (reserved && (current || explicitSlug)) throw new ApiError(400, "invalid_input", reserved, { slug: reserved }, undefined, { suggestion: { slug: await freeSlug(db, kind, slug, section, ownId) } });
 		if (await slugTaken(db, kind, slug, section, ownId)) {
 			const suggestion = await freeSlug(db, kind, slug, section, ownId);
 			// A slug somebody asked for is theirs to change: the answer carries the free one, nothing is renamed behind their back.
@@ -838,6 +875,7 @@ const summaryOf = (kind: Kind, keys: string[]) => {
 export async function createItem(ctx: AuthContext, by: Authed, kind: Kind, input: State, opts: { summary?: string; action?: string } = {}): Promise<ContentDetail> {
 	const prepared = await prepare(ctx.db, kind, null, input, null, null);
 	mayPin(by, kind, prepared.next.pinned === true);
+	maySeries(by, kind, !!prepared.next.seriesId || !!prepared.next.seriesPosition);
 	const id = newId(kind.idPrefix, ctx.now().getTime());
 	const now = iso(ctx);
 	const next: State = { ...prepared.next, status: "draft", publishAt: null };
@@ -882,6 +920,7 @@ export async function updateItem(ctx: AuthContext, by: Authed, kind: Kind, id: s
 	void _ignored;
 	const prepared = await prepare(ctx.db, kind, current, changes, row, id, opts.action === "restore");
 	mayPin(by, kind, prepared.changedKeys.includes("pinned"));
+	maySeries(by, kind, prepared.changedKeys.includes("seriesId") || prepared.changedKeys.includes("seriesPosition"));
 	if (!prepared.changedKeys.length && !opts.summary) return { ...(await detailOf(ctx, by, kind, row)), bodyChanged: prepared.bodyChanged };
 
 	const next: State = { ...prepared.next, status: current.status, publishAt: current.publishAt };
@@ -924,6 +963,11 @@ export async function duplicateItem(ctx: AuthContext, by: Authed, kind: Kind, id
 	if (kind.table === "teaching_article") input.name = `${String(state.name || state.title)} (bản sao)`.slice(0, 300);
 	input.albumId = null;
 	if (kind.hasPinned) input.pinned = false;
+	if (kind.table === "post") {
+		// A copy is a post of its own, not another part of the series.
+		input.seriesId = null;
+		input.seriesPosition = 0;
+	}
 	const base = `${String(state.slug).slice(0, 70)}-sao-chep`;
 	input.slug = await freeSlug(ctx.db, kind, base, (state.section as string) ?? null, null);
 	const copy = await createItem(ctx, by, kind, input, { summary: `Nhân bản từ "${String(state.title).slice(0, 120)}"`, action: "duplicate" });

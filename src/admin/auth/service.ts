@@ -21,7 +21,7 @@ const MAX_MFA_FAILURES = 5;
 
 export type AuthContext = {
 	db: AdminDb;
-	env: Pick<AdminEnv, "ADMIN_JWT_SECRET" | "ADMIN_ENC_KEY" | "ADMIN_BASE_URL">;
+	env: Pick<AdminEnv, "ADMIN_JWT_SECRET" | "ADMIN_ENC_KEY" | "ADMIN_BASE_URL" | "PREVIEW_SECRET" | "PUBLIC_PREVIEW_ORIGIN">;
 	now: () => Date;
 	ip: string;
 	userAgent: string;
