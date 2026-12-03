@@ -900,6 +900,33 @@ html:has(.tq-center),
 .tq-gal-drop-title {
 	margin: 0 0 8px;
 }
+.tq-gal-drop input[type="file"] {
+	max-width: 100%;
+	margin: 4px 0 8px;
+	color: var(--tq-muted, inherit);
+	font: inherit;
+}
+.tq-gal-drop input[type="file"]::file-selector-button {
+	min-height: 44px;
+	margin-right: 12px;
+	padding: 8px 22px;
+	border-radius: 999px;
+	border: 1px solid var(--tq-line-strong);
+	background: linear-gradient(180deg, #4a3728, #3d2b1f);
+	color: var(--tq-heading);
+	font: inherit;
+	font-weight: 700;
+	cursor: pointer;
+}
+.tq-gal-drop input[type="file"]:hover:not(:disabled)::file-selector-button {
+	background: linear-gradient(180deg, #5a4331, #4a3728);
+	border-color: var(--tq-gold);
+	color: var(--tq-gold-bright);
+}
+.tq-gal-drop input[type="file"]:disabled::file-selector-button {
+	opacity: 0.55;
+	cursor: not-allowed;
+}
 .tq-gal-progress {
 	display: grid;
 	gap: 6px;
