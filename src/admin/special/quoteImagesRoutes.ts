@@ -28,7 +28,7 @@ registerRoutes(
 		method: "PATCH",
 		path: "quote-images/:id",
 		needs: { module: "quoteImages", action: "update" },
-		handler: async (call) => updateQuoteImage(call.ctx, call.authed!, call.params.id, await call.body(z.object({ title }))),
+		handler: async (call) => updateQuoteImage(call.ctx, call.authed!, call.params.id, await call.body(z.object({ title: title.optional(), mediaId: z.string().trim().min(1).max(80).optional() }).refine((body) => body.title !== undefined || body.mediaId !== undefined, "Không có gì để sửa."))),
 	},
 	{
 		method: "DELETE",

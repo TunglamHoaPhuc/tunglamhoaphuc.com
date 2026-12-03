@@ -63,13 +63,23 @@ export async function createQuoteImage(ctx: AuthContext, by: Authed, input: { me
 	return itemOf(await findRow(ctx, id));
 }
 
-export async function updateQuoteImage(ctx: AuthContext, by: Authed, id: string, input: { title: string }): Promise<QuoteImageItem> {
+/** A new title and/or another picture from the library in the same place (the position and the id stay). */
+export async function updateQuoteImage(ctx: AuthContext, by: Authed, id: string, input: { title?: string; mediaId?: string }): Promise<QuoteImageItem> {
 	const row = await findRow(ctx, id);
-	const title = cleanTitle(input.title);
-	if (title !== text(row.title)) {
+	const title = input.title === undefined ? text(row.title) : cleanTitle(input.title);
+	const mediaId = input.mediaId ?? text(row.media_id);
+	const newPicture = mediaId !== text(row.media_id);
+	if (newPicture) {
+		await checkMedia(ctx, "mediaId", mediaId);
+		if (await ctx.db.prepare("SELECT 1 AS yes FROM quote_image WHERE media_id = ? AND id <> ?").bind(mediaId, id).first()) {
+			throw new ApiError(409, "duplicate_media", "Ảnh này đã có trong slide.", { mediaId: "Ảnh này đã có trong slide." });
+		}
+	}
+	if (title !== text(row.title) || newPicture) {
 		await ctx.db.batch([
-			ctx.db.prepare("UPDATE quote_image SET title = ? WHERE id = ?").bind(title, id),
-			audit(ctx, by, { action: "quote_image.update", entityType: USAGE_ENTITY, entityId: id, before: { title: text(row.title) }, after: { title } }),
+			ctx.db.prepare("UPDATE quote_image SET title = ?, media_id = ? WHERE id = ?").bind(title, mediaId, id),
+			...(newPicture ? replaceUsageStatements(ctx, USAGE_ENTITY, id, [{ mediaId, field: USAGE_FIELD }]) : []),
+			audit(ctx, by, { action: "quote_image.update", entityType: USAGE_ENTITY, entityId: id, before: newPicture ? { title: text(row.title), mediaId: text(row.media_id) } : { title: text(row.title) }, after: newPicture ? { title, mediaId } : { title } }),
 		]);
 	}
 	return itemOf(await findRow(ctx, id));
