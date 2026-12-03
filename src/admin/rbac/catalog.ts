@@ -20,6 +20,7 @@ export const MODULES = {
 	areas: "Khu vực (Vũ trụ Phật giáo)",
 	quotes: "Lời Thầy dạy",
 	quoteImages: "Slide ảnh Lịch tu học",
+	postGallery: "Thư viện ảnh bài viết",
 	seo: "SEO",
 	redirects: "Chuyển hướng 301",
 	settings: "Cấu hình hệ thống",

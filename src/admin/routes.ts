@@ -4,6 +4,7 @@ import "./users/routes";
 import "./media/routes";
 import "./content/routes";
 import "./content/audioRoutes";
+import "./content/galleryRoutes";
 import "./taxonomy/routes";
 import "./special/routes";
 import "./ops/routes";
