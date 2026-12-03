@@ -367,7 +367,7 @@ export function createD1Repository(db: D1Like): ContentRepository {
 		);
 		const programs = await all(`select f.*, m.r2_key as img_key, m.url as img_url from featured_program f left join media m on m.id = f.image_media_id order by f.position, f.id`);
 		const themes = await all(`select t.*, m.r2_key as img_key, m.url as img_url from month_theme t left join media m on m.id = t.poster_media_id order by t.month`);
-		const quotes = await all(`select q.id, q.title, m.r2_key, m.url from quote_image q join media m on m.id = q.media_id order by q.position, q.id`);
+		const quotes = await all(`select q.id, q.title, m.r2_key, m.url from quote_image q join media m on m.id = q.media_id where m.deleted_at is null order by q.position, q.id`);
 		return {
 			events: events.map((row) => ({
 				id: text(row.id),

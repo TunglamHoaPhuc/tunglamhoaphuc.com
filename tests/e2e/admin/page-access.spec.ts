@@ -37,6 +37,7 @@ const PAGES: [string, string | null][] = [
 	["lich-tu-hoc", "events.view"],
 	["lich-tu-hoc/moi", "events.create"],
 	["lich-tu-hoc/chu-de", "events.view"],
+	["lich-tu-hoc/slide", "quoteImages.view"],
 	["lich-tu-hoc/[id]", "events.view"],
 	["bao-tuong", "statues.view"],
 	["bao-tuong/moi", "statues.create"],
