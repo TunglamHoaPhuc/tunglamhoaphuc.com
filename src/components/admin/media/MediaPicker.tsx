@@ -4,6 +4,7 @@ import { useState } from "react";
 import { api, apiList } from "../api";
 import { useAdmin } from "../AdminProvider";
 import { Alert, Badge, EmptyState, errorText, Loading, Pager } from "../ui";
+import { addSelected, toggleSelected } from "./selection";
 import { flattenFolders, useDebounced, useLoader, usePage, type FolderList, type MediaItem } from "./imageTools";
 import { UploadZone } from "./UploadZone";
 
@@ -51,11 +52,45 @@ export function MediaGrid({ items, selectedId, onOpen, busy }: { items: MediaIte
 	);
 }
 
+/** The same thumbnails with a tick box on each: the whole tile is the label of a real checkbox (Tab moves to it, Space ticks it). */
+function MediaTickGrid({ items, selected, onToggle, busy }: { items: MediaItem[]; selected: readonly MediaItem[]; onToggle: (item: MediaItem) => void; busy: boolean }) {
+	return (
+		<ul className="tq-pick-grid" aria-busy={busy || undefined}>
+			{items.map((item) => (
+				<li key={item.id}>
+					<label className="tq-pick-tile">
+						<input
+							type="checkbox"
+							className="tq-pick-box"
+							checked={selected.some((one) => one.id === item.id)}
+							onChange={() => onToggle(item)}
+							aria-label={`Chọn ảnh ${item.title || item.filename}${item.usageCount ? `, đang dùng ${item.usageCount} chỗ` : ""}`}
+						/>
+						<span className="tq-pick-thumb">
+							<img src={item.thumbUrl || item.url} alt="" loading="lazy" decoding="async" width={140} height={140} />
+						</span>
+						<span className="tq-pick-name" title={item.filename}>
+							{item.filename}
+						</span>
+						<span className="tq-pick-tags">
+							{item.source === "imported" ? <Badge>Ảnh cũ</Badge> : null}
+							{item.usageCount > 0 ? <Badge tone="ok">Đang dùng ×{item.usageCount}</Badge> : null}
+						</span>
+					</label>
+				</li>
+			))}
+		</ul>
+	);
+}
+
+/** One picture (`onPick`: a click takes it) or several (`onPickMany`: tick them, then one button hands them over in the order they were ticked). */
+type PickerProps = { folderId?: string; onCancel?: () => void } & ({ onPick: (item: MediaItem) => void; onPickMany?: undefined } | { onPickMany: (items: MediaItem[]) => void; onPick?: undefined });
+
 /**
  * Picks a picture from the library: search, a folder filter and an upload zone. It is a block in the page flow
  * (not a pop-up); `onPick` gets the chosen picture, `onCancel` (when given) shows a "Hủy" button.
  */
-export function MediaPicker(props: { onPick: (item: MediaItem) => void; folderId?: string; onCancel?: () => void }) {
+export function MediaPicker(props: PickerProps) {
 	const { can } = useAdmin();
 	// The library belongs to the Media module: without its "view" right nothing is asked (it would be a 403) and the person is told why.
 	if (!can("media", "view")) {
@@ -73,10 +108,12 @@ export function MediaPicker(props: { onPick: (item: MediaItem) => void; folderId
 	return <PickerBody {...props} />;
 }
 
-function PickerBody({ onPick, folderId, onCancel }: { onPick: (item: MediaItem) => void; folderId?: string; onCancel?: () => void }) {
+function PickerBody({ onPick, onPickMany, folderId, onCancel }: PickerProps) {
 	const [q, setQ] = useState("");
 	const [folder, setFolder] = useState(folderId ?? "");
 	const [message, setMessage] = useState("");
+	// Whole pictures, not ids: what was ticked on another page or in another folder is still at hand when the button is pressed.
+	const [selected, setSelected] = useState<MediaItem[]>([]);
 	const search = useDebounced(q.trim(), 300);
 
 	const params = new URLSearchParams();
@@ -96,7 +133,9 @@ function PickerBody({ onPick, folderId, onCancel }: { onPick: (item: MediaItem) 
 	async function pickExisting(id: string) {
 		setMessage("");
 		try {
-			onPick(await api<MediaItem>("GET", `media/${encodeURIComponent(id)}`));
+			const item = await api<MediaItem>("GET", `media/${encodeURIComponent(id)}`);
+			if (onPick) onPick(item);
+			else setSelected((old) => addSelected(old, item));
 		} catch (caught) {
 			setMessage(errorText(caught));
 		}
@@ -144,11 +183,25 @@ function PickerBody({ onPick, folderId, onCancel }: { onPick: (item: MediaItem) 
 				<EmptyState>{search || folder ? "Không có ảnh nào khớp." : "Thư viện chưa có ảnh nào."}</EmptyState>
 			) : (
 				<>
-					<p className="tq-hint">Chọn một ảnh để dùng.</p>
-					<MediaGrid items={result.rows} onOpen={onPick} busy={list.loading} />
+					<p className="tq-hint">{onPick ? "Chọn một ảnh để dùng." : "Tick các ảnh cần dùng, có thể sang trang, tìm hoặc đổi thư mục rồi tick tiếp. Ảnh được chèn theo thứ tự bạn tick."}</p>
+					{onPick ? (
+						<MediaGrid items={result.rows} onOpen={onPick} busy={list.loading} />
+					) : (
+						<MediaTickGrid items={result.rows} selected={selected} onToggle={(item) => setSelected((old) => toggleSelected(old, item))} busy={list.loading} />
+					)}
 					<Pager page={result.page} pageSize={result.pageSize} total={result.total} onPage={setPage} />
 				</>
 			)}
+			{onPickMany ? (
+				<div className="tq-pick-bar">
+					<button type="button" className="tq-btn tq-btn--primary" disabled={selected.length === 0} onClick={() => onPickMany(selected)}>
+						Chèn {selected.length} ảnh đã chọn
+					</button>
+					<span role="status" aria-live="polite">
+						Đã chọn {selected.length} ảnh.
+					</span>
+				</div>
+			) : null}
 		</section>
 	);
 }
