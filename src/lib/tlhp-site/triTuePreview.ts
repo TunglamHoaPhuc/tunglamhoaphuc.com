@@ -16,17 +16,17 @@ export const TRI_TUE_PREVIEW = { kind: "tri-tue", id: "trang" } as const;
 
 const enc = new TextEncoder();
 const b64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-const fromB64url = (text: string) => {
+export const fromB64url = (text: string) => {
 	const padded = text.replace(/-/g, "+").replace(/_/g, "/");
 	return new TextDecoder().decode(Uint8Array.from(atob(padded + "=".repeat((4 - (padded.length % 4)) % 4)), (char) => char.charCodeAt(0)));
 };
 
-async function mac(payload: string, secret: string): Promise<string> {
+export async function mac(payload: string, secret: string): Promise<string> {
 	const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
 	return b64url(new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(`preview:${payload}`))));
 }
 
-function timingSafeEqual(a: string, b: string): boolean {
+export function timingSafeEqual(a: string, b: string): boolean {
 	const left = enc.encode(a);
 	const right = enc.encode(b);
 	let diff = left.length ^ right.length;
@@ -52,7 +52,7 @@ export async function verifyTriTuePreviewToken(token: unknown, secret: string | 
 	return expires > now.getTime();
 }
 
-async function workerSecret(): Promise<string | undefined> {
+export async function workerSecret(): Promise<string | undefined> {
 	try {
 		const env = ((await import("cloudflare:workers" as string)) as { env?: Record<string, unknown> }).env;
 		if (typeof env?.PREVIEW_SECRET === "string") return env.PREVIEW_SECRET;

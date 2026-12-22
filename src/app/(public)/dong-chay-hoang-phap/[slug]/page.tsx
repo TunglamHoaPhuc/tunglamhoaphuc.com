@@ -5,7 +5,9 @@ import { permanentRedirect } from 'next/navigation';
 import JsonLd from '@/components/public/JsonLd';
 import { NavPanelProvider } from '@/components/tong-chi-tu-hoc/NavPanelData';
 import { buildDongChayNavList } from '@/data/dong-chay-hoang-phap-data';
+import { HoldingNote } from '@/features/khoa-tu/HoldingNote';
 import { allArticles, DONG_CHAY_SECTION, relatedArticles } from '@/lib/dong-chay';
+import { holdingOfItem } from '@/lib/event-series/source';
 import { legacyIdTarget } from '@/lib/v3-canonical';
 import { postJsonLdFor } from '@/lib/v3-jsonld';
 import { livePost } from '@/lib/v3-live';
@@ -34,12 +36,13 @@ export default async function DongChayHoangPhapDetailPage({ params }: { params: 
   // Mở bằng mã cũ ("17649") thì chuyển 301 về địa chỉ bằng slug ("17649-2"): một bài một địa chỉ (src/lib/v3-canonical.ts).
   const moved = legacyIdTarget(slug, article.slug, '/dong-chay-hoang-phap');
   if (moved) permanentRedirect(moved);
+  const holding = holdingOfItem('post', article.id);
   const all = await allArticles();
   const related = relatedArticles(article, all);
   return (
     <NavPanelProvider data={{ dongChay: buildDongChayNavList(all) }}>
       <JsonLd data={await postJsonLdFor(slug, DONG_CHAY_SECTION, 'Dòng Chảy Hoằng Pháp', '/dong-chay-hoang-phap')} />
-      <DongChayDetailClient article={article} relatedArticlesFormatted={related} />
+      <DongChayDetailClient article={article} relatedArticlesFormatted={related} extra={<HoldingNote holding={await holding} />} />
     </NavPanelProvider>
   );
 }

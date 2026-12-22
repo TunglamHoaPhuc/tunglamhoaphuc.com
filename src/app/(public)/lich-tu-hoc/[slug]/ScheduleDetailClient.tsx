@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type ReactNode } from 'react';
 import Link from 'next/link';
 import {
   Calendar as CalendarIcon,
@@ -30,7 +30,7 @@ import type { HoangPhapArticle } from '@/data/dong-chay-hoang-phap-data';
 import type { ScheduleDetail } from '@/lib/schedule-detail';
 
 // Thời khóa và các bài gợi ý do máy chủ lấy từ D1 (page.tsx): không có thời khóa thì 404, không dựng trang từ slug.
-export default function ScheduleDetailClient({ eventInfo, smartRelatedArticles }: { eventInfo: ScheduleDetail; smartRelatedArticles: HoangPhapArticle[] }) {
+export default function ScheduleDetailClient({ eventInfo, smartRelatedArticles, extra }: { eventInfo: ScheduleDetail; smartRelatedArticles: HoangPhapArticle[]; extra?: ReactNode }) {
   const [copied, setCopied] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
 
@@ -196,6 +196,9 @@ export default function ScheduleDetailClient({ eventInfo, smartRelatedArticles }
             </div>
           </div>
           )}
+
+          {/* 2.3b Thuộc khóa tu (chỉ khi sự kiện thuộc một kỳ đang hiện) */}
+          {extra}
 
           {/* 2.4 Lưu Ý Dành Cho Phật Tử Tham Dự (Khung Nổi Bật) */}
           <div className="rounded-3xl p-5 sm:p-8 bg-gradient-to-r from-[#2A1608] via-[#351C0C] to-[#2A1608] border-2 border-amber-500/50 shadow-[0_10px_30px_rgba(242,193,78,0.2)] space-y-4">

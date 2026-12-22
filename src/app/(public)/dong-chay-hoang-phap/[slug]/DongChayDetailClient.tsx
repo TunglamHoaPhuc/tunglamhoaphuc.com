@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type ReactNode } from 'react';
 import Link from 'next/link';
 import { Eye, Calendar, Play, Video, Clock, Landmark, Sparkles, Images, BookOpen, ArrowRight, ArrowLeft } from 'lucide-react';
 import Header from '@/components/public/layout/Header';
@@ -37,7 +37,7 @@ export interface DongChayRelatedCard {
 // D1 chưa giữ liên kết tác giả hay sách trích dẫn cho bài viết thường: hai trường đó để trống.
 export type DongChayArticle = V3Post & { authorLink?: string; sourceBook?: SourceBookData | SourceBookData[] };
 
-export default function DongChayDetailClient({ article, relatedArticlesFormatted }: { article: DongChayArticle; relatedArticlesFormatted: DongChayRelatedCard[] }) {
+export default function DongChayDetailClient({ article, relatedArticlesFormatted, extra }: { article: DongChayArticle; relatedArticlesFormatted: DongChayRelatedCard[]; extra?: ReactNode }) {
   const [activeSection, setActiveSection] = useState('overview');
   const [isScrolled, setIsScrolled] = useState(false);
 
@@ -300,6 +300,9 @@ export default function DongChayDetailClient({ article, relatedArticlesFormatted
               </div>
             </div>
           )}
+
+          {/* ── 8b. THUỘC KHÓA TU (chỉ khi bài thuộc một kỳ đang hiện) ── */}
+          {extra}
 
           {/* ── 9. BLOCK TÌM HIỂU THÊM ── */}
           <div id="related-section" className="w-full">

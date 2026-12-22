@@ -16,7 +16,7 @@ export type ChromeLink = { label: string; href: string; newTab: boolean };
 export type ChromeNavItem = ChromeLink & { children: ChromeLink[] };
 
 /** The first path segments V3 has a page for (src/app/(public) and the home page); kept in step by a test. No longer used to send a link to www: V3 is the public site. */
-export const V3_ROUTES = ["bao-tuong", "bao-tuong-phat-giao", "dong-chay-hoang-phap", "gioi-thieu", "kiem-tra-anh", "lich-tu-hoc", "lien-he", "tim-kiem", "tong-chi-tu-hoc", "tra-cuu-bai-vi", "tri-tue-phat-phap", "vu-tru-phat-giao"];
+export const V3_ROUTES = ["bao-tuong", "bao-tuong-phat-giao", "dong-chay-hoang-phap", "gioi-thieu", "khoa-tu", "kiem-tra-anh", "lich-tu-hoc", "lien-he", "tim-kiem", "tong-chi-tu-hoc", "tra-cuu-bai-vi", "tri-tue-phat-phap", "vu-tru-phat-giao"];
 
 /**
  * Where a menu address leads: a path of this site as it is (V3 is the public site, so an address it has no page for ends in its own

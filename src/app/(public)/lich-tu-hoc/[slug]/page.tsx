@@ -3,7 +3,9 @@
 // tháng 8 đóng gói sẵn; nay không còn.
 import type { Metadata } from 'next';
 import JsonLd from '@/components/public/JsonLd';
+import { HoldingNote } from '@/features/khoa-tu/HoldingNote';
 import { allArticles } from '@/lib/dong-chay';
+import { holdingOfItem } from '@/lib/event-series/source';
 import { relatedForEvent } from '@/lib/schedule-detail';
 import { eventJsonLdFor } from '@/lib/v3-jsonld';
 import { liveScheduleDetail } from '@/lib/v3-live';
@@ -29,10 +31,11 @@ export default async function ScheduleDetailPage({ params }: { params: Promise<{
   const { slug } = await params;
   const event = await liveScheduleDetail(slug);
   if (!event) return notFoundOrMoved(`/lich-tu-hoc/${slug}`);
+  const holding = holdingOfItem('event', event.id);
   return (
     <>
       <JsonLd data={await eventJsonLdFor(slug)} />
-      <ScheduleDetailClient eventInfo={event} smartRelatedArticles={relatedForEvent(event, await allArticles())} />
+      <ScheduleDetailClient eventInfo={event} smartRelatedArticles={relatedForEvent(event, await allArticles())} extra={<HoldingNote holding={await holding} />} />
     </>
   );
 }
