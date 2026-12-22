@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { api, apiList } from "../api";
 import { useAdmin } from "../AdminProvider";
 import { Alert, Badge, EmptyState, errorText, Loading, Pager } from "../ui";
@@ -109,6 +109,9 @@ export function MediaPicker(props: PickerProps) {
 }
 
 function PickerBody({ onPick, onPickMany, folderId, onCancel }: PickerProps) {
+	const own = useId();
+	// Two pickers for several pictures can be open on one page (the body's and the gallery's): each has its own ids.
+	const [searchId, folderFieldId] = onPick ? ["picker-q", "picker-folder"] : [`${own}-q`, `${own}-folder`];
 	const [q, setQ] = useState("");
 	const [folder, setFolder] = useState(folderId ?? "");
 	const [message, setMessage] = useState("");
@@ -145,12 +148,12 @@ function PickerBody({ onPick, onPickMany, folderId, onCancel }: PickerProps) {
 		<section className="tq-panel" aria-label="Chọn ảnh từ thư viện">
 			<div className="tq-toolbar" role="search">
 				<div className="tq-field">
-					<label htmlFor="picker-q" className="tq-label">Tìm ảnh</label>
-					<input id="picker-q" type="search" className="tq-input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tên tệp, tiêu đề hoặc mô tả" />
+					<label htmlFor={searchId} className="tq-label">Tìm ảnh</label>
+					<input id={searchId} type="search" className="tq-input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tên tệp, tiêu đề hoặc mô tả" />
 				</div>
 				<div className="tq-field">
-					<label htmlFor="picker-folder" className="tq-label">Thư mục</label>
-					<select id="picker-folder" className="tq-input" value={folder} onChange={(e) => setFolder(e.target.value)}>
+					<label htmlFor={folderFieldId} className="tq-label">Thư mục</label>
+					<select id={folderFieldId} className="tq-input" value={folder} onChange={(e) => setFolder(e.target.value)}>
 						<option value="">Tất cả</option>
 						<option value="none">Chưa phân thư mục</option>
 						{options.map((option) => (

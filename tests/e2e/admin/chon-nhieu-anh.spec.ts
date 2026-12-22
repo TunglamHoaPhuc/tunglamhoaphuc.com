@@ -6,7 +6,7 @@ import { type AdminApi, makeAccount, signInOnPage, superAdminApi, superAdminLogi
 test.skip(({ isMobile }) => isMobile, "the admin flows are checked on the desktop project");
 test.describe.configure({ mode: "serial" });
 test.setTimeout(240_000);
-test.use({ actionTimeout: 20_000 });
+test.use({ actionTimeout: 20_000, navigationTimeout: 60_000 });
 
 type Post = { id: string; slug: string; version: number; title: string; contentHtml: string };
 type Gallery = { version: number; items: { mediaId: string; title: string; caption: string }[] };
@@ -359,6 +359,11 @@ test("RV-19.6: the answer to the creation got lost: the page says so and a secon
 	await expect(page.getByText("Chưa rõ bài đã được tạo hay chưa.")).toBeVisible();
 	await createButton(page).click();
 	await expect(page.getByText("nhiều khả năng là chính bài được tạo ở lần bấm trước")).toBeVisible();
+	// no other address is offered: one click on it and the next press would make a second post
+	await expect(page.getByRole("button", { name: "Dùng đường dẫn gợi ý" })).toHaveCount(0);
+	await page.getByRole("button", { name: "Kiểm tra", exact: true }).click();
+	await expect(page.locator("#content-slug-note")).toContainText("đã có");
+	await expect(page.getByRole("button", { name: "Dùng đường dẫn gợi ý" })).toHaveCount(0);
 	expect(await postsWith(word)).toHaveLength(1);
 	await expect(galleryBlock(page).getByRole("list", { name: "Ảnh trong thư viện của bài" }).getByRole("listitem")).toHaveCount(1);
 });
@@ -391,11 +396,136 @@ test("RV-19.6: while a picture is still going up the post cannot be made, and th
 	expect(await mediaIds(made[0].id)).toHaveLength(1);
 });
 
+test("RV-19.6: the notice about a running upload belongs to that press: the next upload does not bring it back", async ({ page }) => {
+	const word = `${stamp}h`;
+	await signIn(page);
+	await startNew(page, word, []);
+	let release = () => {};
+	let held = new Promise<void>((resolve) => (release = resolve));
+	await page.route("**/v1/media", async (route) => {
+		if (route.request().method() === "POST") await held;
+		await route.continue();
+	});
+	const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+	const send = (name: string) => galleryBlock(page).locator('input[type="file"]').setInputFiles({ name, mimeType: "image/png", buffer: Buffer.concat([png, Buffer.from(name)]) });
+	const running = galleryBlock(page).getByText("Đang tải ảnh lên, xin đừng đóng trang.");
+	const wait = page.getByText("Ảnh còn đang tải lên nên chưa tạo bài được.");
+	await send(`${word}-1.png`);
+	await createButton(page).click();
+	await expect(wait).toBeVisible();
+	release();
+	await expect(running).toHaveCount(0);
+	held = new Promise<void>((resolve) => (release = resolve));
+	await send(`${word}-2.png`);
+	await expect(running).toBeVisible();
+	await expect(wait).toHaveCount(0);
+	release();
+	await expect(running).toHaveCount(0);
+});
+
+test("RV-19.6: a picture added after a write whose outcome was not known: no false conflict, both the pictures and the words are saved", async ({ page }) => {
+	const word = `${stamp}i`;
+	await signIn(page);
+	const count = writes(page);
+	await startNew(page, word, [7, 8]);
+	let reached = false;
+	await page.route("**/gallery", async (route) => {
+		if (route.request().method() === "PUT" && !reached) {
+			reached = true;
+			await route.fetch();
+		}
+		await route.abort();
+	});
+	await createButton(page).click();
+	await expect(page.getByText("Chưa rõ ảnh đã được ghi hay chưa")).toBeVisible();
+	await page.unroute("**/gallery");
+	await addToGallery(page, [9]);
+	await page.locator(".ProseMirror").click();
+	await page.keyboard.type("Chữ gõ sau khi chưa rõ.");
+	await saveButton(page).click();
+	await page.waitForURL(editUrl);
+	const made = await postsWith(word);
+	expect(made).toHaveLength(1);
+	expect(count.posts).toBe(1);
+	expect(await mediaIds(made[0].id)).toEqual([7, 8, 9].map((n) => ids[n]));
+	expect(unwrap<Post>(await api.call("GET", `posts/${made[0].id}`)).contentHtml).toContain("Chữ gõ sau khi chưa rõ.");
+});
+
+test("RV-19.6: all pictures taken out after a write whose outcome was not known: the words are saved and the gallery is empty", async ({ page }) => {
+	const word = `${stamp}k`;
+	await signIn(page);
+	await startNew(page, word, [7]);
+	let reached = false;
+	await page.route("**/gallery", async (route) => {
+		if (route.request().method() === "PUT" && !reached) {
+			reached = true;
+			await route.fetch();
+		}
+		await route.abort();
+	});
+	await createButton(page).click();
+	await expect(page.getByText("Chưa rõ ảnh đã được ghi hay chưa")).toBeVisible();
+	await page.unroute("**/gallery");
+	await galleryBlock(page).getByRole("button", { name: /^Gỡ .* khỏi bài$/ }).click();
+	await page.locator(".ProseMirror").click();
+	await page.keyboard.type("Chữ gõ sau khi gỡ ảnh.");
+	await saveButton(page).click();
+	await page.waitForURL(editUrl);
+	const [made] = await postsWith(word);
+	expect(await mediaIds(made.id)).toEqual([]);
+	expect(unwrap<Post>(await api.call("GET", `posts/${made.id}`)).contentHtml).toContain("Chữ gõ sau khi gỡ ảnh.");
+});
+
+test("RV-19.6: words typed and a picture chosen while a post without pictures is being made are not lost", async ({ page }) => {
+	const word = `${stamp}l`;
+	await signIn(page);
+	const count = writes(page);
+	await startNew(page, word, []);
+	let release = () => {};
+	const held = new Promise<void>((resolve) => (release = resolve));
+	await page.route("**/v1/posts", async (route) => {
+		if (route.request().method() === "POST") await held;
+		await route.continue();
+	});
+	await createButton(page).click();
+	await page.locator(".ProseMirror").click();
+	await page.keyboard.type("Chữ gõ trong lúc chờ.");
+	await addToGallery(page, [12]);
+	release();
+	await expect(page.getByText("Phần bạn thêm trong lúc đó chưa được lưu: hãy bấm Lưu.")).toBeVisible();
+	await expect(page.locator(".ProseMirror")).toContainText("Chữ gõ trong lúc chờ.");
+	await saveButton(page).click();
+	await page.waitForURL(editUrl);
+	const made = await postsWith(word);
+	expect(made).toHaveLength(1);
+	expect(count.posts).toBe(1);
+	expect(await mediaIds(made[0].id)).toEqual([ids[12]]);
+	await expect(page.locator(".ProseMirror")).toContainText("Chữ gõ trong lúc chờ.");
+});
+
+test("RV-19.3: two pickers for several pictures open on one page do not share an id", async ({ page }) => {
+	await signIn(page);
+	await openEditor(page, NEW);
+	await page.getByRole("button", { name: "Chèn ảnh từ thư viện" }).click();
+	await page.getByRole("button", { name: "Chọn nhiều ảnh", exact: true }).click();
+	await galleryBlock(page).getByRole("button", { name: "Chọn nhiều ảnh từ kho Media" }).click();
+	const pickers = pickerIn(page);
+	await expect(pickers).toHaveCount(2);
+	await pickers.nth(1).getByText("Tìm ảnh", { exact: true }).click();
+	await expect(pickers.nth(1).getByRole("searchbox")).toBeFocused();
+	const fieldIds = await pickers.locator("input[type=search], select").evaluateAll((fields) => fields.map((field) => field.id));
+	expect(new Set(fieldIds).size).toBe(4);
+});
+
 test("RV-19.6: the block is for posts only, and an author has it on their own new post", async ({ page, baseURL }) => {
 	const author = await makeAccount(api, baseURL!, "role-author", "chonanh");
 	await signInOnPage(page, author.email, author.password);
-	await openEditor(page, "/quan-tri/gioi-thieu/moi").catch(() => undefined);
-	await expect(galleryBlock(page)).toHaveCount(0);
+	for (const [path, title] of [["/quan-tri/gioi-thieu/moi", "Thêm trang"], ["/quan-tri/tong-chi/moi", "Thêm bài"]]) {
+		await openEditor(page, path);
+		await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+		await expect(createButton(page)).toBeEnabled();
+		await expect(galleryBlock(page)).toHaveCount(0);
+	}
 	const word = `${stamp}g`;
 	await startNew(page, word, [11, 10]);
 	await createButton(page).click();
