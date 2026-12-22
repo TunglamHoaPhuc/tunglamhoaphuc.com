@@ -7,8 +7,9 @@ import { useCallback, useEffect, useId, useRef, useState, type ChangeEvent, type
 import { api, ApiClientError } from "../api";
 import { useAdmin } from "../AdminProvider";
 import { appendVariants, formatBytes, postForm, prepareImage, type MediaItem } from "../media/imageTools";
+import { MediaPicker } from "../media/MediaPicker";
 import { Alert, Button, errorText, Loading } from "../ui";
-import { BATCH_MAX, capAt, GALLERY_MAX, galleryDirty, mergeUploaded, moveItem, PARALLEL, removeItem, sizeSaving, toEntries, type GalleryItem, type GalleryState } from "./logic";
+import { addPicked, BATCH_MAX, capAt, GALLERY_MAX, galleryDirty, mergeUploaded, moveItem, PARALLEL, pickedMessage, removeItem, sizeSaving, toEntries, type GalleryItem, type GalleryState } from "./logic";
 
 type Status = "waiting" | "preparing" | "uploading" | "done" | "duplicate" | "error";
 type Row = { key: number; name: string; status: Status; message: string; before: number; after: number | null };
@@ -41,6 +42,14 @@ export function PostGalleryPanel({ postId, disabled }: { postId: string; disable
 	const [dragIndex, setDragIndex] = useState<number | null>(null);
 	const [dropIndex, setDropIndex] = useState<number | null>(null);
 	const [live, setLive] = useState("");
+	const [picking, setPicking] = useState(false);
+	const [picked, setPicked] = useState<{ kind: "success" | "warning"; text: string } | null>(null);
+	const pickButton = useRef<HTMLButtonElement>(null);
+	// The list as it is now: an upload that ends after pictures were picked from the library counts them too.
+	const itemsRef = useRef(items);
+	useEffect(() => {
+		itemsRef.current = items;
+	});
 
 	const apply = useCallback((next: GalleryState) => {
 		setState(next);
@@ -89,6 +98,18 @@ export function PostGalleryPanel({ postId, disabled }: { postId: string; disable
 		setItems(change);
 		setSavedAt(false);
 	};
+
+	function closePicker() {
+		setPicking(false);
+		pickButton.current?.focus();
+	}
+
+	function pickMany(chosen: MediaItem[]) {
+		const result = addPicked(items, chosen.map(toItem));
+		if (result.added) edit(() => result.items);
+		setPicked({ kind: result.duplicates || result.dropped ? "warning" : "success", text: pickedMessage(result) });
+		closePicker();
+	}
 
 	function move(from: number, to: number, label: string) {
 		if (to < 0 || to >= items.length || from === to) return;
@@ -140,6 +161,7 @@ export function PostGalleryPanel({ postId, disabled }: { postId: string; disable
 			return;
 		}
 		const files = chosen.slice(0, take);
+		setPicked(null);
 		setNotice(files.length < chosen.length ? `Mỗi lần chỉ thêm tối đa ${Math.min(BATCH_MAX, room)} ảnh; ${chosen.length - files.length} ảnh còn lại chưa được tải. Hãy chọn lại phần còn lại sau.` : "");
 		const entries = files.map((file) => ({ key: ++rowKey, file }));
 		setRows(entries.map(({ key, file }): Row => ({ key, name: file.name, status: "waiting", message: "", before: file.size, after: null })));
@@ -160,6 +182,8 @@ export function PostGalleryPanel({ postId, disabled }: { postId: string; disable
 		if (!alive.current) return;
 		const got = results.filter((r): r is GalleryItem => r !== null);
 		if (got.length) {
+			const over = mergeUploaded(itemsRef.current, got).length - GALLERY_MAX;
+			if (over > 0) setNotice(`Thư viện chứa tối đa ${GALLERY_MAX} ảnh: ${over} ảnh vừa tải không được thêm vào bài (vẫn nằm trong thư viện media).`);
 			edit((old) => capAt(mergeUploaded(old, got), GALLERY_MAX));
 			setLive(`Đã thêm ${got.length} ảnh vào danh sách. Bấm "Lưu thư viện" để ghi vào bài.`);
 		}
@@ -183,6 +207,7 @@ export function PostGalleryPanel({ postId, disabled }: { postId: string; disable
 		setSaveError("");
 		setItemsError("");
 		setSavedAt(false);
+		setPicked(null);
 		try {
 			const next = await api<GalleryState>("PUT", path(postId), { version: state.version, items: toEntries(items) });
 			if (!alive.current) return;
@@ -230,11 +255,16 @@ export function PostGalleryPanel({ postId, disabled }: { postId: string; disable
 					<label htmlFor={inputId} className="tq-label">Chọn ảnh thêm vào thư viện (JPEG, PNG, WebP, GIF; tối đa {BATCH_MAX} ảnh mỗi lần)</label>
 					<input id={inputId} type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif" onChange={onChoose} disabled={uploading || full} />
 					<p className="tq-hint">Ảnh được thu nhỏ và nén trước khi tải. Thư viện chứa tối đa {GALLERY_MAX} ảnh; hiện có {items.length}.</p>
+					<button ref={pickButton} type="button" className="tq-btn tq-btn--secondary" aria-expanded={picking} disabled={full && !picking} onClick={() => setPicking((now) => !now)}>
+						Chọn nhiều ảnh từ kho Media
+					</button>
 				</div>
 			) : (
 				<Alert kind="info">Bạn chỉ xem được thư viện ảnh của bài này.</Alert>
 			)}
 
+			{editable && picking ? <MediaPicker onPickMany={pickMany} onCancel={closePicker} /> : null}
+			{picked ? <Alert kind={picked.kind}>{picked.text}</Alert> : null}
 			{notice ? <Alert kind="warning">{notice}</Alert> : null}
 
 			{rows.length ? (
