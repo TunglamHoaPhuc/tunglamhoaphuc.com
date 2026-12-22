@@ -4,6 +4,7 @@
 //   - địa chỉ đã chuyển hướng cố định (MOVED_PATHS): ghi địa chỉ mới (Tông Chỉ "tiep-buoc-thay-toi").
 // Không có /tim-kiem (noindex), /tra-cuu-bai-vi và /kiem-tra-anh (trang nội bộ), /bao-tuong (chuyển hướng).
 // `/lien-he` do việc khác thêm trang; liệt kê ở đây như www.
+import { eventSeriesPaths } from "@/lib/event-series/source";
 import { getContentRepository } from "@/lib/tlhp-content/repository";
 import type { ContentRepository } from "@/lib/tlhp-content/types";
 import { canonicalPath } from "@/lib/site-url";
@@ -75,6 +76,8 @@ export async function sitemapEntries(repository?: ContentRepository): Promise<Si
 	const schedule = await repo.getSchedule();
 	for (const event of schedule.events) if (!event.programId) entries.push({ path: `/lich-tu-hoc/${event.slug}` });
 	for (const program of schedule.programs) entries.push({ path: `/lich-tu-hoc/${toSlug(program.title)}` });
+	// Dòng sự kiện và kỳ đang hiện (RV-33); chưa có kỳ nào hay chưa có bảng thì không thêm gì.
+	entries.push(...(await eventSeriesPaths()));
 
 	// Địa chỉ đã chuyển thì ghi địa chỉ mới; mỗi địa chỉ một lần, theo thứ tự gặp.
 	const seen = new Set<string>();

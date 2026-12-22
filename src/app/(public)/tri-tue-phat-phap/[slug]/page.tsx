@@ -6,10 +6,12 @@ import { permanentRedirect } from 'next/navigation';
 import JsonLd from '@/components/public/JsonLd';
 import sachAnPhamData from '@/data/sach-an-pham-data.json';
 import { subCategoryMetadata } from '@/features/tri-tue-sub/meta';
+import { HoldingNote } from '@/features/khoa-tu/HoldingNote';
 import { SeriesNav } from '@/features/tri-tue-sub/SeriesNav';
 import { findSubCategory } from '@/features/tri-tue-sub/query';
 import { seriesOfPost, subRepo } from '@/features/tri-tue-sub/source';
 import { BookDualReader } from '@/components/tri-tue-phat-phap/BookDualReader';
+import { holdingOfItem } from '@/lib/event-series/source';
 import { legacyIdTarget } from '@/lib/v3-canonical';
 import { postJsonLdFor } from '@/lib/v3-jsonld';
 import { livePost, livePosts } from '@/lib/v3-live';
@@ -56,12 +58,13 @@ export default async function WisdomDetailPage({ params }: { params: Promise<{ s
     const moved = legacyIdTarget(rawSlug, post.slug, '/tri-tue-phat-phap');
     // Bài có slug trùng một chuyên mục: địa chỉ slug là của chuyên mục, nên bài vẫn mở ở địa chỉ mã cũ, không chuyển.
     if (moved && !(await findSubCategory(repo, post.slug))) permanentRedirect(moved);
+    const holding = holdingOfItem('post', post.id);
     const series = await seriesOfPost(repo, post);
     const item = { ...post, primaryCategoryTag: post.subtitle || post.categoryName || 'Trí Tuệ Phật Pháp', publishDate: post.publishedDate };
     return (
       <>
         <JsonLd data={await postJsonLdFor(slug, TRI_TUE_SECTION, 'Trí Tuệ Phật Pháp', '/tri-tue-phat-phap')} />
-        <TriTueDetailClient item={item} relatedFormatted={relatedWisdom(post, await livePosts(TRI_TUE_SECTION))} extra={series ? <SeriesNav series={series} currentId={post.id} /> : null} />
+        <TriTueDetailClient item={item} relatedFormatted={relatedWisdom(post, await livePosts(TRI_TUE_SECTION))} extra={<>{series ? <SeriesNav series={series} currentId={post.id} /> : null}<HoldingNote holding={await holding} /></>} />
       </>
     );
   }
