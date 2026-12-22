@@ -108,10 +108,10 @@ test("album: lưới dùng biến thể 640 + srcset (sizes theo ô cao/ngang/v�
 		assert.deepEqual(widthsOf(tag.match(/srcSet="([^"]+)"/i)?.[1] ?? ""), [360, 640, 960, 1280]);
 	}
 	// ô 0 và 2 cao, 4 và 7 ngang 2 cột, còn lại vừa
-	assert.match(grid[0], /sizes="\(max-width: 639px\) 130vw, 600px"/);
-	assert.match(grid[2], /sizes="\(max-width: 639px\) 130vw, 600px"/);
-	assert.match(grid[4], /sizes="\(max-width: 639px\) 100vw, 490px"/);
-	assert.match(grid[1], /sizes="\(max-width: 639px\) 100vw, 340px"/);
+	assert.match(grid[0], /sizes="\(max-width: 639px\) 130vw, 800px"/);
+	assert.match(grid[2], /sizes="\(max-width: 639px\) 130vw, 800px"/);
+	assert.match(grid[4], /sizes="\(max-width: 639px\) 100vw, 500px"/);
+	assert.match(grid[1], /sizes="\(max-width: 639px\) 100vw, 380px"/);
 	assert.ok(!html.includes(`src="${PICTURE}"`), "lưới không bao giờ giao ảnh gốc");
 });
 
