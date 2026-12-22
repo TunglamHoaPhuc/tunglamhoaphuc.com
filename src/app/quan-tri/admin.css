@@ -1132,6 +1132,19 @@ html:has(.tq-center),
 	background: var(--tq-card);
 	border-top: 1px solid var(--tq-line);
 }
+/* On a phone the editor's toolbar wraps into seven rows. */
+@media (max-width: 700px) {
+	.tq .tq-pick-box {
+		scroll-margin-top: 310px;
+	}
+}
+/* The file box is wider than a phone: the gallery's blocks shrink to the screen instead of pushing it sideways. */
+.tq-gal > * {
+	min-width: 0;
+}
+.tq-gal-drop .tq-pick-open {
+	margin-top: 10px;
+}
 .tq-pick-mode {
 	display: flex;
 	flex-wrap: wrap;

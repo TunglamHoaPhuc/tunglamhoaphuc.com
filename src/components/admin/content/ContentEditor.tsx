@@ -19,7 +19,9 @@ import { Alert, Badge, Button, errorText, fieldErrors, Loading, PageHeader, Sele
 import { LeaveNotice, useLeaveGuard } from "../useLeaveGuard";
 import { advanceBaseline, bodyIsDirty, errorAt, normalizeYoutubeUrl, orphanErrors, publishMessage, rebase, same, SLUG_FROM_TITLE_MAX, slugify, slugOnBlur, tidyVideo, videoFormOf, videoPayload, withSection, youtubeId } from "./editorLogic";
 import { SeriesField } from "../tri-tue/SeriesField";
-import { PostGalleryPanel } from "../post-gallery/PostGalleryPanel";
+import { galleryDirty, type GalleryItem, type GalleryState } from "../post-gallery/logic";
+import { PostGalleryPanel, type GalleryDraft } from "../post-gallery/PostGalleryPanel";
+import { answerLost, storeGallery, type StoreResult } from "../post-gallery/storeGallery";
 import { ExtraFields, MediaField, MilestonesEditor, RelatedPanel, RevisionPanel } from "./parts";
 import { RichEditor, type EditorValue } from "./RichEditor";
 import { clearDraft, draftKey, readDraft, writeDraft, type LocalDraft } from "./localDraft";
@@ -111,6 +113,22 @@ export function ContentEditor({ kind, id }: { kind: KindName; id: string | null 
 	const [confirmDelete, setConfirmDelete] = useState(false);
 	const [draftHandled, setDraftHandled] = useState(0);
 	const dKey = draftKey(kind, id);
+	// The pictures chosen on the "Thêm bài" screen (posts only): kept here until the post is made, then written into it. On an article that
+	// exists the panel saves by itself and these stay empty.
+	const [gallery, setGallery] = useState<GalleryDraft>({ items: [], uploading: false });
+	const [storedGallery, setStoredGallery] = useState<GalleryItem[]>([]);
+	const [galleryFailure, setGalleryFailure] = useState("");
+	const [waitForUpload, setWaitForUpload] = useState(false);
+	/** One save at a time, from the click on; `leaving` keeps it shut while the page moves to the article that was just made. */
+	const busy = useRef(false);
+	const leaving = useRef(false);
+	/** The address of a new post whose creation got no answer: it may be on the server already. */
+	const lostCreate = useRef<string | null>(null);
+	/** The form and the pictures as they are now, for what is compared after a request came back. */
+	const latest = useRef({ form, gallery });
+	useEffect(() => {
+		latest.current = { form, gallery };
+	});
 
 	/** The editor is rebuilt (its content, undo history and caret start again) only here: on loading, restoring, loading the newest and when the server cleaned the body. */
 	const remountEditor = useCallback((data: ContentDetail, fromStoredHtml: boolean) => {
@@ -157,7 +175,8 @@ export function ContentEditor({ kind, id }: { kind: KindName; id: string | null 
 	}, [load]);
 
 	const changedKeys = EDIT_KEYS[kind].filter((key) => !same(tidy(kind, form)[key], tidy(kind, baseline)[key]));
-	const dirty = changedKeys.length > 0 || bodyIsDirty(body, savedBody);
+	const galleryPending = id === null && (gallery.uploading || galleryDirty(gallery.items, storedGallery));
+	const dirty = changedKeys.length > 0 || bodyIsDirty(body, savedBody) || galleryPending;
 	const editable = !detail || detail.canUpdate;
 	const guard = useLeaveGuard(dirty && editable);
 
@@ -179,8 +198,34 @@ export function ContentEditor({ kind, id }: { kind: KindName; id: string | null 
 		setConflict(false);
 	};
 
+	/** Moves to the edit page of the article that was just made. The save stays shut until then: a second click must not make a second article. */
+	const openMade = useCallback(
+		(madeId: string) => {
+			leaving.current = true;
+			router.replace(`/quan-tri/${ui.path}/${encodeURIComponent(madeId)}`);
+		},
+		[router, ui.path],
+	);
+
+	/** Writes the pictures into the post that was made on this screen and keeps the version it has after that. */
+	const writeGallery = useCallback(async (postId: string, version: number, items: GalleryItem[]): Promise<StoreResult> => {
+		setGalleryFailure("");
+		const result = await storeGallery((method, path, payload) => api<GalleryState>(method, path, payload), postId, version, items);
+		if (result.state === "saved") {
+			setStoredGallery(items);
+			setDetail((now) => (now ? { ...now, version: result.version } : now));
+		} else if (result.state === "conflict") setConflict(true);
+		else setGalleryFailure(result.state === "unknown" ? `${errorText(result.error)} Chưa rõ ảnh đã được ghi hay chưa; bấm thử lại, hệ thống sẽ tự kiểm tra và không ghi trùng.` : errorText(result.error));
+		return result;
+	}, []);
+
 	const save = useCallback(async () => {
-		if (saving || !editable) return;
+		if (busy.current || saving || !editable) return;
+		if (id === null && gallery.uploading) {
+			setWaitForUpload(true);
+			return;
+		}
+		busy.current = true;
 		setSaving(true);
 		setNotice(null);
 		setFields({});
@@ -188,15 +233,43 @@ export function ContentEditor({ kind, id }: { kind: KindName; id: string | null 
 		try {
 			const clean = tidy(kind, form);
 			const sentBody = bodyIsDirty(body, savedBody) ? body : null;
+			let settled = form; // the form once the answer is taken in: fields the server filled follow it
+			/** Nothing was typed, picked or put on its way up since this save began: the page may move on without losing anything. */
+			const untouched = () => (same(latest.current.form, form) || same(latest.current.form, settled)) && bodyRef.current?.html === body?.html && !latest.current.gallery.uploading && !galleryDirty(latest.current.gallery.items, gallery.items);
 			if (!detail) {
 				const payload: Form = {};
 				for (const [key, value] of Object.entries(clean)) if (value !== "" && value !== null) payload[key] = value;
 				if (sentBody) Object.assign(payload, { contentHtml: sentBody.html, contentJson: sentBody.json });
 				const created = await api<ContentDetail>("POST", kind, payload);
-				router.replace(`/quan-tri/${ui.path}/${encodeURIComponent(created.id)}`);
+				lostCreate.current = null;
+				if (gallery.items.length === 0) {
+					openMade(created.id);
+					return;
+				}
+				// The post exists from here on: it becomes the one being edited, so whatever happens to the pictures no later save makes another.
+				adopt(created);
+				const stored = formOf(kind, created);
+				settled = rebase(form, stored, form);
+				setForm((now) => rebase(form, stored, now));
+				setBaseline(stored);
+				if (sentBody) setSavedBody(sentBody.html);
+				setSlugTouched(true);
+				const result = await writeGallery(created.id, created.version, gallery.items);
+				if (result.state !== "saved") return;
+				if (untouched()) openMade(created.id);
+				else setNotice({ kind: "success", text: "Đã tạo bản nháp và ghi ảnh vào thư viện ảnh của bài. Phần bạn sửa thêm trong lúc đó chưa được lưu: hãy bấm Lưu." });
 				return;
 			}
-			const payload: Form = { version: detail.version };
+			let version = detail.version;
+			let galleryStored = true;
+			if (galleryPending) {
+				// The pictures go first: if an earlier try did reach the server, this finds out the version the post really has.
+				const result = await writeGallery(detail.id, version, gallery.items);
+				if (result.state === "conflict" || result.state === "unknown") return;
+				if (result.state === "saved") version = result.version;
+				else galleryStored = false;
+			}
+			const payload: Form = { version };
 			for (const key of changedKeys) {
 				// The series position is a number or absent (never null): a post that never had one keeps what it has.
 				if (key === "seriesPosition" && clean[key] === null) continue;
@@ -204,6 +277,10 @@ export function ContentEditor({ kind, id }: { kind: KindName; id: string | null 
 			}
 			if (sentBody) Object.assign(payload, { contentHtml: sentBody.html, contentJson: sentBody.json });
 			if (Object.keys(payload).length === 1) {
+				if (id === null) {
+					if (galleryStored && untouched()) openMade(detail.id);
+					return;
+				}
 				setNotice({ kind: "success", text: "Không có thay đổi để lưu." });
 				return;
 			}
@@ -211,6 +288,10 @@ export function ContentEditor({ kind, id }: { kind: KindName; id: string | null 
 			adopt(saved);
 			setBaseline((now) => advanceBaseline(now, clean, changedKeys));
 			if (sentBody) setSavedBody(sentBody.html);
+			if (id === null && galleryStored && untouched()) {
+				openMade(saved.id);
+				return;
+			}
 			if (saved.bodyChanged) {
 				// The server cleaned the body, so the editor shows what is stored. Unless more was typed meanwhile: that stays, and the next save cleans it again.
 				const typedMeanwhile = bodyRef.current !== null && sentBody !== null && bodyRef.current.html !== sentBody.html;
@@ -225,11 +306,54 @@ export function ContentEditor({ kind, id }: { kind: KindName; id: string | null 
 			if (error instanceof ApiClientError && error.code === "conflict") setConflict(true);
 			if (error instanceof ApiClientError && error.code === "slug_taken") setSlugSuggestion(error.suggestedSlug);
 			setFields(fieldErrors(error));
-			setNotice({ kind: "error", text: errorText(error) });
+			setNotice({ kind: "error", text: detail || kind !== "posts" ? errorText(error) : createErrorText(error) });
 		} finally {
-			setSaving(false);
+			if (!leaving.current) {
+				busy.current = false;
+				setSaving(false);
+			}
 		}
-	}, [body, changedKeys, detail, editable, form, kind, remountEditor, router, saving, savedBody, ui.path]);
+
+		/** What to say when making a new post failed: an answer that got lost does not mean that no post was made. */
+		function createErrorText(error: unknown): string {
+			const address = `${str(form.section)}/${str(form.slug)}`;
+			if (answerLost(error)) {
+				lostCreate.current = address;
+				setSlugTouched(true); // the address stays the same while the title is edited: it is what lets the server refuse a second post
+				return `${errorText(error)} Chưa rõ bài đã được tạo hay chưa. ${
+					str(form.slug) ? "Hãy giữ nguyên đường dẫn rồi bấm “Tạo bản nháp” lần nữa: nếu bài đã có, hệ thống sẽ báo trùng đường dẫn chứ không tạo thêm bài." : "Hãy xem danh sách bài viết trước khi bấm lại, kẻo thành hai bài."
+				}`;
+			}
+			if (error instanceof ApiClientError && error.code === "slug_taken" && lostCreate.current === address)
+				return "Đường dẫn này đã có bài dùng, nhiều khả năng là chính bài được tạo ở lần bấm trước (lần bị mất trả lời). Hãy mở danh sách bài viết để kiểm tra trước khi đổi đường dẫn, kẻo thành hai bài.";
+			return errorText(error);
+		}
+	}, [body, changedKeys, detail, editable, form, gallery, galleryPending, id, kind, openMade, remountEditor, saving, savedBody, writeGallery]);
+
+	/** "Thử ghi ảnh lại": only the pictures are written; the text stays as it is. */
+	async function retryGallery() {
+		if (!detail || busy.current || saving) return;
+		if (gallery.uploading) {
+			setWaitForUpload(true);
+			return;
+		}
+		busy.current = true;
+		setSaving(true);
+		setNotice(null);
+		try {
+			const sent = gallery.items;
+			const result = await writeGallery(detail.id, detail.version, sent);
+			if (result.state !== "saved") return;
+			const textSaved = same(tidy(kind, latest.current.form), tidy(kind, baseline)) && !bodyIsDirty(bodyRef.current, savedBody);
+			if (textSaved && !latest.current.gallery.uploading && !galleryDirty(latest.current.gallery.items, sent)) openMade(detail.id);
+			else setNotice({ kind: "success", text: "Đã ghi ảnh vào thư viện ảnh của bài. Các thay đổi khác chưa được lưu: hãy bấm Lưu." });
+		} finally {
+			if (!leaving.current) {
+				busy.current = false;
+				setSaving(false);
+			}
+		}
+	}
 
 	// Local auto-save of the body (see localDraft.ts): written 3 s after typing stops, offered back when the article is opened again.
 	useEffect(() => {
@@ -240,11 +364,11 @@ export function ContentEditor({ kind, id }: { kind: KindName; id: string | null 
 	// Read on render (the detail arrives from the server after mount, so this never runs during hydration); `draftHandled` re-reads after a choice.
 	const recoverable: LocalDraft | null = useMemo(() => {
 		void draftHandled;
-		if (!detail || !editable) return null;
+		if (!id || !detail || !editable) return null; // a post just made on this screen: what was typed is on the screen
 		const draft = readDraft(dKey);
 		const stored = detail.updatedAt ? Date.parse(detail.updatedAt) : 0;
 		return draft && draft.html !== (detail.contentHtml ?? "") && draft.savedAt > stored ? draft : null;
-	}, [detail, dKey, editable, draftHandled]);
+	}, [id, detail, dKey, editable, draftHandled]);
 	useEffect(() => {
 		if (savedBody !== null) clearDraft(dKey);
 	}, [savedBody, dKey]);
@@ -412,12 +536,23 @@ export function ContentEditor({ kind, id }: { kind: KindName; id: string | null 
 			{conflict ? (
 				<Alert kind="warning">
 					Bài vừa được người khác lưu nên lần lưu của bạn bị từ chối. Tải bản mới nhất sẽ bỏ các thay đổi chưa lưu ở đây (hãy chép lại phần cần giữ trước).{" "}
-					<Button variant="secondary" onClick={() => guard.ask(() => void load())}>
+					<Button variant="secondary" onClick={() => guard.ask(() => (id === null && detail ? openMade(detail.id) : void load()))}>
 						Tải bản mới nhất
 					</Button>
 				</Alert>
 			) : null}
 			<LeaveNotice guard={guard} />
+			{galleryFailure && galleryPending ? (
+				<div className="tq-alert tq-alert--error" role="alert">
+					<p className="tq-gal-alert-text">
+						<strong>Bài đã được tạo thành bản nháp, nhưng {gallery.items.length} ảnh chưa được ghi vào thư viện ảnh của bài.</strong> {galleryFailure}
+					</p>
+					<Button variant="secondary" busy={saving} onClick={() => void retryGallery()}>
+						Thử ghi ảnh lại
+					</Button>
+				</div>
+			) : null}
+			{waitForUpload && gallery.uploading ? <Alert kind="warning">Ảnh còn đang tải lên nên chưa {detail ? "lưu" : "tạo bài"} được. Đợi tải xong rồi bấm lại.</Alert> : null}
 			{notice ? <Alert kind={notice.kind}>{notice.text}</Alert> : null}
 			{sanitized ? (
 				<Alert kind="info">
@@ -533,10 +668,15 @@ export function ContentEditor({ kind, id }: { kind: KindName; id: string | null 
 					{kind === "teachings" ? <p className="tq-hint">Trang Tông Chỉ hiển thị bài ở dạng chữ đơn giản: bảng, video, âm thanh, chú thích ảnh và chữ nghiêng trong thân bài sẽ hiện thành chữ thường.</p> : null}
 
 					{kind === "pages" ? <MilestonesEditor items={(form.milestones as Milestone[]) ?? []} onChange={(items) => set("milestones", items)} disabled={!editable} error={Object.entries(fields).find(([key]) => key.startsWith("milestones"))?.[1]} /> : null}
-					{kind === "posts" && detail ? <RelatedPanel postId={detail.id} initial={detail.related ?? []} disabled={!editable} /> : null}
+					{kind === "posts" && id && detail ? <RelatedPanel postId={detail.id} initial={detail.related ?? []} disabled={!editable} /> : null}
 					{kind === "posts" && id && can("postGallery", "view") ? (
 						<Section title="Thư viện ảnh" id="thu-vien-anh">
 							<PostGalleryPanel postId={id} disabled={!editable} />
+						</Section>
+					) : null}
+					{kind === "posts" && !id && can("postGallery", "view") && can("postGallery", "update") && can("posts", "update") ? (
+						<Section title="Thư viện ảnh" id="thu-vien-anh">
+							<PostGalleryPanel postId={null} disabled={!editable} onDraft={setGallery} saveLabel={detail ? "Lưu" : "Tạo bản nháp"} />
 						</Section>
 					) : null}
 				</div>
@@ -786,9 +926,9 @@ export function ContentEditor({ kind, id }: { kind: KindName; id: string | null 
 						</Section>
 					</fieldset>
 
-					{detail ? <RevisionPanel kind={kind} id={detail.id} version={detail.version} canRestore={detail.canUpdate} guard={guard.ask} onRestored={() => void load().then(() => setNotice({ kind: "success", text: "Đã khôi phục thành phiên bản mới." }))} /> : null}
+					{id && detail ? <RevisionPanel kind={kind} id={detail.id} version={detail.version} canRestore={detail.canUpdate} guard={guard.ask} onRestored={() => void load().then(() => setNotice({ kind: "success", text: "Đã khôi phục thành phiên bản mới." }))} /> : null}
 
-					{detail ? (
+					{id && detail ? (
 						<Section title="Thao tác khác" id="thao-tac">
 							<div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
 								{can(kind, "create") ? (
