@@ -16,9 +16,9 @@ export type GalleryState = { postId: string; albumId: string | null; version: nu
 
 export const MAX_GALLERY = 300;
 
-/** D1 allows 100 bound values in a statement: ids are asked for in pieces of 90 and rows are inserted 25 at a time (4 values each). */
+/** D1 allows 100 bound values in a statement: ids are asked for in pieces of 90 and rows are inserted 20 at a time (5 values each). */
 const ID_CHUNK = 90;
-const ROW_CHUNK = 25;
+const ROW_CHUNK = 20;
 
 async function findPost(ctx: AuthContext, postId: string): Promise<Row> {
 	const row = await ctx.db.prepare("SELECT id, status, version, created_by, album_id FROM post WHERE id = ? AND deleted_at IS NULL").bind(postId).first();
