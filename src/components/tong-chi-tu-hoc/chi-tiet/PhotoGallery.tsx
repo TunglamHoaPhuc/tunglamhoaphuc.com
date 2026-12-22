@@ -20,9 +20,9 @@ const GALLERY_FALLBACK_IMAGE = '/images/hero/toan-canh-chua-1280.webp';
 /** Ô lưới: ảnh thu nhỏ (360/640/960/1280), mặc định 640 px. Ảnh phủ ô (object-cover) nên ô cao (1 cột x 2 hàng, 2x2) cần ảnh rộng cỡ chiều cao nhân tỉ lệ. */
 const TILE_IMAGE_WIDTHS = [360, 640, 960, 1280] as const;
 const TILE_SIZES = {
-  tall: '(max-width: 639px) 130vw, 600px',
-  wide: '(max-width: 639px) 100vw, 490px',
-  small: '(max-width: 639px) 100vw, 340px',
+  tall: '(max-width: 639px) 130vw, 800px',
+  wide: '(max-width: 639px) 100vw, 500px',
+  small: '(max-width: 639px) 100vw, 380px',
 } as const;
 /** Bố cục bento lặp 8 ô một vòng (xem getBentoSpan): ô 0 (2x2) và 2 (1x2) cao, ô 4 và 7 ngang 2 cột, còn lại ô vừa. */
 const tileSizes = (index: number) => {
