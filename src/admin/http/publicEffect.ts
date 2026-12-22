@@ -8,6 +8,10 @@ const PUBLIC_AREAS = new Set(["posts", "teachings", "pages", "categories", "menu
 export function affectsPublicSite(method: string, path: string, write: { publish?: boolean } = {}): boolean {
 	if (method === "GET" || method === "HEAD" || method === "OPTIONS") return false;
 	const [area = "", second = "", third = ""] = path.split("/");
+	// Dòng sự kiện và khóa tu: the public pages read published holdings only. A new series or holding, a saved draft, a preview link, the AI
+	// suggestions and deleting a holding (refused while it is live) show nothing; publishing, taking off and editing the series do.
+	if (area === "event-series") return second !== "" && third === "";
+	if (area === "event-instances") return third === "publish" || third === "unpublish";
 	if (!PUBLIC_AREAS.has(area)) return false;
 	// A new article, page or teaching starts as a draft, and a preview link or a copy shows nothing on the site either: they must not
 	// let any author drop the whole site's cache over and over.

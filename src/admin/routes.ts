@@ -7,4 +7,5 @@ import "./content/audioRoutes";
 import "./content/galleryRoutes";
 import "./taxonomy/routes";
 import "./special/routes";
+import "./eventSeries/routes";
 import "./ops/routes";

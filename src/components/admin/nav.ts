@@ -28,6 +28,7 @@ export const NAV: { group?: string; items: NavItem[] }[] = [
 		group: "Tu học và bảo tượng",
 		items: [
 			{ href: "/quan-tri/lich-tu-hoc", label: "Lịch tu học và sự kiện", needs: ["events", "view"] },
+			{ href: "/quan-tri/khoa-tu", label: "Dòng sự kiện và khóa tu", needs: ["eventSeries", "view"] },
 			{ href: "/quan-tri/bao-tuong", label: "Bảo tượng", needs: ["statues", "view"] },
 			{ href: "/quan-tri/khu-vuc", label: "Khu vực", needs: ["areas", "view"] },
 			{ href: "/quan-tri/loi-thay-day", label: "Lời Thầy dạy", needs: ["quotes", "view"] },

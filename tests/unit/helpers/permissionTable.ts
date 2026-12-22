@@ -192,6 +192,20 @@ POST quote-images | quoteImages.create
 PUT quote-images | quoteImages.update
 PATCH quote-images/:id | quoteImages.update
 DELETE quote-images/:id | quoteImages.delete
+GET event-series | eventSeries.view
+POST event-series | eventSeries.create
+GET event-series/:id | eventSeries.view
+PUT event-series/:id | eventSeries.update
+DELETE event-series/:id | eventSeries.delete
+POST event-series/:id/instances | eventSeries.create
+GET event-instances/link-options | eventSeries.view
+GET event-instances/:id | eventSeries.view
+PUT event-instances/:id | eventSeries.update
+DELETE event-instances/:id | eventSeries.delete
+POST event-instances/:id/publish | eventSeries.publish
+POST event-instances/:id/unpublish | eventSeries.publish
+POST event-instances/:id/preview-link | eventSeries.update
+POST event-instances/:id/suggest-points | eventSeries.update
 GET dashboard | dashboard.view
 GET audit | audit.view
 GET audit/:id | audit.view
@@ -235,19 +249,23 @@ export const EVERY = ACTIONS.join(",");
 /** `module: "view,create,update:own"` per role. "(không)" in the docs is a missing module. */
 export const DOCS_GRANTS: Record<string, Record<string, string>> = {
 	"role-super-admin": {
+		eventSeries: EVERY,
 		posts: EVERY, postGallery: EVERY, teachings: EVERY, pages: EVERY, categories: EVERY, menus: EVERY, media: EVERY, home: EVERY, pageTriTue: EVERY, series: EVERY, quoteImages: EVERY, quotes: EVERY, events: EVERY, statues: EVERY, areas: EVERY,
 		seo: EVERY, redirects: EVERY, settings: EVERY, users: EVERY, roles: EVERY, audit: "view", trash: EVERY, backup: EVERY, dashboard: "view",
 	},
 	"role-admin": {
+		eventSeries: EVERY,
 		posts: EVERY, postGallery: "view,update", teachings: EVERY, pages: EVERY, categories: EVERY, menus: EVERY, media: EVERY, home: EVERY, pageTriTue: EVERY, series: EVERY, quoteImages: EVERY, quotes: EVERY, events: EVERY, statues: EVERY, areas: EVERY,
 		seo: EVERY, redirects: EVERY, settings: "view,update", users: "view,create,update", roles: "view", audit: "view", trash: EVERY, dashboard: "view",
 	},
 	"role-editor": {
+		eventSeries: EVERY,
 		posts: EVERY, postGallery: "view,update", teachings: EVERY, pages: EVERY, categories: "view,create,update", menus: "view,create,update", media: "view,create,update,delete",
 		home: "view,update,publish", pageTriTue: "view,update,publish", series: "view,create,update,delete", quoteImages: "view,create,update,delete", quotes: "view,update,publish", events: EVERY, statues: EVERY, areas: EVERY, seo: "view,update", redirects: "view,update",
 		trash: "view,update", dashboard: "view",
 	},
 	"role-author": {
+		eventSeries: "view",
 		posts: "view,create,update:own,delete:own", postGallery: "view,update", teachings: "view,create,update:own,delete:own", pages: "view,create,update:own,delete:own",
 		categories: "view", menus: "view", media: "view,create,update:own", home: "view", pageTriTue: "view", series: "view", quoteImages: "view", quotes: "view", events: "view", statues: "view", areas: "view",
 		trash: "view:own", dashboard: "view",

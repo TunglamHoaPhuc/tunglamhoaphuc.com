@@ -2,6 +2,7 @@ import { revalidatePath } from "next/cache";
 import "@/admin/routes";
 import { dispatch } from "@/admin/http/api";
 import { affectsPublicSite } from "@/admin/http/publicEffect";
+import { partialPublishMayShow } from "@/admin/eventSeries/partial";
 import type { AdminEnv } from "@/admin/db";
 import { createSmtpMailer } from "@/admin/mail/smtp";
 import type { BackupBucket } from "@/admin/ops/backup";
@@ -71,6 +72,15 @@ async function handle(request: Request, { params }: Context): Promise<Response> 
 			} catch (error) {
 				console.error("admin: dropping the public pages' cache failed", error);
 			}
+		}
+	}
+	// A holding whose publish or unpublish stopped midway has already changed some records: show those now, not in five minutes.
+	if (partialPublishMayShow(request.method, path.join("/"), response.status)) {
+		bumpContentEpoch();
+		try {
+			revalidatePath("/", "layout");
+		} catch (error) {
+			console.error("admin: dropping the public pages' cache failed", error);
 		}
 	}
 	return response;
