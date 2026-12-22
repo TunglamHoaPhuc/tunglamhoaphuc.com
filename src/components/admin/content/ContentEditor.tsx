@@ -22,6 +22,7 @@ import { SeriesField } from "../tri-tue/SeriesField";
 import { galleryDirty, type GalleryItem, type GalleryState } from "../post-gallery/logic";
 import { PostGalleryPanel, type GalleryDraft } from "../post-gallery/PostGalleryPanel";
 import { answerLost, storeGallery, type KnownGallery, type StoreResult } from "../post-gallery/storeGallery";
+import { createVersionLink } from "../post-gallery/versionLink";
 import { ExtraFields, MediaField, MilestonesEditor, RelatedPanel, RevisionPanel } from "./parts";
 import { RichEditor, type EditorValue } from "./RichEditor";
 import { clearDraft, draftKey, readDraft, writeDraft, type LocalDraft } from "./localDraft";
@@ -89,6 +90,8 @@ export function ContentEditor({ kind, id }: { kind: KindName; id: string | null 
 	const router = useRouter();
 	const options = useLoader(() => api<Options>("GET", `${kind}/options`), `${kind}-options`);
 	const [detail, setDetail] = useState<ContentDetail | null>(null);
+	/** The text and the gallery of a post share one version and are saved apart: each save on this page tells the other (see versionLink.ts). */
+	const [versions] = useState(createVersionLink);
 	const [loadError, setLoadError] = useState("");
 	const [form, setForm] = useState<Form>(() => blankForm(kind));
 	// What the form is compared with: the state as last loaded or saved.
@@ -147,7 +150,8 @@ export function ContentEditor({ kind, id }: { kind: KindName; id: string | null 
 	const apply = useCallback(
 		(data: ContentDetail) => {
 			const loaded = formOf(kind, data);
-			setDetail(data);
+			versions.read("post", data.version);
+			setDetail({ ...data, version: versions.version("post") ?? data.version });
 			setForm(loaded);
 			setBaseline(loaded);
 			setMedia(data.media ?? {});
@@ -160,7 +164,7 @@ export function ContentEditor({ kind, id }: { kind: KindName; id: string | null 
 			setSlugNote(null);
 			setSlugTyped(false);
 		},
-		[kind, remountEditor],
+		[kind, remountEditor, versions],
 	);
 
 	const load = useCallback(async () => {
@@ -202,6 +206,20 @@ export function ContentEditor({ kind, id }: { kind: KindName; id: string | null 
 		setMedia((now) => ({ ...now, ...(data.media ?? {}) }));
 		setConflict(false);
 	};
+
+	/** Sends a change of the open article with the version it has once the saves before it are through, and keeps the version it gets. */
+	const send = useCallback(
+		<T extends ContentDetail>(call: (version: number) => Promise<T>, known: number): Promise<T> =>
+			versions.inTurn(async () => {
+				const version = (id === null ? undefined : versions.version("post")) ?? known;
+				const answer = await call(version);
+				versions.wrote("post", version, answer.version);
+				return answer;
+			}),
+		[id, versions],
+	);
+	/** The gallery was saved beside the text: the text goes on from the version that made. */
+	const gallerySaved = useCallback(() => setDetail((now) => (now ? { ...now, version: versions.version("post") ?? now.version } : now)), [versions]);
 
 	/** Moves to the edit page of the article that was just made. The save stays shut until then: a second click must not make a second article. */
 	const openMade = useCallback(
@@ -293,7 +311,7 @@ export function ContentEditor({ kind, id }: { kind: KindName; id: string | null 
 				setNotice({ kind: "success", text: "Không có thay đổi để lưu." });
 				return;
 			}
-			const saved = await api<ContentDetail & { bodyChanged?: boolean }>("PATCH", `${kind}/${encodeURIComponent(detail.id)}`, payload);
+			const saved = await send((current) => api<ContentDetail & { bodyChanged?: boolean }>("PATCH", `${kind}/${encodeURIComponent(detail.id)}`, { ...payload, version: current }), version);
 			adopt(saved);
 			setBaseline((now) => advanceBaseline(now, clean, changedKeys));
 			if (sentBody) setSavedBody(sentBody.html);
@@ -338,7 +356,7 @@ export function ContentEditor({ kind, id }: { kind: KindName; id: string | null 
 				return "Đường dẫn này đã có bài dùng, nhiều khả năng là chính bài được tạo ở lần bấm trước (lần bị mất trả lời). Hãy mở danh sách bài viết để kiểm tra trước khi đổi đường dẫn hoặc chuyên trang, kẻo thành hai bài.";
 			return errorText(error);
 		}
-	}, [body, changedKeys, detail, editable, form, gallery, galleryPending, id, kind, openMade, remountEditor, saving, savedBody, writeGallery]);
+	}, [body, changedKeys, detail, editable, form, gallery, galleryPending, id, kind, openMade, remountEditor, saving, savedBody, send, writeGallery]);
 
 	/** "Thử ghi ảnh lại": only the pictures are written; the text stays as it is. */
 	async function retryGallery() {
@@ -405,7 +423,7 @@ export function ContentEditor({ kind, id }: { kind: KindName; id: string | null 
 		setNotice(null);
 		setFields({});
 		try {
-			const next = await api<ContentDetail>("POST", `${kind}/${encodeURIComponent(detail.id)}/${path}`, { version: detail.version, ...payload });
+			const next = await send((version) => api<ContentDetail>("POST", `${kind}/${encodeURIComponent(detail.id)}/${path}`, { version, ...payload }), detail.version);
 			adopt(next);
 			// A status change can set fields of its own (the first publication date): what was not touched follows, what was typed stays.
 			const stored = formOf(kind, next);
@@ -681,7 +699,7 @@ export function ContentEditor({ kind, id }: { kind: KindName; id: string | null 
 					{kind === "posts" && id && detail ? <RelatedPanel postId={detail.id} initial={detail.related ?? []} disabled={!editable} /> : null}
 					{kind === "posts" && id && can("postGallery", "view") ? (
 						<Section title="Thư viện ảnh" id="thu-vien-anh">
-							<PostGalleryPanel postId={id} disabled={!editable} />
+							<PostGalleryPanel postId={id} disabled={!editable} versions={versions} onSaved={gallerySaved} />
 						</Section>
 					) : null}
 					{kind === "posts" && !id && can("postGallery", "view") && can("postGallery", "update") && can("posts", "update") ? (

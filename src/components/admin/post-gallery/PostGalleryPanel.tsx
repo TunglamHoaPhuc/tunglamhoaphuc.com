@@ -10,6 +10,7 @@ import { appendVariants, formatBytes, postForm, prepareImage, type MediaItem } f
 import { MediaPicker } from "../media/MediaPicker";
 import { Alert, Button, errorText, Loading } from "../ui";
 import { addPicked, BATCH_MAX, capAt, GALLERY_MAX, galleryDirty, mergeUploaded, moveItem, PARALLEL, pickedMessage, removeItem, sizeSaving, toEntries, type GalleryItem, type GalleryState } from "./logic";
+import type { VersionLink } from "./versionLink";
 
 type Status = "waiting" | "preparing" | "uploading" | "done" | "duplicate" | "error";
 type Row = { key: number; name: string; status: Status; message: string; before: number; after: number | null };
@@ -29,8 +30,9 @@ const toItem = (media: MediaItem): GalleryItem => ({ mediaId: media.id, title: "
 /**
  * With `postId` the panel reads and saves the gallery of that post by itself. With `postId` null (a new post) it only keeps the list and
  * tells it to `onDraft`; `saveLabel` is the name of the button of that screen that writes it.
+ * `versions` is shared with the screen that saves the text of the same post (see versionLink.ts); `onSaved` tells it that the version moved.
  */
-export function PostGalleryPanel({ postId, disabled, onDraft, saveLabel = "Lưu thư viện" }: { postId: string | null; disabled?: boolean; onDraft?: (draft: GalleryDraft) => void; saveLabel?: string }) {
+export function PostGalleryPanel({ postId, disabled, onDraft, saveLabel = "Lưu thư viện", versions, onSaved }: { postId: string | null; disabled?: boolean; onDraft?: (draft: GalleryDraft) => void; saveLabel?: string; versions?: VersionLink; onSaved?: () => void }) {
 	const { can } = useAdmin();
 	const inputId = useId();
 	const alive = useRef(true);
@@ -60,13 +62,14 @@ export function PostGalleryPanel({ postId, disabled, onDraft, saveLabel = "Lưu 
 	});
 
 	const apply = useCallback((next: GalleryState) => {
+		versions?.read("gallery", next.version);
 		setState(next);
 		setItems(next.items);
 		setConflict(false);
 		setSaveError("");
 		setItemsError("");
 		setLoadError("");
-	}, []);
+	}, [versions]);
 
 	// The button path: asks again and replaces what is on screen with the newest saved gallery.
 	const reload = useCallback(async () => {
@@ -223,11 +226,18 @@ export function PostGalleryPanel({ postId, disabled, onDraft, saveLabel = "Lưu 
 		setItemsError("");
 		setSavedAt(false);
 		setPicked(null);
+		const write = async () => {
+			const version = versions?.version("gallery") ?? state.version;
+			const next = await api<GalleryState>("PUT", path(postId), { version, items: toEntries(items) });
+			versions?.wrote("gallery", version, next.version);
+			return next;
+		};
 		try {
-			const next = await api<GalleryState>("PUT", path(postId), { version: state.version, items: toEntries(items) });
+			const next = await (versions ? versions.inTurn(write) : write());
 			if (!alive.current) return;
+			onSaved?.();
 			setState(next);
-			setItems(next.items);
+			setItems((now) => (now === items ? next.items : now)); // what was changed while the save was on its way stays
 			setConflict(false);
 			setSavedAt(true);
 		} catch (caught) {
