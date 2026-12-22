@@ -1132,6 +1132,17 @@ html:has(.tq-center),
 	background: var(--tq-card);
 	border-top: 1px solid var(--tq-line);
 }
+.tq-pick-mode {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 12px;
+	margin-bottom: 10px;
+}
+.tq-pick-mode [aria-pressed="true"] {
+	background: var(--tq-accent-soft);
+	border-color: var(--tq-accent);
+}
 @media (forced-colors: active) {
 	.tq .tq-pick-box {
 		appearance: auto;

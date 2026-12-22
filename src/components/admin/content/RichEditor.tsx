@@ -6,8 +6,10 @@
 import { EditorContent, useEditor, useEditorState, type Editor, type JSONContent } from "@tiptap/react";
 import { useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from "react";
 import { MediaPicker } from "../media/MediaPicker";
+import type { MediaItem } from "../media/imageTools";
 import { Alert } from "../ui";
 import { readingStats } from "./localDraft";
+import { figuresFrom, insertFigures } from "./insertFigures";
 import { editorExtensions, FONT_FAMILIES, FONT_SIZES, LINE_HEIGHTS, type FigureAttrs, type QuoteVariant } from "./editorExtensions";
 
 export type EditorValue = { html: string; json: JSONContent };
@@ -460,17 +462,27 @@ function ImageForm({ editor, onDone }: { editor: Editor; onDone: () => void }) {
 	const [picked, setPicked] = useState<{ src: string; mediaId: string; alt: string } | null>(null);
 	const [alt, setAlt] = useState("");
 	const [caption, setCaption] = useState("");
+	const [many, setMany] = useState(false);
+	function pickOne(item: MediaItem) {
+		setPicked({ src: item.url, mediaId: item.id, alt: item.alt });
+		setAlt(item.alt);
+		setCaption(item.caption);
+	}
+	function pickMany(items: MediaItem[]) {
+		insertFigures(editor, figuresFrom(items));
+		onDone();
+	}
 	if (!picked) {
 		return (
 			<div style={formStyle}>
-				<MediaPicker
-					onPick={(item) => {
-						setPicked({ src: item.url, mediaId: item.id, alt: item.alt });
-						setAlt(item.alt);
-						setCaption(item.caption);
-					}}
-					onCancel={onDone}
-				/>
+				<div className="tq-pick-mode">
+					<button type="button" className="tq-btn tq-btn--secondary tq-btn--small" aria-pressed={many} onClick={() => setMany((now) => !now)}>
+						Chọn nhiều ảnh
+					</button>
+					<span className="tq-hint">{many ? "Mô tả và chú thích của từng ảnh lấy từ thư viện; sửa lại được trong bài." : "Đang chọn từng ảnh: bấm một ảnh để ghi mô tả và chú thích rồi chèn."}</span>
+				</div>
+				{/* The same picker in both modes: the search, the folder and the page stay when the mode changes. */}
+				<MediaPicker {...(many ? { onPickMany: pickMany } : { onPick: pickOne })} onCancel={onDone} />
 			</div>
 		);
 	}
