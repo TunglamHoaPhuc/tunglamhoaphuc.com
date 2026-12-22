@@ -17,8 +17,9 @@ const ROTATE_MS = 8000;
 
 const GOLD = "#F2C14E";
 const TITLE_FONT = "'UTM Niagara', 'Playfair Display', serif";
-const SUBTITLE_FONT = "'UTM ClassizismAntiqua', 'Playfair Display', serif";
 const BUTTON_FONT = "'UTM Avo', sans-serif";
+// Phụ đề (dòng phụ và đoạn chữ ngắn) của mọi khung: UTM Avo, chữ sáng, bóng tối nhẹ.
+const SUBTITLE_STYLE = { fontFamily: "'UTM Avo', sans-serif", fontWeight: "normal", color: "#FFF6E8", textShadow: "0 1px 4px rgba(0,0,0,0.55)" } as const;
 
 // Một khung: dòng nhỏ phía trên, tiêu đề, dòng phụ, đoạn chữ ngắn và nút. Khung đầu là h1 (HTML từ máy chủ), các khung sau là h2.
 const FrameView: FC<{ frame: HeroFrame; index: number; total: number; active: boolean }> = ({ frame, index, total, active }) => {
@@ -40,74 +41,76 @@ const FrameView: FC<{ frame: HeroFrame; index: number; total: number; active: bo
       aria-label={total > 1 ? `Khung ${index + 1} trên ${total}` : undefined}
       aria-hidden={active ? undefined : true}
       inert={!active}
-      className={`col-start-1 row-start-1 flex flex-col items-center justify-end md:justify-start gap-4 transition-opacity duration-700 motion-reduce:transition-none ${active ? "opacity-100" : "invisible opacity-0 pointer-events-none"}`}
+      className={`isolate col-start-1 row-start-1 flex flex-col items-center justify-end md:justify-start gap-4 transition-opacity duration-700 motion-reduce:transition-none ${active ? "opacity-100" : "invisible opacity-0 pointer-events-none"}`}
     >
-      {frame.overline && (
-        <p
-          className="text-xs sm:text-sm uppercase tracking-[0.25em] text-[#F2C14E] font-bold text-center"
-          style={{ fontFamily: BUTTON_FONT, textShadow: "0 1px 12px rgba(0,0,0,0.7)" }}
-        >
-          {frame.overline}
-        </p>
-      )}
+      {/* ── Cụm chữ: lớp tối mờ viền nằm ngay sau chữ để đọc được cả khi cảnh video sáng; phần video còn lại không bị tối thêm ── */}
+      <div className="relative flex flex-col items-center gap-4 max-w-full">
+        <div
+          aria-hidden="true"
+          className="absolute -inset-x-10 -inset-y-8 md:-inset-x-20 md:-inset-y-14 -z-10 rounded-[64px] md:rounded-[112px] pointer-events-none blur-2xl md:blur-3xl"
+          style={{ background: "rgba(18,11,6,0.6)" }}
+        />
+        {frame.overline && (
+          <p
+            className="text-xs sm:text-sm uppercase tracking-[0.25em] text-[#F2C14E] font-bold text-center"
+            style={{ fontFamily: BUTTON_FONT, textShadow: "0 1px 12px rgba(0,0,0,0.7)" }}
+          >
+            {frame.overline}
+          </p>
+        )}
 
-      {/* ── Tiêu đề chính & Phụ tiêu đề cân xứng hoàn hảo ── */}
-      <div className="inline-flex flex-col items-stretch max-w-full mx-auto select-none">
-        {/* Tiêu đề chính phông UTM Niagara */}
-        <Heading
-          className={`${titleClass} tracking-normal text-[#F2C14E] uppercase leading-none font-normal text-center`}
-          style={{
-            fontFamily: TITLE_FONT,
-            fontWeight: "normal",
-            textShadow: "0 0 36px rgba(242,193,78,0.8), 0 0 72px rgba(242,193,78,0.4)",
-          }}
-        >
-          {frame.title}
-        </Heading>
+        {/* ── Tiêu đề chính & Phụ tiêu đề cân xứng hoàn hảo ── */}
+        <div className="inline-flex flex-col items-stretch max-w-full mx-auto select-none">
+          {/* Tiêu đề chính phông UTM Niagara */}
+          <Heading
+            className={`${titleClass} tracking-normal text-[#F2C14E] uppercase leading-none font-normal text-center`}
+            style={{
+              fontFamily: TITLE_FONT,
+              fontWeight: "normal",
+              textShadow: "0 0 36px rgba(242,193,78,0.8), 0 0 72px rgba(242,193,78,0.4)",
+            }}
+          >
+            {frame.title}
+          </Heading>
 
-        {/* Phụ tiêu đề phông UTM Classizism Antiqua: Dạng không bold, chiều dài tự động căn đều khít 100% bằng tiêu đề "NƠI ĐỂ TRỞ VỀ" */}
-        {frame.subtitle && (longSubtitle ? (
-        <p
-          className="w-full text-center text-sm sm:text-base md:text-xl lg:text-2xl text-[#e3d2c1] uppercase font-normal leading-tight mt-2 sm:mt-3 tracking-[0.2em]"
-          style={{
-            fontFamily: SUBTITLE_FONT,
-            fontWeight: "normal",
-          }}
-        >
-          {frame.subtitle}
-        </p>
-        ) : (
-        <p
-          className="w-full text-sm sm:text-base md:text-xl lg:text-2xl text-[#e3d2c1] uppercase font-normal leading-tight mt-2 sm:mt-3"
-          style={{
-            fontFamily: SUBTITLE_FONT,
-            fontWeight: "normal",
-          }}
-        >
-          {/* Từng chữ cái nằm trong một thẻ riêng để dàn đều; người dùng trình đọc màn hình nghe cả dòng một lần. */}
-          <span className="sr-only">{frame.subtitle}</span>
-          <span aria-hidden="true" className="flex justify-between items-center">
-            {frame.subtitle.split("").map((char, i) => (
-              <span
-                key={i}
-                className={char === " " ? "inline-block w-2 sm:w-3.5 md:w-5" : "inline-block"}
-              >
-                {char}
-              </span>
-            ))}
-          </span>
-        </p>
-        ))}
+          {/* Phụ tiêu đề phông UTM Avo: Dạng không bold, chiều dài tự động căn đều khít 100% bằng tiêu đề "NƠI ĐỂ TRỞ VỀ" */}
+          {frame.subtitle && (longSubtitle ? (
+          <p
+            className="w-full text-center text-base md:text-xl lg:text-2xl uppercase font-normal leading-tight mt-2 sm:mt-3 tracking-[0.2em]"
+            style={SUBTITLE_STYLE}
+          >
+            {frame.subtitle}
+          </p>
+          ) : (
+          <p
+            className="w-full text-base md:text-xl lg:text-2xl uppercase font-normal leading-tight mt-2 sm:mt-3"
+            style={SUBTITLE_STYLE}
+          >
+            {/* Từng chữ cái nằm trong một thẻ riêng để dàn đều; người dùng trình đọc màn hình nghe cả dòng một lần. */}
+            <span className="sr-only">{frame.subtitle}</span>
+            <span aria-hidden="true" className="flex justify-between items-center">
+              {frame.subtitle.split("").map((char, i) => (
+                <span
+                  key={i}
+                  className={char === " " ? "inline-block w-2 sm:w-3.5 md:w-5" : "inline-block"}
+                >
+                  {char}
+                </span>
+              ))}
+            </span>
+          </p>
+          ))}
+        </div>
+
+        {frame.text && (
+          <p
+            className="max-w-2xl text-center text-base md:text-lg leading-relaxed line-clamp-3"
+            style={SUBTITLE_STYLE}
+          >
+            {frame.text}
+          </p>
+        )}
       </div>
-
-      {frame.text && (
-        <p
-          className="max-w-2xl text-center text-sm sm:text-base md:text-lg text-[#e3d2c1] leading-relaxed line-clamp-2 sm:line-clamp-3"
-          style={{ textShadow: "0 1px 14px rgba(0,0,0,0.75)" }}
-        >
-          {frame.text}
-        </p>
-      )}
 
       {frame.cta && <FrameButton cta={frame.cta} />}
     </div>
