@@ -895,3 +895,78 @@ export const quote = sqliteTable("quote", {
 	deletedAt: text("deleted_at"),
 	deletedBy: text("deleted_by"),
 });
+
+// ---------------------------------------------------------------- RV-33: yearly occasions (dòng sự kiện) and their holdings (kỳ)
+
+/** Dòng sự kiện: an occasion that comes back every year ("Vu Lan"). Its holdings are `eventInstance` rows. */
+export const eventSeries = sqliteTable(
+	"event_series",
+	{
+		id: text("id").primaryKey(),
+		slug: text("slug").notNull(),
+		title: text("title").notNull(),
+		description: text("description").notNull().default(""),
+		coverMediaId: text("cover_media_id").references(() => media.id),
+		position: position(),
+		/** "published" shows on the site (once a holding is published); "draft" does not. */
+		status: text("status", { enum: ["published", "draft"] }).notNull().default("published"),
+		createdAt: text("created_at"),
+		updatedAt: text("updated_at"),
+		...audited(),
+	},
+	(table) => [uniqueIndex("event_series_slug").on(table.slug).where(sql`${table.deletedAt} IS NULL`)],
+);
+
+/**
+ * Kỳ: one holding of an occasion ("Vu Lan 2026"). The document (src/libs/eventSeries/document.ts) is kept twice: the draft the editors
+ * work on and the copy the public site reads. `title`, `startDate` and `endDate` follow the draft (admin lists only).
+ */
+export const eventInstance = sqliteTable(
+	"event_instance",
+	{
+		id: text("id").primaryKey(),
+		seriesId: text("series_id")
+			.notNull()
+			.references(() => eventSeries.id),
+		slug: text("slug").notNull(),
+		title: text("title").notNull(),
+		startDate: text("start_date").notNull(),
+		endDate: text("end_date").notNull(),
+		status: text("status", { enum: ["draft", "published", "hidden"] }).notNull().default("draft"),
+		draftJson: json<unknown>("draft_json").notNull(),
+		publishedJson: json<unknown>("published_json"),
+		publishedAt: text("published_at"),
+		firstPublishedAt: text("first_published_at"),
+		/** Part of every preview link: a new value ends the links given out before. */
+		previewNonce: text("preview_nonce").notNull(),
+		/** Set while somebody is publishing (ISO, UTC); one older than two minutes is a publish that died. */
+		publishingAt: text("publishing_at"),
+		createdAt: text("created_at"),
+		updatedAt: text("updated_at"),
+		...audited(),
+	},
+	(table) => [
+		uniqueIndex("event_instance_slug").on(table.seriesId, table.slug).where(sql`${table.deletedAt} IS NULL`),
+		index("event_instance_dates").on(table.seriesId, table.startDate),
+	],
+);
+
+/** The calendar events and posts of a holding. `managed` = made and kept up by it; otherwise it was there already and is never written to. */
+export const eventInstanceLink = sqliteTable(
+	"event_instance_link",
+	{
+		instanceId: text("instance_id")
+			.notNull()
+			.references(() => eventInstance.id),
+		entityType: text("entity_type", { enum: ["calendar_event", "post"] }).notNull(),
+		entityId: text("entity_id").notNull(),
+		role: text("role", { enum: ["event", "news", "talk", "linked"] }).notNull(),
+		/** The talk (EventTalk.key) a "talk" post is made from; empty for the other roles. */
+		talkKey: text("talk_key").notNull().default(""),
+		managed: boolean("managed").notNull().default(false),
+		/** What the holding last wrote to the record, by field: only a field that differs from it is written again. */
+		synced: json<Record<string, unknown>>("synced").notNull().default(EMPTY_OBJECT),
+		position: position(),
+	},
+	(table) => [primaryKey({ columns: [table.entityType, table.entityId] }), index("event_instance_link_instance").on(table.instanceId)],
+);

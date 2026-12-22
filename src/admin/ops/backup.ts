@@ -27,7 +27,7 @@ const SECRET_COLUMN = /^(password_hash|secret\w*|recovery\w*|\w*_secret|\w*_toke
 
 const PAGE = 500;
 /** Tables with big rows are read in smaller pages. */
-const SMALL_PAGE: Record<string, number> = { revision: 20, post: 100, teaching_article: 100, page: 100, audit_log: 200 };
+const SMALL_PAGE: Record<string, number> = { revision: 20, post: 100, teaching_article: 100, page: 100, audit_log: 200, event_instance: 20, event_instance_link: 20 };
 const SAFE_NAME = /^[A-Za-z0-9_]+$/;
 
 type TableInfo = { name: string; columns: string[] };
