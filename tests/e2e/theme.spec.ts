@@ -56,7 +56,8 @@ test("titles use UTM Niagara, headings Noto Serif and text Be Vietnam Pro, with 
 			body: getComputedStyle(document.body).fontFamily.split(",")[0].replaceAll('"', ""),
 			title: getComputedStyle(document.querySelector(".tlhp-news .sec-title")!).fontFamily.split(",")[0].replaceAll('"', ""),
 			titleLoaded: (await document.fonts.load('400 72px "UTM Niagara"', vietnamese)).length > 0,
-			heading: getComputedStyle(document.querySelector("h3")!).fontFamily.split(",")[0].replaceAll('"', ""),
+			// A card of "Con đường tu học": that block is always there, while the first h3 of the page depends on whether an event is coming up.
+			heading: getComputedStyle(document.querySelector(".tj-service-section.service-2 h3")!).fontFamily.split(",")[0].replaceAll('"', ""),
 			serifVietnamese: await coversVietnamese('600 32px "Noto Serif"'),
 			sansVietnamese: await coversVietnamese('400 18px "Be Vietnam Pro"'),
 		};

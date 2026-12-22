@@ -7,8 +7,9 @@ import { useCallback, useEffect, useId, useRef, useState, type ChangeEvent, type
 import { api, ApiClientError } from "../api";
 import { useAdmin } from "../AdminProvider";
 import { appendVariants, formatBytes, postForm, prepareImage, type MediaItem } from "../media/imageTools";
+import { MediaPicker } from "../media/MediaPicker";
 import { Alert, Button, errorText, Loading } from "../ui";
-import { BATCH_MAX, capAt, GALLERY_MAX, galleryDirty, mergeUploaded, moveItem, PARALLEL, removeItem, sizeSaving, toEntries, type GalleryItem, type GalleryState } from "./logic";
+import { addPicked, BATCH_MAX, capAt, GALLERY_MAX, galleryDirty, mergeUploaded, moveItem, PARALLEL, pickedMessage, removeItem, sizeSaving, toEntries, type GalleryItem, type GalleryState } from "./logic";
 
 type Status = "waiting" | "preparing" | "uploading" | "done" | "duplicate" | "error";
 type Row = { key: number; name: string; status: Status; message: string; before: number; after: number | null };
@@ -18,16 +19,24 @@ const TITLE_MAX = 200;
 const CAPTION_MAX = 1000;
 
 let rowKey = 0;
+/** What the panel starts from on the "Thêm bài" screen: no post yet, so nothing is read or written here. */
+const NOTHING_SAVED: GalleryState = { postId: "", albumId: null, version: 0, items: [], canUpdate: true };
+/** The list of a post that does not exist yet: the screen that makes the post holds it and writes it. */
+export type GalleryDraft = { items: GalleryItem[]; uploading: boolean };
 const path = (postId: string) => `posts/${encodeURIComponent(postId)}/gallery`;
 const toItem = (media: MediaItem): GalleryItem => ({ mediaId: media.id, title: "", caption: "", url: media.url, thumbUrl: media.thumbUrl, width: media.width, height: media.height, sizeBytes: media.sizeBytes });
 
-export function PostGalleryPanel({ postId, disabled }: { postId: string; disabled?: boolean }) {
+/**
+ * With `postId` the panel reads and saves the gallery of that post by itself. With `postId` null (a new post) it only keeps the list and
+ * tells it to `onDraft`; `saveLabel` is the name of the button of that screen that writes it.
+ */
+export function PostGalleryPanel({ postId, disabled, onDraft, saveLabel = "Lưu thư viện" }: { postId: string | null; disabled?: boolean; onDraft?: (draft: GalleryDraft) => void; saveLabel?: string }) {
 	const { can } = useAdmin();
 	const inputId = useId();
 	const alive = useRef(true);
-	const [state, setState] = useState<GalleryState | null>(null);
+	const [state, setState] = useState<GalleryState | null>(postId ? null : NOTHING_SAVED);
 	const [items, setItems] = useState<GalleryItem[]>([]);
-	const [loading, setLoading] = useState(true);
+	const [loading, setLoading] = useState(postId !== null);
 	const [loadError, setLoadError] = useState("");
 	const [saving, setSaving] = useState(false);
 	const [saveError, setSaveError] = useState("");
@@ -41,6 +50,14 @@ export function PostGalleryPanel({ postId, disabled }: { postId: string; disable
 	const [dragIndex, setDragIndex] = useState<number | null>(null);
 	const [dropIndex, setDropIndex] = useState<number | null>(null);
 	const [live, setLive] = useState("");
+	const [picking, setPicking] = useState(false);
+	const [picked, setPicked] = useState<{ kind: "success" | "warning"; text: string } | null>(null);
+	const pickButton = useRef<HTMLButtonElement>(null);
+	// The list as it is now: an upload that ends after pictures were picked from the library counts them too.
+	const itemsRef = useRef(items);
+	useEffect(() => {
+		itemsRef.current = items;
+	});
 
 	const apply = useCallback((next: GalleryState) => {
 		setState(next);
@@ -53,6 +70,7 @@ export function PostGalleryPanel({ postId, disabled }: { postId: string; disable
 
 	// The button path: asks again and replaces what is on screen with the newest saved gallery.
 	const reload = useCallback(async () => {
+		if (!postId) return;
 		setLoading(true);
 		try {
 			const next = await api<GalleryState>("GET", path(postId));
@@ -66,20 +84,26 @@ export function PostGalleryPanel({ postId, disabled }: { postId: string; disable
 
 	useEffect(() => {
 		alive.current = true;
-		api<GalleryState>("GET", path(postId))
-			.then((next) => {
-				if (alive.current) apply(next);
-			})
-			.catch((caught) => {
-				if (alive.current) setLoadError(errorText(caught));
-			})
-			.finally(() => {
-				if (alive.current) setLoading(false);
-			});
+		if (postId) {
+			api<GalleryState>("GET", path(postId))
+				.then((next) => {
+					if (alive.current) apply(next);
+				})
+				.catch((caught) => {
+					if (alive.current) setLoadError(errorText(caught));
+				})
+				.finally(() => {
+					if (alive.current) setLoading(false);
+				});
+		}
 		return () => {
 			alive.current = false;
 		};
 	}, [postId, apply]);
+
+	useEffect(() => {
+		onDraft?.({ items, uploading });
+	}, [onDraft, items, uploading]);
 
 	const editable = !disabled && !!state?.canUpdate && can("postGallery", "update");
 	const dirty = state ? galleryDirty(items, state.items) : false;
@@ -89,6 +113,18 @@ export function PostGalleryPanel({ postId, disabled }: { postId: string; disable
 		setItems(change);
 		setSavedAt(false);
 	};
+
+	function closePicker() {
+		setPicking(false);
+		pickButton.current?.focus();
+	}
+
+	function pickMany(chosen: MediaItem[]) {
+		const result = addPicked(items, chosen.map(toItem));
+		if (result.added) edit(() => result.items);
+		setPicked({ kind: result.duplicates || result.dropped ? "warning" : "success", text: pickedMessage(result) });
+		closePicker();
+	}
 
 	function move(from: number, to: number, label: string) {
 		if (to < 0 || to >= items.length || from === to) return;
@@ -140,6 +176,7 @@ export function PostGalleryPanel({ postId, disabled }: { postId: string; disable
 			return;
 		}
 		const files = chosen.slice(0, take);
+		setPicked(null);
 		setNotice(files.length < chosen.length ? `Mỗi lần chỉ thêm tối đa ${Math.min(BATCH_MAX, room)} ảnh; ${chosen.length - files.length} ảnh còn lại chưa được tải. Hãy chọn lại phần còn lại sau.` : "");
 		const entries = files.map((file) => ({ key: ++rowKey, file }));
 		setRows(entries.map(({ key, file }): Row => ({ key, name: file.name, status: "waiting", message: "", before: file.size, after: null })));
@@ -160,8 +197,10 @@ export function PostGalleryPanel({ postId, disabled }: { postId: string; disable
 		if (!alive.current) return;
 		const got = results.filter((r): r is GalleryItem => r !== null);
 		if (got.length) {
+			const over = mergeUploaded(itemsRef.current, got).length - GALLERY_MAX;
+			if (over > 0) setNotice(`Thư viện chứa tối đa ${GALLERY_MAX} ảnh: ${over} ảnh vừa tải không được thêm vào bài (vẫn nằm trong thư viện media).`);
 			edit((old) => capAt(mergeUploaded(old, got), GALLERY_MAX));
-			setLive(`Đã thêm ${got.length} ảnh vào danh sách. Bấm "Lưu thư viện" để ghi vào bài.`);
+			setLive(`Đã thêm ${got.length} ảnh vào danh sách. Bấm "${saveLabel}" để ghi vào bài.`);
 		}
 	}
 
@@ -178,11 +217,12 @@ export function PostGalleryPanel({ postId, disabled }: { postId: string; disable
 	}
 
 	async function save() {
-		if (!state || saving) return;
+		if (!postId || !state || saving) return;
 		setSaving(true);
 		setSaveError("");
 		setItemsError("");
 		setSavedAt(false);
+		setPicked(null);
 		try {
 			const next = await api<GalleryState>("PUT", path(postId), { version: state.version, items: toEntries(items) });
 			if (!alive.current) return;
@@ -230,11 +270,16 @@ export function PostGalleryPanel({ postId, disabled }: { postId: string; disable
 					<label htmlFor={inputId} className="tq-label">Chọn ảnh thêm vào thư viện (JPEG, PNG, WebP, GIF; tối đa {BATCH_MAX} ảnh mỗi lần)</label>
 					<input id={inputId} type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif" onChange={onChoose} disabled={uploading || full} />
 					<p className="tq-hint">Ảnh được thu nhỏ và nén trước khi tải. Thư viện chứa tối đa {GALLERY_MAX} ảnh; hiện có {items.length}.</p>
+					<button ref={pickButton} type="button" className="tq-btn tq-btn--secondary tq-pick-open" aria-expanded={picking} disabled={full && !picking} onClick={() => setPicking((now) => !now)}>
+						Chọn nhiều ảnh từ kho Media
+					</button>
 				</div>
 			) : (
 				<Alert kind="info">Bạn chỉ xem được thư viện ảnh của bài này.</Alert>
 			)}
 
+			{editable && picking ? <MediaPicker onPickMany={pickMany} onCancel={closePicker} /> : null}
+			{picked ? <Alert kind={picked.kind}>{picked.text}</Alert> : null}
 			{notice ? <Alert kind="warning">{notice}</Alert> : null}
 
 			{rows.length ? (
@@ -347,7 +392,8 @@ export function PostGalleryPanel({ postId, disabled }: { postId: string; disable
 
 			<p className="tq-gal-sr" role="status" aria-live="polite">{live}</p>
 
-			{editable ? (
+			{editable && !postId ? <p className="tq-hint">Ảnh ở đây được ghi vào bài khi bạn bấm “{saveLabel}”. Gỡ ảnh chỉ gỡ khỏi bài, ảnh vẫn nằm trong thư viện media.</p> : null}
+			{editable && postId ? (
 				<div className="tq-gal-save">
 					<Button onClick={() => void save()} busy={saving} disabled={!dirty || uploading}>Lưu thư viện</Button>
 					<span className="tq-muted" role="status">{dirty ? "Có thay đổi chưa lưu." : "Không có thay đổi."}</span>

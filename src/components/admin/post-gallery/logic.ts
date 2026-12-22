@@ -36,6 +36,26 @@ export function mergeUploaded(items: readonly GalleryItem[], uploaded: readonly 
 
 export const capAt = <T>(items: readonly T[], max: number): T[] => items.slice(0, Math.max(0, max));
 
+/** Adds pictures picked from the library after the ones there: a repeated picture is left out, then what goes past `max`; both are counted. */
+export function addPicked(items: readonly GalleryItem[], picked: readonly GalleryItem[], max = GALLERY_MAX): { items: GalleryItem[]; added: number; duplicates: number; dropped: number } {
+	const merged = mergeUploaded(items, picked);
+	const fresh = merged.length - items.length;
+	const kept = capAt(merged, Math.max(max, items.length));
+	const added = kept.length - items.length;
+	return { items: kept, added, duplicates: picked.length - fresh, dropped: fresh - added };
+}
+
+/** What the person is told after picking: how many went in, and how many did not and why. */
+export function pickedMessage({ added, duplicates, dropped }: { added: number; duplicates: number; dropped: number }, max = GALLERY_MAX): string {
+	return [
+		added ? `Đã thêm ${added} ảnh vào danh sách.` : "Không thêm ảnh nào.",
+		duplicates ? `${duplicates} ảnh đã có trong bài nên được bỏ qua.` : "",
+		dropped ? `${dropped} ảnh bị bỏ vì thư viện chứa tối đa ${max} ảnh.` : "",
+	]
+		.filter(Boolean)
+		.join(" ");
+}
+
 /** Percent saved by the optimisation, rounded; never negative. */
 export function sizeSaving(before: number, after: number): number {
 	if (!(before > 0) || after >= before) return 0;

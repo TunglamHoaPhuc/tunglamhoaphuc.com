@@ -323,7 +323,21 @@ test.describe("home hero picture", () => {
 		await open(page, isMobile ? 412 : 1440, isMobile ? 839 : 900);
 		// Asked for from <head>, and only the one size this screen shows.
 		await expect(page.locator('head link[rel="preload"][as="image"][fetchpriority="high"]')).toHaveCount(2);
-		expect([...new Set(fetched)]).toEqual([isMobile ? "/images/hero/toan-canh-chua-doc-760.webp" : "/images/hero/toan-canh-chua-1920.webp"]);
+		const wanted = isMobile ? "/images/hero/toan-canh-chua-doc-760.webp" : "/images/hero/toan-canh-chua-1920.webp";
+		expect(fetched[0]).toBe(wanted);
+		// Lời chào, further down, shows the upright crop as a lazy picture of its own. It comes near enough to be fetched when "Khóa tu sắp tới"
+		// has nothing to show, so what such a picture outside the hero asked for by itself is told apart from what the hero and <head> asked for.
+		const { byHero, elsewhere } = await page.evaluate(() => {
+			const big = /toan-canh-chua-(?!nho)/;
+			const pathOf = (url: string) => new URL(url).pathname;
+			const shown = [...document.images].filter((img) => big.test(img.currentSrc));
+			const inHero = shown.filter((img) => img.closest(".tlhp-hero")).map((img) => pathOf(img.currentSrc));
+			// "link" is a preload, "css" a background: neither is a picture that a block further down shows.
+			const notByImg = (performance.getEntriesByType("resource") as PerformanceResourceTiming[]).filter((entry) => big.test(entry.name) && entry.initiatorType !== "img").map((entry) => pathOf(entry.name));
+			return { byHero: [...new Set([...inHero, ...notByImg])], elsewhere: shown.filter((img) => !img.closest(".tlhp-hero") && img.loading === "lazy").map((img) => pathOf(img.currentSrc)) };
+		});
+		expect(byHero).toEqual([wanted]);
+		expect(fetched.filter((path) => path !== wanted && !elsewhere.includes(path))).toEqual([]);
 		const first = hero(page).locator(".tj-slider-item").first().locator("img");
 		await expect(first).toHaveAttribute("fetchpriority", "high");
 		await expect(first).toHaveAttribute("loading", "eager");
