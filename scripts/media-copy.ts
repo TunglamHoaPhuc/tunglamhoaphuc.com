@@ -17,7 +17,8 @@
 import { execFile } from "node:child_process";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { extname, join } from "node:path";
+import { extname, join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import sharp from "sharp";
 
@@ -129,7 +130,7 @@ async function listBucket(): Promise<Map<string, number>> {
 
 // ---- one picture ----------------------------------------------------------------------
 
-async function download(source: string): Promise<{ buffer: Buffer; contentType: string } | { fail: Omit<Failure, "key" | "source"> }> {
+export async function download(source: string): Promise<{ buffer: Buffer; contentType: string } | { fail: Omit<Failure, "key" | "source"> }> {
 	let last: Omit<Failure, "key" | "source"> = { kind: "network", detail: "" };
 	for (let attempt = 0; attempt < 2; attempt++) {
 		try {
@@ -148,7 +149,7 @@ async function download(source: string): Promise<{ buffer: Buffer; contentType: 
 }
 
 /** The bytes to store: metadata removed and size capped, or the original bytes when there is nothing to remove. */
-async function clean(buffer: Buffer, type: string): Promise<{ buffer: Buffer; changed: boolean }> {
+export async function clean(buffer: Buffer, type: string): Promise<{ buffer: Buffer; changed: boolean }> {
 	if (!/^image\/(jpeg|png|webp|avif|tiff)$/.test(type)) return { buffer, changed: false };
 	const image = sharp(buffer, { failOn: "none", limitInputPixels: false });
 	const meta = await image.metadata();
@@ -168,11 +169,28 @@ async function clean(buffer: Buffer, type: string): Promise<{ buffer: Buffer; ch
 	return longest <= MAX_SIDE && out.length >= buffer.length && !meta.exif ? { buffer, changed: false } : { buffer: out, changed: true };
 }
 
-function contentTypeOf(key: string, served: string): string {
+export function contentTypeOf(key: string, served: string): string {
 	const byExtension = CONTENT_TYPES[extname(key).toLowerCase()];
 	const clean = served.split(";")[0].trim().toLowerCase();
 	if (byExtension && (!clean || clean === "application/octet-stream" || clean.startsWith("text/"))) return byExtension;
 	return clean || byExtension || "application/octet-stream";
+}
+
+/** Puts a file in the bucket; throws the API's answer after four attempts. It overwrites: the caller has looked first. */
+export async function putFile(key: string, file: string, type: string): Promise<void> {
+	for (let attempt = 0; ; attempt++) {
+		try {
+			await cf(["r2", "objects", "put", key, "--bucket-name", BUCKET, "--file", file, "--content-type", type]);
+			return;
+		} catch (error) {
+			if (attempt >= 3) {
+				const err = error as { stderr?: string; stdout?: string; message?: string };
+				throw new Error((err.stderr || err.stdout || err.message || String(error)).replace(/\s+/g, " ").slice(0, 300), { cause: error });
+			}
+			// The API pushes back when asked too fast: wait a little longer each time.
+			await new Promise((resolve) => setTimeout(resolve, 2000 * (attempt + 1)));
+		}
+	}
 }
 
 // ---- main -----------------------------------------------------------------------------
@@ -250,19 +268,10 @@ async function main() {
 		}
 		const file = join(tmp, `${slot}${extname(item.key).toLowerCase()}`);
 		writeFileSync(file, body);
-		for (let attempt = 0; ; attempt++) {
-			try {
-				await cf(["r2", "objects", "put", item.key, "--bucket-name", BUCKET, "--file", file, "--content-type", type]);
-				break;
-			} catch (error) {
-				if (attempt >= 3) {
-					const err = error as { stderr?: string; stdout?: string; message?: string };
-					const detail = (err.stderr || err.stdout || err.message || String(error)).replace(/\s+/g, " ").slice(0, 300);
-					return void failures.push({ key: item.key, source: item.source, kind: "upload", detail });
-				}
-				// The API pushes back when asked too fast: wait a little longer each time.
-				await new Promise((resolve) => setTimeout(resolve, 2000 * (attempt + 1)));
-			}
+		try {
+			await putFile(item.key, file, type);
+		} catch (error) {
+			return void failures.push({ key: item.key, source: item.source, kind: "upload", detail: error instanceof Error ? error.message : String(error) });
 		}
 		stats.copied++;
 		stats.bytesIn += fetched.buffer.length;
@@ -290,7 +299,10 @@ async function main() {
 	console.log(`Dung lượng: tải về ${(stats.bytesIn / 1e9).toFixed(2)} GB, ghi vào R2 ${(stats.bytesOut / 1e9).toFixed(2)} GB. Báo cáo: ${join(OUT, "bao-cao-loi.json")}`);
 }
 
-main().catch((error) => {
-	console.error(error instanceof Error ? error.message : error);
-	process.exit(1);
-});
+// Only when run itself: media-originals.ts takes download, clean, contentTypeOf and putFile from here.
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+	main().catch((error) => {
+		console.error(error instanceof Error ? error.message : error);
+		process.exit(1);
+	});
+}

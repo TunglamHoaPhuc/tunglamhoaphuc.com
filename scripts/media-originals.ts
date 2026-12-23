@@ -1,25 +1,34 @@
 // Album pictures that point at a resized WordPress copy ("1-3-668x444.jpg") are pointed at their original ("1-3.jpg").
-// docs/van-hanh/anh.md, "Trỏ ảnh về bản gốc". This script only READS D1 and R2; `sql` writes files that a person applies.
+// docs/van-hanh/anh.md, "Trỏ ảnh về bản gốc". D1 is only ever READ; `sql` writes files that a person applies.
+// `copy` is the one command that writes to R2, and only new keys.
 //
 //   npx tsx scripts/media-originals.ts plan  --out=<dir> [--post=<id>] [--limit=N] [--rows=<media.json> [--albums=<album_item.json>]] [--check-source=N]
+//   npx tsx scripts/media-originals.ts copy  --missing=<dir>/missing-in-r2.json --manifest=<copy.jsonl> [--limit=N] [--concurrency=3] [--dry-run]
 //   npx tsx scripts/media-originals.ts sql   --plan=<dir>/plan.json --manifest=<a.jsonl>[,<b.jsonl>] --out=<dir> [--batch-size=250]
 //   npx tsx scripts/media-originals.ts check [--max=N] [--max-missing=N] [--post=<id>] [--rows=<media.json>]
 //
-// Order of work, never another: originals in R2, then variants (media-variants.mjs --keys-file), then `sql`, then apply. A row switched before
+// Order of work, never another: plan, copy, plan again, variants (media-variants.mjs --keys-file), sql, apply, check. A row switched before
 // its variants exist makes every tile download the 200-400 KB original.
 //
 // plan   writes plan.json, keys.txt (originals that are in R2: the --keys-file) and missing-in-r2.json (originals R2 lacks, with the
 //        B2 / WordPress address the site falls back to). --check-source=N asks that address (HEAD) for at most N of the missing ones.
+// copy   B2 -> R2 for the originals of missing-in-r2.json, stored the way media-copy.ts stores a picture (no EXIF, longest side 2560). Never
+//        overwrites; checks the picture before the put and the stored object after it. Run it again to go on where it stopped. The keys it
+//        put are appended to <manifest>.rollback-keys.txt before each put. Exit code 1 when any picture failed.
 // sql    writes apply-NNN.json and rollback-NNN.json (arrays of { sql }, values inside the SQL as `import --batches` does, because D1 takes
 //        100 bound values a statement) and skipped.json (every row left alone, with the reason).
 // check  exit code 1 when more than --max rows (default 0) still point at a resized copy whose original is in R2, or more than --max-missing
 //        rows have an original that R2 lacks (not judged unless given). Exit code 2: the audit itself failed.
 import { execFile } from "node:child_process";
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { createHash } from "node:crypto";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
+import sharp from "sharp";
 import { hasVariants, MEDIA_BASE, mediaSource, mediaUrl } from "../src/libs/content/media";
+import { clean, contentTypeOf, download, putFile } from "./media-copy";
 
 const D1_ID = "dfee6bc6-9acf-4fcf-b25c-3ca1535c689a";
 const ACCOUNT = "b91a395bd9b7ab86ef4cba41d1d828ae";
@@ -340,6 +349,142 @@ export async function listFolders(folders: string[], page: (folder: string, afte
 const listPage = async (folder: string, after: string) =>
 	JSON.parse(await cf(["r2", "objects", "list", "--bucket-name", BUCKET, "--per-page", "1000", "--prefix", folder, ...(after ? ["--start-after", after] : [])])) as { key: string; size: number; etag: string }[];
 
+// ---------------------------------------------------------------- copying originals into R2
+
+/** One line of the copy manifest. "putting" is written before the put, with what the object must be, so a run that was cut off can be judged. */
+export type CopyRecord = { key: string; status: "putting" | "copied" | "exists" | "failed"; size?: number; md5?: string; W?: number; H?: number; reason?: string; at: string };
+export type CopyStore = {
+	/** The object at exactly this key, or `null`. */
+	stat(key: string): Promise<Stored | null>;
+	put(key: string, body: Buffer, type: string): Promise<void>;
+};
+export type CopyJob = { object: string; sizes: { w: number; h: number }[] };
+type Fetched = { buffer: Buffer; contentType: string };
+export type CopyIo = { store: CopyStore; fetchSource(url: string): Promise<Fetched>; log(record: CopyRecord): void; remember(key: string): void; say(line: string): void };
+export type CopyResult = { copied: number; already: number; failed: number; bytes: number; sourceBytes: number };
+
+/** Why nothing may ever be put at this key, or `null`. */
+export function badKey(object: string): string | null {
+	if (object.includes("@")) return "key contains @ (reserved for variants)";
+	if (parseResized(object)) return "key is a resized copy, not an original";
+	if (object.split("/").some((part) => !part || part === "." || part === "..") || object.includes("..")) return "key has an empty or dotted part";
+	if (!hasVariants(object) || !sourceOf(object)) return "key is outside the folders this script works on";
+	return null;
+}
+
+/** One job per file, however many rows lead to it, with every size its copies have. */
+export function copyJobs(missing: Missing[]): CopyJob[] {
+	const jobs = new Map<string, CopyJob>();
+	for (const { object, from } of missing) {
+		const parsed = parseResized(from);
+		if (!object || !parsed) throw new Error(`not an entry of missing-in-r2.json: ${JSON.stringify({ object, from }).slice(0, 200)}`);
+		const job = jobs.get(object) ?? { object, sizes: [] };
+		job.sizes.push({ w: parsed.w, h: parsed.h });
+		jobs.set(object, job);
+	}
+	return [...jobs.values()];
+}
+
+/** Later lines win; "putting" is kept apart, for it says what this script itself sent to a key. */
+export function readCopyManifest(text: string): { last: Map<string, CopyRecord>; sent: Map<string, CopyRecord> } {
+	const last = new Map<string, CopyRecord>();
+	const sent = new Map<string, CopyRecord>();
+	for (const line of text.split(/\r?\n/)) {
+		if (!line.trim()) continue;
+		let record: CopyRecord;
+		try {
+			record = JSON.parse(line) as CopyRecord;
+		} catch {
+			continue; // cut off in the middle of a line
+		}
+		last.set(record.key, record);
+		if (record.status === "putting") sent.set(record.key, record);
+	}
+	return { last, sent };
+}
+
+/** R2's etag of a plain put is the MD5 of the body; any other form of etag is not judged. */
+const sameObject = (stored: Stored, size: number | undefined, md5: string | undefined) => stored.size === size && (!/^[0-9a-f]{32}$/.test(stored.etag) || stored.etag === md5);
+
+/** The picture as it will be stored, or an error that says why it must not be. */
+async function preparePicture(job: CopyJob, fetched: Fetched): Promise<{ body: Buffer; type: string; W: number; H: number }> {
+	const type = contentTypeOf(job.object, fetched.contentType);
+	// A full decode: a page of HTML and a file that stops half-way both fail here. (clean() itself forgives broken files.)
+	await sharp(fetched.buffer, { failOn: "truncated", limitInputPixels: false }).stats();
+	const { buffer: body } = await clean(fetched.buffer, type);
+	const { info } = await sharp(body, { failOn: "truncated", limitInputPixels: false }).rotate().raw().toBuffer({ resolveWithObject: true });
+	const { width: W, height: H } = info;
+	const fits = job.sizes.some(({ w, h }) => W > w && H > h && Math.abs(W / H / (w / h) - 1) <= RATIO_TOLERANCE);
+	if (!fits) throw new Error(`picture is ${W}x${H}: not a larger one of the same shape as ${job.sizes.map(({ w, h }) => `${w}x${h}`).join(", ")}`);
+	return { body, type, W, H };
+}
+
+/**
+ * Copies the jobs that are not done yet. A key that holds anything is never written: if this script sent it (the manifest knows its size and
+ * MD5) and it matches, it counts as copied; if it does not match what was sent, that is a failure for a person to look at.
+ */
+export async function copyAll(jobs: CopyJob[], history: ReturnType<typeof readCopyManifest>, io: CopyIo, options: { concurrency: number; limit?: number; dryRun: boolean; now?: () => Date }): Promise<CopyResult> {
+	const result: CopyResult = { copied: 0, already: 0, failed: 0, bytes: 0, sourceBytes: 0 };
+	const at = () => (options.now?.() ?? new Date()).toISOString();
+	const log = (record: Omit<CopyRecord, "at">) => {
+		if (!options.dryRun) io.log({ ...record, at: at() });
+	};
+	const finished = (job: CopyJob) => ["copied", "exists"].includes(history.last.get(job.object)?.status ?? "");
+	const open = jobs.filter((job) => !finished(job));
+	result.already = jobs.length - open.length;
+	const todo = open.slice(0, options.limit ?? open.length);
+	let done = 0;
+	await pool(todo, options.concurrency, async (job) => {
+		const key = job.object;
+		const say = (line: string) => io.say(`[${++done}/${todo.length}] ${key}: ${line}`);
+		const occupied = (stored: Stored) => {
+			const sent = history.sent.get(key);
+			if (sent && !sameObject(stored, sent.size, sent.md5)) throw new Error(`object in R2 (${stored.size} B) is not what an earlier run sent (${sent.size} B); left as it is`);
+			log({ key, status: sent ? "copied" : "exists", size: stored.size });
+			result.already++;
+			say("already in R2, left as it is");
+		};
+		try {
+			const refused = badKey(key);
+			if (refused) throw new Error(refused);
+			const before = await io.store.stat(key);
+			if (before) return occupied(before);
+			// The address is worked out from the key, not read from the file: what is stored at a key is always that key's picture.
+			const fetched = await io.fetchSource(sourceOf(key)!);
+			const { body, type, W, H } = await preparePicture(job, fetched);
+			const md5 = createHash("md5").update(body).digest("hex");
+			if (!options.dryRun) {
+				// Again, right before the put: the download took time, and the API has no "only when absent".
+				const now = await io.store.stat(key);
+				if (now) return occupied(now);
+				io.remember(key);
+				log({ key, status: "putting", size: body.length, md5, W, H });
+				await io.store.put(key, body, type);
+				const after = await io.store.stat(key);
+				if (!after || !sameObject(after, body.length, md5)) throw new Error(`after the put R2 has ${after ? `${after.size} B, etag ${after.etag}` : "nothing"}, sent ${body.length} B, md5 ${md5}`);
+				log({ key, status: "copied", size: body.length, md5, W, H });
+			}
+			result.copied++;
+			result.bytes += body.length;
+			result.sourceBytes += fetched.buffer.length;
+			say(`${W}x${H} ${body.length} B ${options.dryRun ? "would be copied" : "copied"}`);
+		} catch (error) {
+			const reason = (error instanceof Error ? error.message : String(error)).slice(0, 300);
+			result.failed++;
+			log({ key, status: "failed", reason });
+			say(`FAILED ${reason}`);
+		}
+	});
+	return result;
+}
+
+const statObject = async (key: string): Promise<Stored | null> => {
+	// The key itself sorts before everything else that starts with it.
+	const page = JSON.parse(await cf(["r2", "objects", "list", "--bucket-name", BUCKET, "--per-page", "2", "--prefix", key])) as { key: string; size: number; etag: string }[];
+	const found = page.find((object) => object.key === key);
+	return found ? { size: found.size, etag: found.etag } : null;
+};
+
 /** Whether the file is where the site falls back to; a missing original can then be copied into R2. */
 async function checkSource(missing: Missing[], limit: number): Promise<void> {
 	const distinct = [...new Set(missing.flatMap((m) => (m.source ? [m.source] : [])))];
@@ -359,6 +504,7 @@ async function checkSource(missing: Missing[], limit: number): Promise<void> {
 
 const VALUE_FLAGS: Record<string, string[]> = {
 	plan: ["out", "post", "limit", "rows", "albums", "check-source"],
+	copy: ["missing", "manifest", "limit", "concurrency"],
 	sql: ["plan", "manifest", "out", "batch-size"],
 	check: ["max", "max-missing", "post", "rows"],
 };
@@ -370,6 +516,10 @@ export function parseArgs(argv: string[]): { command: string; args: Map<string, 
 	if (!known) throw new Error(`command must be one of: ${Object.keys(VALUE_FLAGS).join(", ")}`);
 	const args = new Map<string, string>();
 	for (const arg of rest) {
+		if (command === "copy" && arg === "--dry-run") {
+			args.set("dry-run", "true");
+			continue;
+		}
 		const match = /^--([\w-]+)=(.+)$/.exec(arg);
 		if (!match || !known.includes(match[1])) throw new Error(`unknown argument ${arg}; ${command} takes ${known.map((name) => `--${name}=…`).join(" ")}`);
 		args.set(match[1], match[2]);
@@ -441,8 +591,60 @@ async function planCommand(args: Map<string, string>): Promise<number> {
 	writeJson(join(out, "missing-in-r2.json"), plan.missing);
 	console.log(summary(plan));
 	console.log(`Written to ${out}: plan.json, keys.txt, missing-in-r2.json`);
-	if (plan.missing.length) console.log("The originals in missing-in-r2.json must be copied into R2 first; then run plan again.");
+	if (plan.missing.length) console.log("The originals in missing-in-r2.json must be copied into R2 first (copy); then run plan again.");
 	return 0;
+}
+
+async function copyCommand(args: Map<string, string>): Promise<number> {
+	const jobs = copyJobs(JSON.parse(readFileSync(required(args, "missing"), "utf8")) as Missing[]);
+	const manifest = resolve(required(args, "manifest"));
+	const rollback = `${manifest}.rollback-keys.txt`;
+	const dryRun = args.has("dry-run");
+	const read = (file: string) => (existsSync(file) ? readFileSync(file, "utf8") : "");
+	const history = readCopyManifest(read(manifest));
+	const remembered = new Set(read(rollback).split("\n").filter(Boolean));
+	if (!dryRun) {
+		mkdirSync(dirname(manifest), { recursive: true });
+		// After a cut-off run the last line may be half a line: the next record must not be glued to it.
+		if (read(manifest) && !read(manifest).endsWith("\n")) appendFileSync(manifest, "\n");
+	}
+	const temp = mkdtempSync(join(tmpdir(), "media-originals-"));
+	let files = 0;
+	const store: CopyStore = {
+		stat: statObject,
+		put: async (key, body, type) => {
+			const file = join(temp, `${files++}${extname(key).toLowerCase()}`);
+			writeFileSync(file, body);
+			try {
+				await putFile(key, file, type);
+			} finally {
+				rmSync(file, { force: true });
+			}
+		},
+	};
+	const io: CopyIo = {
+		store,
+		fetchSource: async (url) => {
+			const got = await download(url);
+			if ("fail" in got) throw new Error(`download ${got.fail.kind}: ${got.fail.detail}`);
+			return got;
+		},
+		log: (record) => appendFileSync(manifest, `${JSON.stringify(record)}\n`),
+		remember: (key) => {
+			if (!remembered.has(key)) appendFileSync(rollback, `${key}\n`);
+			remembered.add(key);
+		},
+		say: (line) => console.error(line),
+	};
+	const started = Date.now();
+	try {
+		const result = await copyAll(jobs, history, io, { concurrency: numberOf(args, "concurrency", 1) ?? 3, limit: numberOf(args, "limit", 1), dryRun });
+		console.log(`${dryRun ? "DRY RUN, nothing written: " : ""}${jobs.length} originals asked for; ${result.copied} ${dryRun ? "would be copied" : "copied"} (${result.bytes} B to R2, ${result.sourceBytes} B from the source), ${result.already} already there, ${result.failed} failed, ${jobs.length - result.copied - result.already - result.failed} not tried; ${Math.round((Date.now() - started) / 1000)} s`);
+		if (!dryRun) console.log(`Manifest: ${manifest}\nKeys this script put, to remove if the copy is undone (put the rows back first): ${rollback}`);
+		return result.failed ? 1 : 0;
+	} finally {
+		rmSync(temp, { recursive: true, force: true });
+	}
 }
 
 function sqlCommand(args: Map<string, string>): number {
@@ -466,7 +668,7 @@ function sqlCommand(args: Map<string, string>): number {
 	for (const [reason, count] of reasons) console.log(`  ${count}: ${reason}`);
 	const twins = plan.albumTwins.filter((twin) => twin.ids.some((id) => switched.some((item) => item.row.id === id)));
 	if (twins.length) console.log(`Look at ${twins.length} place(s) in albums that will show one picture twice: albumTwins in the plan`);
-	if (apply.length) console.log(`Nothing was sent. With the owner's consent, one file at a time from ${out}:\n  npx cf d1 raw ${D1_ID} --profile tlhp --batch @apply-001.json     (undo: @rollback-001.json)`);
+	if (apply.length) console.log(`Nothing was sent. With the owner's consent, one file at a time from ${out}:\n  CLOUDFLARE_ACCOUNT_ID=${ACCOUNT} npx cf d1 query ${D1_ID} --profile tlhp --batch @apply-001.json     (undo: @rollback-001.json)`);
 	return 0;
 }
 
@@ -485,6 +687,7 @@ async function checkCommand(args: Map<string, string>): Promise<number> {
 async function main(): Promise<number> {
 	const { command, args } = parseArgs(process.argv.slice(2));
 	if (command === "plan") return planCommand(args);
+	if (command === "copy") return copyCommand(args);
 	if (command === "sql") return sqlCommand(args);
 	return checkCommand(args);
 }

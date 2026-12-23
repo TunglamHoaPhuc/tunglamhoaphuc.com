@@ -1,8 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { createHash } from "node:crypto";
+import sharp from "sharp";
+import { beforeAll, describe, expect, it } from "vitest";
 import { applyMigrations, openDatabase } from "../../src/db/nodeSqlite";
 import {
+	badKey,
 	buildBatches,
 	buildPlan,
+	copyAll,
+	copyJobs,
 	findResized,
 	foldersOf,
 	keysOf,
@@ -11,9 +16,12 @@ import {
 	parseArgs,
 	parseResized,
 	parseRows,
+	readCopyManifest,
 	readManifests,
 	refusal,
 	verdict,
+	type CopyRecord,
+	type CopyStore,
 	type Listing,
 	type MediaRow,
 	type Planned,
@@ -220,5 +228,128 @@ describe("the command line", () => {
 	it("check fails above the thresholds only", () => {
 		const plan = buildPlan([media("a", `${DIR}/a-668x444.jpg`), media("b", `${DIR}/b-668x444.jpg`)], listing(`s2-cnv03/${DIR}/a.jpg`), [], "test");
 		expect([verdict(plan, 0, undefined), verdict(plan, 1, undefined), verdict(plan, 1, 0), verdict(plan, 1, 1)]).toEqual([1, 0, 1, 0]);
+	});
+});
+
+describe("copy", () => {
+	const KEY = `s2-cnv03/${DIR}/a.jpg`;
+	const missing = (name: string, size = "668x444") => ({ id: name, from: `${DIR}/${name}-${size}.jpg`, object: `s2-cnv03/${DIR}/${name}.jpg`, source: "https://example.com/not-used.jpg" });
+	const md5 = (body: Buffer) => createHash("md5").update(body).digest("hex");
+	const picture = (width: number, height: number) => sharp({ create: { width, height, channels: 3, background: "#884422" } }).jpeg().toBuffer();
+	let good: Buffer;
+	beforeAll(async () => {
+		good = await picture(1500, 998);
+	});
+
+	/** A bucket in memory and a source that serves `bodies` (by file name; everything else gets the good picture). */
+	function world(bodies: Record<string, Buffer | Error> = {}, bucket = new Map<string, Buffer>()) {
+		const puts: string[] = [];
+		const asked: string[] = [];
+		const records: CopyRecord[] = [];
+		const remembered: string[] = [];
+		const store: CopyStore = {
+			stat: async (key) => (bucket.has(key) ? { size: bucket.get(key)!.length, etag: md5(bucket.get(key)!) } : null),
+			put: async (key, body) => {
+				puts.push(key);
+				bucket.set(key, body);
+			},
+		};
+		const io = {
+			store,
+			fetchSource: async (url: string) => {
+				asked.push(url);
+				const body = bodies[url.split("/").pop()!] ?? good;
+				if (body instanceof Error) throw body;
+				return { buffer: body, contentType: "image/jpeg" };
+			},
+			log: (record: CopyRecord) => void records.push(record),
+			remember: (key: string) => void remembered.push(key),
+			say: () => undefined,
+		};
+		const history = () => readCopyManifest(records.map((record) => JSON.stringify(record)).join("\n"));
+		const run = (list: ReturnType<typeof missing>[], options: { limit?: number; dryRun?: boolean } = {}) => copyAll(copyJobs(list), history(), io, { concurrency: 2, dryRun: false, ...options });
+		return { bucket, puts, asked, records, remembered, store, run, reasons: () => records.filter((r) => r.status === "failed").map((r) => r.reason) };
+	}
+
+	it("copies a good picture from the address its key stands for, and records it for removal before the put", async () => {
+		const w = world();
+		const put = w.store.put;
+		w.store.put = async (key, body, type) => {
+			expect(w.remembered).toEqual([KEY]);
+			expect(w.records.at(-1)).toMatchObject({ key: KEY, status: "putting", size: good.length, md5: md5(good) });
+			expect(type).toBe("image/jpeg");
+			await put(key, body, type);
+		};
+		expect(await w.run([missing("a"), missing("a", "300x200")])).toEqual({ copied: 1, already: 0, failed: 0, bytes: good.length, sourceBytes: good.length });
+		expect(w.asked).toEqual([`https://s2-cnv03.s3.us-east-005.backblazeb2.com/${DIR}/a.jpg`]);
+		expect(w.records.at(-1)).toMatchObject({ status: "copied", W: 1500, H: 998 });
+	});
+
+	it("writes nothing at all in a dry run, but judges the pictures", async () => {
+		const w = world({ "b.jpg": Buffer.from("<html>404</html>") });
+		expect(await w.run([missing("a"), missing("b")], { dryRun: true })).toMatchObject({ copied: 1, failed: 1, bytes: good.length });
+		expect([w.puts, w.records, w.remembered]).toEqual([[], [], []]);
+	});
+
+	it("never overwrites a key, not even one that appeared during the download", async () => {
+		const theirs = Buffer.from("theirs");
+		const w = world({}, new Map([[KEY, theirs]]));
+		expect(await w.run([missing("a")])).toMatchObject({ copied: 0, already: 1, failed: 0 });
+		const late = world();
+		const stat = late.store.stat;
+		let calls = 0;
+		late.store.stat = async (key) => {
+			if (++calls === 2) late.bucket.set(key, theirs);
+			return stat(key);
+		};
+		expect(await late.run([missing("a")])).toMatchObject({ copied: 0, already: 1, failed: 0 });
+		expect([w.puts, late.puts, w.remembered, late.remembered]).toEqual([[], [], [], []]);
+		expect(late.bucket.get(KEY)).toBe(theirs);
+	});
+
+	it("refuses keys of variants, of resized copies and outside its folders", async () => {
+		for (const key of [`${KEY}@640.webp`, "s2-cnv03/uploads/a@b.jpg", `s2-cnv03/${DIR}/a-668x444.jpg`, "s2-cnv03/uploads/1..jpg", "s2-cnv03/uploads//a.jpg", "wordpress/2019/01/a.jpg", "tlhp/a.jpg"]) expect(badKey(key), key).not.toBeNull();
+		expect(badKey(KEY)).toBeNull();
+		const w = world();
+		expect(await w.run([{ ...missing("a"), object: `${KEY}@max.webp` }])).toMatchObject({ copied: 0, failed: 1 });
+		expect([w.asked, w.puts]).toEqual([[], []]);
+	});
+
+	it("refuses what is not a whole, larger picture of the same shape", async () => {
+		const noise = await sharp(Buffer.from(Array.from({ length: 900 * 600 * 3 }, (_, i) => (i * 7919) % 251)), { raw: { width: 900, height: 600, channels: 3 } }).jpeg().toBuffer();
+		const w = world({ "html.jpg": Buffer.from("<html></html>"), "half.jpg": noise.subarray(0, noise.length / 2), "same.jpg": await picture(668, 444), "crop.jpg": await picture(1500, 1500), "gone.jpg": new Error("download 404: 404") });
+		expect(await w.run(["html", "half", "same", "crop", "gone", "fine"].map((name) => missing(name)))).toMatchObject({ copied: 1, failed: 5 });
+		expect(w.puts).toEqual([`s2-cnv03/${DIR}/fine.jpg`]);
+		expect(w.reasons().filter((reason) => reason!.includes("same shape"))).toHaveLength(2);
+	});
+
+	it("fails when R2 holds something else after the put, and again on the next run instead of calling it done", async () => {
+		const w = world();
+		w.store.put = async (key, body) => void w.bucket.set(key, body.subarray(0, 100));
+		expect(await w.run([missing("a")])).toMatchObject({ copied: 0, failed: 1 });
+		expect(await w.run([missing("a")])).toMatchObject({ copied: 0, already: 0, failed: 1 });
+		expect(w.reasons()[1]).toContain("not what an earlier run sent");
+		expect(w.remembered).toEqual([KEY]);
+	});
+
+	it("goes on where it stopped: done ones are not asked again, a put whose answer was lost counts, a failed one is tried again", async () => {
+		const w = world();
+		expect(await w.run([missing("a"), missing("b"), missing("c")], { limit: 1 })).toMatchObject({ copied: 1 });
+		const put = w.store.put;
+		w.store.put = async (key, body, type) => {
+			await put(key, body, type);
+			throw new Error("connection lost");
+		};
+		expect(await w.run([missing("a"), missing("b"), missing("c")], { limit: 1 })).toMatchObject({ copied: 0, already: 1, failed: 1 });
+		w.store.put = put;
+		w.asked.length = 0;
+		expect(await w.run([missing("a"), missing("b"), missing("c")])).toMatchObject({ copied: 1, already: 2, failed: 0 });
+		expect(w.asked.map((url) => url.split("/").pop())).toEqual(["c.jpg"]);
+		expect(w.puts).toHaveLength(3);
+	});
+
+	it("takes --dry-run for copy only", () => {
+		expect(parseArgs(["copy", "--missing=m", "--manifest=c", "--dry-run"]).args.has("dry-run")).toBe(true);
+		for (const argv of [["plan", "--out=x", "--dry-run"], ["copy", "--dryrun"], ["copy", "--dry-run=yes"]]) expect(() => parseArgs(argv)).toThrow();
 	});
 });
