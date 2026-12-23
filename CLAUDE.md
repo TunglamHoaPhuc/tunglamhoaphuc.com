@@ -91,3 +91,15 @@ Xem `docs/admin-architecture.md` (thiết kế), `docs/van-hanh/` (D1, ảnh, sa
 - Checklist (TaskList/TaskItem) đã có; HTML lưu `ul[data-type=taskList] > li[data-type=taskItem][data-checked]`, trang công khai và V3 cần CSS riêng để vẽ ô tích. Thư viện Media đã tải lười, bộ chọn chỉ dựng khi mở.
 - Giao diện admin thu nhỏ 7% bằng `--tq-zoom: 0.93` (admin.css; mọi `100vh` chia cho biến này). Thanh lọc `role="search"` là lưới chia đều; danh sách bài thêm `tq-toolbar--row` để nằm một hàng từ 1100px.
 - Chưa làm: mục lục tự động trên trang công khai (mã trang công khai và V3 do phiên khác giữ).
+
+## Ảnh mờ: kiểm tệp nguồn trước, đừng chỉ chỉnh `sizes` (lỗi đã lặp lại, ghi ngày 23/12/2026)
+
+- **Nguyên nhân gốc:** album nhập từ WordPress trỏ tới **ảnh thu nhỏ** (đuôi `-668x444`, `-444x668`…), không phải ảnh gốc. Ngày 23/12/2026 có 18.627 trên 21.574 dòng `media` như vậy. Ví dụ bài `post-29089`: 67 ảnh album là 668×444 hoặc 444×668, ảnh gốc là 1500×998 hoặc 998×1500.
+- **Lần sửa trước (`da60023`, 22/12/2026)** chỉ nới `sizes` của lưới V3. Trình duyệt xin bản lớn hơn nhưng nguồn chỉ rộng 668 px nên ảnh vẫn mờ.
+- **Khi có báo ảnh mờ:** đo kích thước thật của tệp đang hiện, so với khung hiển thị nhân tỉ lệ màn hình. Tệp nhỏ hơn khung hoặc tên có đuôi `-<rộng>x<cao>` thì sửa **nguồn**, không chỉ sửa `sizes` hay CSS.
+- **Phần lớn ảnh gốc chỉ có trên B2, chưa có trong R2.** Địa chỉ `/anh-goc/…` vẫn trả 200 vì route rơi về B2, nên mã 200 không chứng minh ảnh đã ở R2 hay đã có biến thể.
+- **Thứ tự bắt buộc** (`scripts/media-originals.ts`, chi tiết ở `docs/van-hanh/anh.md`): `copy` (B2 sang R2), `plan`, dựng biến thể (`scripts/media-variants.mjs`), `sql`, áp vào D1, `check`. Đổi nguồn khi chưa có biến thể làm mỗi ô ảnh tải cả tệp gốc 200 đến 400 KB.
+- **Sau mỗi lần nhập dữ liệu:** chạy `npx tsx scripts/media-originals.ts check --max=1 --max-missing=0`; ảnh mới nhập vẫn mang địa chỉ thu nhỏ.
+- **Không để `src/db/import.ts` ghi đè `r2_key`, `url`, `filename` của dòng `media` đã có** (danh sách `KEPT`): nó sẽ đưa ảnh mờ trở lại và phá ảnh đã "Thay ảnh".
+- Hai dòng `media` có thể dùng chung một tệp gốc: chỉ xóa tệp R2 khi không còn dòng nào khác dùng nó (`fileIsShared`).
+- Áp dữ liệu vào D1 thật hoặc deploy phải được chủ dự án đồng ý từng lần.
