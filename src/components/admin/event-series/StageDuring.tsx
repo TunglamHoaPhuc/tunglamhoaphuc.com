@@ -1,17 +1,18 @@
 "use client";
 
-// "Trong khóa tu": the dharma talks. For each: its sound (uploaded with the box the Pháp Âm posts use), five points (typed, or suggested by
-// the machine from the transcript and then read by a person), the transcript with its time marks, quotes and YouTube clips.
-import { useEffect, useRef, useState, type ReactNode } from "react";
+// "Trong khóa tu": the dharma talks. For each: its sound (uploaded with the box the Pháp Âm posts use), its video on YouTube, five points (typed, or suggested by
+// the machine from the transcript and then read by a person), the transcript with its time marks (and the subtitles made from it), quotes and YouTube clips.
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { MAX_TALKS, transcriptParts, emptyTalk, type EventTalk } from "@/libs/eventSeries/document";
+import { srtOf } from "@/libs/eventSeries/srt";
 import type { SuggestedPoints } from "@/admin/eventSeries/types";
 import { api } from "../api";
 import { AudioUpload } from "../audio/AudioUpload";
-import { youtubeWatchUrl } from "../content/editorLogic";
+import { slugify, youtubeWatchUrl } from "../content/editorLogic";
 import { moved, MoveButtons } from "../special/kit";
 import { Alert, Badge, Button, errorText, TextArea, TextField } from "../ui";
 import { Ask, at, atPath, Disclosure, OutLink, useLanding, useSaid, useUndo, type DocForm } from "./kit";
-import { blankQuote, blankTalk, clipOf, newTalkKey, pointBoxes, putBack, stageReport, withSuggested } from "./logic";
+import { blankQuote, blankTalk, clipOf, newTalkKey, pointBoxes, putBack, stageReport, typedVideo, VIDEO_PROBLEM, videoText, withSuggested, withVideo } from "./logic";
 
 /** The most the server reads for one suggestion. */
 const SUGGEST_MAX = 90_000;
@@ -71,6 +72,12 @@ export function StageDuring({ form, instanceId, aiAvailable, onAudio }: { form: 
 								change={(change) => update((now) => ({ ...now, talks: now.talks.map((one) => (one.key === talk.key ? change(one) : one)) }))}
 							/>
 						</fieldset>
+						{/* Outside the block above, which switches off every button in it. */}
+						{readOnly && talk.transcript.trim() ? (
+							<div className="tq-kt-group">
+								<Subtitles talk={talk} no={index + 1} />
+							</div>
+						) : null}
 						{readOnly ? null : removing === talk.key ? (
 							<Ask
 								yes={`Bỏ bài ${index + 1}`}
@@ -127,7 +134,8 @@ function TalkFields({ form, talk, index, instanceId, aiAvailable, onAudio, chang
 					<TextField label="Thời lượng" data-path={`${base}.duration`} value={talk.duration} onChange={(e) => put({ duration: e.target.value })} error={error("duration")} hint="Tự đọc từ tệp. Dạng 45:30 hoặc 1:05:30." inputMode="numeric" />
 				</div>
 			</div>
-			<Transcript talk={talk} no={index + 1} path={`${base}.transcript`} error={error("transcript")} onChange={(transcript) => put({ transcript })} />
+			<Video talk={talk} no={index + 1} epoch={form.epoch} path={`${base}.videoId`} error={error("videoId")} change={change} />
+			<Transcript talk={talk} no={index + 1} path={`${base}.transcript`} error={error("transcript")} readOnly={form.readOnly} onChange={(transcript) => put({ transcript })} />
 			<Points talk={talk} no={index + 1} path={`${base}.points`} error={(i) => error(`points.${i}`) ?? (i === 0 ? error("points") : undefined)} readOnly={form.readOnly} instanceId={instanceId} aiAvailable={aiAvailable} change={change} />
 			<Quotes talk={talk} no={index + 1} epoch={form.epoch} path={`${base}.quotes`} error={error} change={change} />
 			<Clips talk={talk} no={index + 1} epoch={form.epoch} path={`${base}.clips`} error={error("clips")} change={change} />
@@ -171,7 +179,126 @@ function WatchedUpload({ label, onState, onUploaded }: { label: string; onState:
 /** Which talk a control belongs to, for who hears the controls one by one: every talk has the same ones. */
 const OfTalk = ({ no }: { no: number }): ReactNode => <span className="tq-gal-sr"> của bài {no}</span>;
 
-function Transcript({ talk, no, path, error, onChange }: { talk: EventTalk; no: number; path: string; error?: string; onChange: (value: string) => void }) {
+/** The whole talk on YouTube: one box to paste into; once it holds a video, the way to it and the button that takes it out. */
+function Video({ talk, no, epoch, path, error, change }: { talk: EventTalk; no: number; epoch: number; path: string; error?: string; change: TalkChange }) {
+	/** A pasted address is taken, or called wrong, at once; a typed one when the box is left or Enter is pressed. */
+	const [typing, setTyping] = useState(false);
+	const land = useLanding();
+	const undo = useUndo(epoch);
+	const { say, line } = useSaid();
+	const typed = videoText(talk.videoId);
+	const problem = error ?? (typed && !typing && !clipOf(typed) ? VIDEO_PROBLEM : undefined);
+	const link = `${atPath(path)} a`;
+	function put(value: string, whole: boolean) {
+		const videoId = whole ? withVideo(value) : typedVideo(value);
+		if (videoId !== talk.videoId) change((now) => ({ ...now, videoId }));
+		setTyping(!whole);
+		if (!videoId || videoText(videoId)) return say("");
+		say(`Đã nhận video của bài ${no}.`);
+		// The box gives its place to the link.
+		land([link], "if-lost");
+	}
+	function remove() {
+		const { videoId } = talk;
+		change((now) => ({ ...now, videoId: "" }));
+		say("");
+		undo.offer(`Đã bỏ video của bài ${no}.`, 0, () => change((now) => ({ ...now, videoId })), [link]);
+	}
+	return (
+		<div className="tq-kt-group" data-path={path}>
+			{talk.videoId && !typed ? (
+				<>
+					<p className="tq-label">Video cả bài trên YouTube</p>
+					<div className="tq-actions">
+						<OutLink className="tq-btn tq-btn--link" to={youtubeWatchUrl(talk.videoId)} label={`Mở video của bài ${no} ở thẻ mới`}>
+							Mở video
+						</OutLink>
+						<Button variant="secondary" aria-label={`Bỏ video của bài ${no}`} onClick={remove}>
+							Bỏ video
+						</Button>
+					</div>
+					{error ? <p className="tq-field-error">{error}</p> : null}
+				</>
+			) : (
+				<TextField
+					label="Video cả bài trên YouTube"
+					aria-label={`Video cả bài trên YouTube của bài ${no}`}
+					value={typed}
+					placeholder="https://youtu.be/…"
+					inputMode="url"
+					error={problem}
+					hint="Không bắt buộc. Dán đường dẫn của video dài, không phải clip ngắn. Nhận ra video rồi thì ô này đổi thành nút Mở video."
+					onChange={(e) => put(e.target.value, (e.nativeEvent as InputEvent).inputType === "insertFromPaste")}
+					onKeyDown={(e) => {
+						if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+						e.preventDefault();
+						put(typed, true);
+					}}
+					onBlur={() => put(typed, true)}
+				/>
+			)}
+			{/* With something in the box, putting the old one back would go over it. */}
+			{talk.videoId ? null : undo.line}
+			{line}
+			{/* The focus is still in the box when a pasted address is refused: that is told in short, the words under it say the rest. */}
+			<span className="tq-gal-sr" role="status">
+				{problem ? "Đường dẫn video chưa đúng." : ""}
+			</span>
+		</div>
+	);
+}
+
+/** Saves a text as a file through a temporary link. */
+function saveText(text: string, filename: string) {
+	const url = URL.createObjectURL(new Blob([text], { type: "application/x-subrip;charset=utf-8" }));
+	const link = document.createElement("a");
+	link.href = url;
+	link.download = filename;
+	document.body.appendChild(link);
+	link.click();
+	link.remove();
+	window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/** The subtitles for YouTube, made when the button is pressed: a transcript may be 300,000 characters long. */
+function Subtitles({ talk, no }: { talk: EventTalk; no: number }) {
+	const id = useId();
+	/** What the last press came to, and the words it was made from: once they change it is no longer true. */
+	const [last, setLast] = useState<{ kind: "error" | "warning"; text: string; transcript: string; duration: string; turn: number } | null>(null);
+	const { say, line } = useSaid();
+	const told = last && last.transcript === talk.transcript && last.duration === talk.duration ? last : null;
+	function download() {
+		const { transcript, duration } = talk;
+		const made = srtOf(transcript, duration);
+		const text = made.ok ? made.note : made.reason;
+		setLast((old) => (text ? { kind: made.ok ? "warning" : "error", text, transcript, duration, turn: (old?.turn ?? 0) + 1 } : null));
+		if (!made.ok) return say("");
+		const filename = `${slugify(talk.title, 80) || `bai-${no}`}.srt`;
+		saveText(made.text, filename);
+		say(`Đã tạo tệp ${filename} với ${made.cues} câu phụ đề.${made.note ? " Có điều cần kiểm lại ở ngay dưới." : ""}`);
+	}
+	return (
+		<>
+			<div className="tq-actions">
+				<Button variant="secondary" aria-describedby={id} onClick={download}>
+					Tải phụ đề .srt
+					<OfTalk no={no} />
+				</Button>
+				{line}
+			</div>
+			<p className="tq-hint" id={id}>
+				Dùng cho phụ đề CC trên YouTube. Giờ của từng câu trong một đoạn là ước lượng.
+			</p>
+			{told ? (
+				<Alert key={told.turn} kind={told.kind}>
+					{told.text}
+				</Alert>
+			) : null}
+		</>
+	);
+}
+
+function Transcript({ talk, no, path, error, readOnly, onChange }: { talk: EventTalk; no: number; path: string; error?: string; readOnly: boolean; onChange: (value: string) => void }) {
 	const [open, setOpen] = useState(false);
 	const parts = open ? transcriptParts(talk.transcript) : [];
 	const marked = parts.filter((part) => part.seconds !== null).length;
@@ -200,6 +327,7 @@ function Transcript({ talk, no, path, error, onChange }: { talk: EventTalk; no: 
 					) : null}
 				</details>
 			) : null}
+			{talk.transcript.trim() && !readOnly ? <Subtitles talk={talk} no={no} /> : null}
 		</div>
 	);
 }

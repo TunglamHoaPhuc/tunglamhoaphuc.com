@@ -22,6 +22,8 @@ export type EventTalk = {
 	audioUrl: string;
 	/** "mm:ss" or "h:mm:ss", or empty. */
 	duration: string;
+	/** The whole talk on YouTube: the 11-character id of the video, or empty. */
+	videoId: string;
 	/** "Tóm tắt 5 ý cốt lõi": plain text, at most MAX_POINTS. */
 	points: string[];
 	/** Plain text; a line may start with a time mark: "[12:30] …" or "12:30 …". */
@@ -99,6 +101,7 @@ export const eventDocSchema = z
 					speaker: text(120).default(""),
 					audioUrl: z.union([z.literal(""), z.string().trim().max(500).regex(AUDIO, "Địa chỉ tệp chưa đúng. Hãy tải tệp lên bằng nút ở trên, hoặc dán địa chỉ bắt đầu bằng https://.")]).default(""),
 					duration: z.union([z.literal(""), z.string().trim().regex(LENGTH, "Ghi thời lượng theo phút và giây, ví dụ 45:30 hoặc 1:05:30.")]).default(""),
+					videoId: z.union([z.literal(""), z.string().trim().regex(YOUTUBE, "Mã video YouTube không hợp lệ.")]).default(""),
 					points: z.array(text(600)).max(MAX_POINTS, `Tối đa ${MAX_POINTS} ý.`).default([]),
 					transcript: z.string().max(MAX_TRANSCRIPT, "Bản chép lời quá dài.").default(""),
 					quotes: z.array(z.object({ text: text(600).min(1, "Nhập lời trích."), time: z.union([z.literal(""), z.string().trim().regex(LENGTH, "Ghi mốc giờ theo phút và giây, ví dụ 12:30.")]).default("") })).max(10, "Tối đa 10 lời trích.").default([]),
@@ -129,7 +132,7 @@ export const eventDocSchema = z
 		if (new Set(doc.linked.map((item) => `${item.type}:${item.id}`)).size !== doc.linked.length) issue(["linked"], "Có mục gắn hai lần.");
 	});
 
-export const emptyTalk = (key: string): EventTalk => ({ key, title: "", speaker: "", audioUrl: "", duration: "", points: [], transcript: "", quotes: [], clips: [] });
+export const emptyTalk = (key: string): EventTalk => ({ key, title: "", speaker: "", audioUrl: "", duration: "", videoId: "", points: [], transcript: "", quotes: [], clips: [] });
 
 export const emptyDoc = (title: string, startDate: string, endDate = startDate): EventDoc => ({
 	title, startDate, endDate, location: "", coverMediaId: null, eventCategoryId: null, description: "", introHtml: "", sessions: [], talks: [],
@@ -157,7 +160,7 @@ export function readEventDoc(value: unknown): EventDoc | null {
 		location: str(raw.location), coverMediaId: orNull(raw.coverMediaId), eventCategoryId: orNull(raw.eventCategoryId), description: str(raw.description), introHtml: str(raw.introHtml),
 		sessions: list(raw.sessions).map(obj).filter((s) => isDay(str(s.date)) && CLOCK.test(str(s.start))).map((s) => ({ label: str(s.label), date: str(s.date), start: str(s.start), end: only(s.end, CLOCK) })),
 		talks: list(raw.talks).map(obj).filter((t) => str(t.key)).slice(0, MAX_TALKS).map((t) => ({
-			key: str(t.key), title: str(t.title), speaker: str(t.speaker), audioUrl: only(t.audioUrl, AUDIO), duration: only(t.duration, LENGTH),
+			key: str(t.key), title: str(t.title), speaker: str(t.speaker), audioUrl: only(t.audioUrl, AUDIO), duration: only(t.duration, LENGTH), videoId: only(t.videoId, YOUTUBE),
 			points: list(t.points).map(str).filter((p) => p.trim()).slice(0, MAX_POINTS), transcript: str(t.transcript),
 			quotes: list(t.quotes).map(obj).filter((q) => str(q.text).trim()).map((q) => ({ text: str(q.text), time: only(q.time, LENGTH) })),
 			clips: list(t.clips).map(obj).filter((c) => YOUTUBE.test(str(c.youtubeId))).map((c) => ({ youtubeId: str(c.youtubeId), title: str(c.title) })),

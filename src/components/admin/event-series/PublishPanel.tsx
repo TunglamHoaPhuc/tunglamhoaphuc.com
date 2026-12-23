@@ -64,6 +64,7 @@ export function PublishPanel({ detail, saved, doc, dirty, busy, result, preview,
 			<div className="tq-kt-step">
 				<h3>1. Gửi Sư phụ xem thử</h3>
 				<p className="tq-hint">Link mở được trên điện thoại, không cần đăng nhập, dùng trong 7 ngày. Mở lại link luôn thấy bản nháp lưu gần nhất.</p>
+				<p className="tq-hint">Lượt 1: Sư phụ sửa chữ trên Google Docs. Lượt 2: Sư phụ xem trang thật bằng link này trước khi xuất bản.</p>
 				{preview ? (
 					<>
 						<CopyField label="Link xem thử" value={preview.url} button="Chép link" name="chep-link" hint={`Dùng được đến ${when(preview.expiresAt)}.`} />

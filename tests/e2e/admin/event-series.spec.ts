@@ -815,3 +815,82 @@ test("an empty holding is asked about before it goes up, and on a phone the outc
 	await expect(page.getByLabel("Tên bài pháp thoại")).toBeInViewport();
 	await admin.dispose();
 });
+
+test("the whole talk on YouTube and its subtitles: a wrong address is neither saved nor lost, a file is made only of marks that can be right", async ({ page, baseURL, browser }) => {
+	const admin = await open(page, baseURL!);
+	const id = await holdingWith(admin, `Video dài ${mark}`, await fullDoc(admin));
+	const talks = async () => unwrap<{ doc: { talks: { videoId: string }[] } }>(await admin.call("GET", `event-instances/${id}`)).doc.talks;
+	await openThat(page, id, ["Trong khóa tu", "Bài 1: Hiếu hạnh", "Bài 2: Báo ân"]);
+	const button = (name: string) => page.getByRole("button", { name, exact: true });
+	const box = page.getByRole("textbox", { name: "Video cả bài trên YouTube của bài 2" });
+	const problem = page.locator('[data-path="talks.1.videoId"] .tq-field-error');
+
+	// not an address: said when the box is left, refused by the save, there again after a reload
+	await box.fill("https://youtu.be/abc");
+	await box.press("Tab");
+	await expect(problem).toContainText("Chưa nhận ra đường dẫn YouTube.");
+	await expect(box).toHaveAttribute("aria-invalid", "true");
+	await bar(page).getByRole("button", { name: "Lưu nháp" }).click();
+	await expect(bar(page)).toContainText("Có 1 chỗ cần sửa");
+	await expect(box).toBeFocused();
+	await expect(box).toHaveValue("https://youtu.be/abc");
+	await look(page, "18-video-sai-duong-dan");
+	await page.waitForTimeout(1300);
+	page.once("dialog", (dialog) => void dialog.accept());
+	await page.reload();
+	await page.getByRole("button", { name: "Lấy lại phần đó" }).click({ timeout: 60_000 });
+	for (const name of ["Trong khóa tu", "Bài 2: Báo ân"]) await unfold(page, name);
+	await expect(box).toHaveValue("https://youtu.be/abc");
+	await expect(problem).toBeVisible();
+	expect((await talks())[1].videoId).toBe("");
+
+	// an address: the way to the video, taken out and brought back without losing the focus, then saved as its code
+	await box.pressSequentially("https://www.youtube.com/live/abcdefghijk?si=x");
+	await expect(box, "a whole address does not take the box away while it is typed").toBeFocused();
+	await box.press("Enter");
+	const video = page.getByRole("link", { name: "Mở video của bài 2 ở thẻ mới" });
+	await expect(video).toBeFocused();
+	await expect(video).toHaveAttribute("href", "https://www.youtube.com/watch?v=abcdefghijk");
+	await button("Bỏ video của bài 2").click();
+	await expect(page.locator(".tq-kt-undo button:focus")).toHaveText("Hoàn tác");
+	await expect(box).toHaveValue("");
+	await page.keyboard.press("Enter");
+	await expect(video).toBeFocused();
+	await saveDraft(page);
+	expect((await talks()).map((talk) => talk.videoId)).toEqual(["", "abcdefghijk"]);
+
+	// the subtitles
+	const words = page.getByLabel("Bản chép lời", { exact: true }).nth(1);
+	const subtitles = button("Tải phụ đề .srt của bài 2");
+	const file = async (from: Page) => {
+		const [download] = await Promise.all([from.waitForEvent("download"), from.getByRole("button", { name: "Tải phụ đề .srt của bài 2", exact: true }).click()]);
+		return { name: download.suggestedFilename(), text: readFileSync((await download.path())!, "utf8") };
+	};
+	const talk = page.locator("fieldset").filter({ has: page.getByText("Bài pháp thoại 2", { exact: true }) }).last();
+	await words.fill("[00:10] Một.\n[00:05] Hai.");
+	await subtitles.click();
+	await expect(talk.getByRole("alert")).toContainText("Mốc [00:05] sớm hơn mốc [00:10]");
+	await words.fill("Chưa có mốc.");
+	await expect(talk.getByRole("alert")).toHaveCount(0);
+	await subtitles.click();
+	await expect(talk.getByRole("alert")).toContainText("chưa có mốc giờ");
+	await words.fill("[00:01] Kính thưa đại chúng.\n[00:05] Hiếu là gốc của muôn hạnh lành.");
+	await page.getByLabel("Thời lượng").nth(1).fill("00:12");
+	const expected = { name: "bao-an.srt", text: "1\r\n00:00:01,000 --> 00:00:05,000\r\nKính thưa đại chúng.\r\n\r\n2\r\n00:00:05,000 --> 00:00:12,000\r\nHiếu là gốc của muôn hạnh lành.\r\n" };
+	expect(await file(page)).toEqual(expected);
+	await expect(talk.getByRole("status").filter({ hasText: "Đã tạo tệp bao-an.srt với 2 câu phụ đề." })).toBeVisible();
+	await expect(subtitles).toBeFocused();
+	await look(page, "19-video-va-phu-de");
+	await saveDraft(page);
+
+	// someone who may only look takes the file as well
+	const author = await makeAccount(admin, baseURL!, "role-author", "kt-srt");
+	const context = await browser.newContext({ baseURL: baseURL! });
+	const theirs = await context.newPage();
+	await enter(theirs, author.email, author.password);
+	await openThat(theirs, id, ["Trong khóa tu", "Bài 2: Báo ân"]);
+	expect(await file(theirs)).toEqual(expected);
+	await expect(theirs.getByRole("button", { name: "Bỏ video của bài 2" })).toBeDisabled();
+	await context.close();
+	await admin.dispose();
+});
