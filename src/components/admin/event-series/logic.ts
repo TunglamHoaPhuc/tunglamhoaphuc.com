@@ -1,6 +1,6 @@
 // The pure parts of the "Dòng sự kiện và khóa tu" screens (no React, no request), so tests/unit can run them: what is sent of the form,
 // where an error belongs, what a holding still lacks, what comes next, how two editors' work is joined, and the copy kept in the browser.
-import { eventDocSchema, MAX_POINTS, type EventDoc, type EventQuote, type EventSession, type EventTalk } from "@/libs/eventSeries/document";
+import { emptyTalk, eventDocSchema, MAX_POINTS, type EventDoc, type EventQuote, type EventSession, type EventTalk } from "@/libs/eventSeries/document";
 import type { InstanceRow, InstanceStatus, Target } from "@/admin/eventSeries/types";
 import { youtubeId } from "../content/editorLogic";
 
@@ -17,7 +17,7 @@ const filled = (value: string) => value.trim() !== "";
 export const hasContent = (html: string) => /<(img|iframe|audio|video|hr|figure)\b/i.test(html) || filled(html.replace(/<[^>]*>/g, "").replace(/&nbsp;|\u00a0/g, " "));
 
 export const blankTalk = (talk: EventTalk) =>
-	![talk.title, talk.speaker, talk.audioUrl, talk.duration, talk.transcript, ...talk.points].some(filled) && !talk.quotes.some((quote) => filled(quote.text) || filled(quote.time)) && talk.clips.length === 0;
+	![talk.title, talk.speaker, talk.audioUrl, talk.duration, talk.transcript, ...talk.points].some(filled) && !talk.quotes.some((quote) => filled(quote.text) || filled(quote.time)) && talk.clips.length === 0 && !talk.videoId;
 export const blankSession = (session: EventSession) => !filled(session.label) && !session.start && !session.end;
 export const blankQuote = (quote: EventQuote) => !filled(quote.text) && !filled(quote.time);
 
@@ -51,7 +51,7 @@ export function toSend(form: EventDoc): { doc: EventDoc; path: (path: string) =>
 		introHtml: hasContent(form.introHtml) ? form.introHtml : "",
 		newsHtml: hasContent(form.newsHtml) ? form.newsHtml : "",
 		sessions: sessions.rows,
-		talks: talks.rows.map((talk, i) => ({ ...talk, quotes: quotes[i].rows, points: points[i].rows })),
+		talks: talks.rows.map((talk, i) => ({ ...talk, videoId: withVideo(videoText(talk.videoId)) || talk.videoId, quotes: quotes[i].rows, points: points[i].rows })),
 	};
 	const path = (sent: string) => {
 		const parts = sent.split(".");
@@ -75,7 +75,7 @@ export function checkForm(form: EventDoc): Record<string, string> {
 	const { doc, path } = toSend(form);
 	const result = eventDocSchema.safeParse(doc);
 	const errors: Record<string, string> = {};
-	if (!result.success) for (const issue of result.error.issues) errors[path(issue.path.join("."))] ??= issue.message;
+	if (!result.success) for (const issue of result.error.issues) errors[path(issue.path.join("."))] ??= issue.path[issue.path.length - 1] === "videoId" ? VIDEO_PROBLEM : issue.message;
 	return errors;
 }
 
@@ -107,7 +107,7 @@ const ON_SCREEN = [
 	"title", "startDate", "endDate", "slug", "eventCategoryId", "location", "description", "sessions", "coverMediaId", "introHtml",
 	"talks", "newsTitle", "newsCategoryId", "newsHtml", "gallery", "tags", "seoTitle", "seoDescription", "linked",
 ];
-const IN_TALK = ["title", "speaker", "audioUrl", "duration", "transcript", "points", "quotes", "clips"];
+const IN_TALK = ["title", "speaker", "audioUrl", "duration", "videoId", "transcript", "points", "quotes", "clips"];
 
 /** Which of two paths comes first on the screen, for sort(). */
 export function screenOrder(a: string, b: string): number {
@@ -295,7 +295,10 @@ export const copyKey = (id: string) => `tq-kt-draft:${id}`;
 export function readCopy(store: Store, id: string): LocalCopy | null {
 	try {
 		const value = JSON.parse(store.getItem(copyKey(id)) ?? "null") as LocalCopy | null;
-		return value && Array.isArray(value.doc?.talks) && Array.isArray(value.base?.talks) && typeof value.savedAt === "number" ? value : null;
+		if (!value || !Array.isArray(value.doc?.talks) || !Array.isArray(value.base?.talks) || typeof value.savedAt !== "number") return null;
+		// A copy from before a talk had all the fields of today: the missing ones are empty, in the order the others are compared in.
+		const whole = (doc: EventDoc): EventDoc => ({ ...doc, talks: doc.talks.map((talk) => ({ ...emptyTalk(talk.key), ...talk })) });
+		return { ...value, base: whole(value.base), doc: whole(value.doc) };
 	} catch {
 		return null;
 	}
@@ -335,7 +338,19 @@ export function withSuggested(points: readonly string[], suggested: readonly str
 }
 
 /** The video of a pasted YouTube address; null while the address is not whole (a bare code is not taken, it could be any word). */
-export const clipOf = (value: string) => (/youtu/i.test(value) ? youtubeId(value) : null);
+export const clipOf = (value: string) => (/youtu/i.test(value) ? (youtubeId(value) ?? value.match(/youtube\.com\/(?:video|v)\/([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])/)?.[1] ?? null) : null);
+
+export const VIDEO_PROBLEM = "Chưa nhận ra đường dẫn YouTube. Hãy chép lại đường dẫn từ nút Chia sẻ của video, hoặc xóa trống ô này.";
+/**
+ * What the form holds for the box "Video cả bài trên YouTube": the code of the video, or the text that is no address yet, behind a "?". No
+ * code has that sign, so such a text counts as unsaved, is kept in the browser's copy and is refused by the check of the form: it can
+ * neither be saved nor be lost, wherever the person goes from there.
+ */
+export const withVideo = (typed: string): string => clipOf(typed) ?? (filled(typed) ? `?${typed}` : "");
+/** While somebody types: the text as it is, even a whole address, so that the box does not go from under their hands. toSend reads it. */
+export const typedVideo = (typed: string): string => (filled(typed) ? `?${typed}` : "");
+/** The text to show in the box; empty when there is a video, or nothing. */
+export const videoText = (videoId: string): string => (videoId.startsWith("?") ? videoId.slice(1) : "");
 
 /** Tags typed with commas between them, added after those there: no repeat (whatever the capitals), at most 20. */
 export function withTags(tags: readonly string[], typed: string): string[] {

@@ -89,7 +89,7 @@ export function StageAfter({ form, onUploading }: { form: DocForm; onUploading: 
 						maxLength={300}
 						disabled={doc.tags.length >= 20}
 						placeholder="Vu Lan, Báo hiếu"
-						hint="Cách nhau bằng dấu phẩy. Thành hashtag trong lời chia sẻ Facebook."
+						hint="Cách nhau bằng dấu phẩy. Thẻ hiện trên trang của kỳ và thành hashtag trong lời chia sẻ Facebook."
 						onChange={(e) => setTyped(e.target.value)}
 						onBlur={addTags}
 						onKeyDown={(e) => {
