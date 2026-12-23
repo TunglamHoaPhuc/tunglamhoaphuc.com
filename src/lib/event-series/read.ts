@@ -78,12 +78,15 @@ const LIST = (path: string) => `json_each(case when json_valid(i.published_json)
 const NEWS_HEAD = 2000;
 const hasNews = (head: string) => hasHtml(head) || head.length >= NEWS_HEAD;
 
+/** Bài có mã video đúng luật của readEventDoc (chuỗi 11 ký tự A-Z a-z 0-9 _ -); mã sai đọc ra rỗng nên không tính là nội dung. */
+const VIDEO = "(json_type(t.value, '$.videoId') = 'text' and length(t.value ->> '$.videoId') = 11 and (t.value ->> '$.videoId') not glob '*[^A-Za-z0-9_-]*')";
+
 const SUMMARIES = `
 select s.slug as series_slug, s.title as series_title, s.description as series_description, sm.r2_key as series_key, sm.url as series_url,
   i.slug, i.published_at, ${field("$.title")} as title, ${field("$.startDate")} as start_date, ${field("$.endDate")} as end_date,
   ${field("$.location")} as location, ${field("$.description")} as description, substr(${field("$.newsHtml")}, 1, ${NEWS_HEAD}) as news_head,
   (select count(*) from ${LIST("$.gallery")}) as photos,
-  (select count(*) from ${LIST("$.talks")} t where t.type = 'object' and (trim(coalesce(t.value ->> '$.title', '')) <> '' or coalesce(t.value ->> '$.audioUrl', '') <> '' or trim(coalesce(t.value ->> '$.transcript', '')) <> '' or coalesce(json_array_length(t.value, '$.points'), 0) > 0 or coalesce(json_array_length(t.value, '$.quotes'), 0) > 0 or coalesce(json_array_length(t.value, '$.clips'), 0) > 0)) as talks,
+  (select count(*) from ${LIST("$.talks")} t where t.type = 'object' and (trim(coalesce(t.value ->> '$.title', '')) <> '' or coalesce(t.value ->> '$.audioUrl', '') <> '' or ${VIDEO} or trim(coalesce(t.value ->> '$.transcript', '')) <> '' or coalesce(json_array_length(t.value, '$.points'), 0) > 0 or coalesce(json_array_length(t.value, '$.quotes'), 0) > 0 or coalesce(json_array_length(t.value, '$.clips'), 0) > 0)) as talks,
   im.r2_key as cover_key, im.url as cover_url
 from event_series s
 join event_instance i on i.series_id = s.id
