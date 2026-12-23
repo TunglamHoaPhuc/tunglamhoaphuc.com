@@ -20,7 +20,7 @@ test("hợp đồng document.ts của V3 giống từng byte bản của admin (
 });
 
 // Chép tệp mới của admin thì đổi mã này cùng lúc: node -e "console.log(require('crypto').createHash('sha256').update(require('fs').readFileSync('src/lib/event-series/document.ts','utf8').replace(/\r\n/g,'\n')).digest('hex'))"
-const CONTRACT = "4fd16806ee726253e5b9429736fc867269396dc72f30b98634df080053d1c48c";
+const CONTRACT = "171c178604bcb506f507d9e8a765091c0ddbfba919090be69d4d6c98ae0afe5b";
 test("document.ts của V3 không bị sửa riêng ở đây (luôn kiểm, kể cả khi không có mã nguồn admin)", () => {
 	assert.equal(createHash("sha256").update(lf(readFileSync("src/lib/event-series/document.ts", "utf8"))).digest("hex"), CONTRACT, "sửa ở admin (src/libs/eventSeries/document.ts) rồi chép sang, đổi CONTRACT theo");
 });

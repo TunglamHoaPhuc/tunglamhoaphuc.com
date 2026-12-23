@@ -69,7 +69,7 @@ const base = (title, startDate, endDate, over) => ({
 	gallery: [], tags: [], seoTitle: "", seoDescription: "", linked: [], ...over,
 });
 const line = (i) => `[${String(Math.floor(i / 2)).padStart(2, "0")}:${i % 2 ? "30" : "00"}] Đoạn ${i + 1} của bản chép lời mẫu. Chữ này chỉ để thử cách trình bày, không phải lời giảng của quý Thầy. Một đoạn thật thường dài ba bốn câu như thế này, nên đoạn mẫu cũng kéo cho đủ độ dài.`;
-const emptyTalk = { speaker: "Người giảng (mẫu)", audioUrl: "", duration: "", points: [], transcript: "", quotes: [], clips: [] };
+const emptyTalk = { speaker: "Người giảng (mẫu)", audioUrl: "", duration: "", videoId: "", points: [], transcript: "", quotes: [], clips: [] };
 
 const vuLan2026 = base("Vu Lan 2026", "2026-08-26", "2026-08-27", {
 	coverMediaId: cover("post-28288"),
@@ -83,17 +83,20 @@ const vuLan2026 = base("Vu Lan 2026", "2026-08-26", "2026-08-27", {
 	],
 	talks: [
 		{
-			...emptyTalk, key: "t1", title: "Bài pháp thoại mẫu thứ nhất", audioUrl: `/anh-goc/${AUDIO_KEY}`, duration: "10:00",
+			...emptyTalk, key: "t1", title: "Bài pháp thoại mẫu thứ nhất", audioUrl: `/anh-goc/${AUDIO_KEY}`, duration: "10:00", videoId: "M7lc1UVf-VE", // video thử của YouTube
 			points: ["Ý mẫu thứ nhất, dài khoảng một câu để thấy chữ xuống dòng ra sao trên điện thoại.", "Ý mẫu thứ hai.", "Ý mẫu thứ ba, cũng chỉ là chữ thử.", "Ý mẫu thứ tư.", "Ý mẫu thứ năm, là ý cuối của phần tóm tắt."],
 			transcript: Array.from({ length: 19 }, (_, i) => line(i)).join("\n\n"),
 			quotes: [{ text: "Lời trích mẫu, sẽ thay bằng câu thật khi có bản chép lời.", time: "02:30" }, { text: "Lời trích mẫu thứ hai.", time: "07:00" }],
 			clips: [{ youtubeId: "M7lc1UVf-VE", title: "Clip mẫu (video thử của YouTube)" }],
 		},
 		{ ...emptyTalk, key: "t2", title: "Bài pháp thoại mẫu thứ hai", points: ["Bài này chưa có tệp âm thanh nên mốc giờ chỉ là chữ."], transcript: "[00:15] Đoạn mẫu thứ nhất.\n\n[01:40] Đoạn mẫu thứ hai." },
+		{ ...emptyTalk, key: "t3", title: "Bài pháp thoại mẫu chỉ có video", videoId: "M7lc1UVf-VE" },
 	],
 	newsTitle: "Bài tin mẫu sau lễ Vu Lan 2026",
 	newsHtml: "<p>Đoạn tin mẫu thứ nhất. Khi dùng thật, đây là bài tường thuật sau khóa tu.</p><blockquote><p>Đoạn dẫn mẫu trong bài tin.</p></blockquote><p>Đoạn tin mẫu thứ hai.</p>",
 	gallery: album("post-28288", 40),
+	// Có mục trùng khác chữ hoa và một mục dài 60 ký tự, để thử gộp và xuống dòng.
+	tags: ["Vu Lan (mẫu)", "vu lan (mẫu)", "Báo hiếu (mẫu)", "Chủ đề mẫu dài đúng sáu mươi ký tự để thử xuống dòng ở 320px"],
 	linked: [{ type: "post", id: "post-3491" }, { type: "post", id: "post-28428" }],
 });
 const vuLan2025 = base("Vu Lan 2025", "2025-09-05", "2025-09-06", { coverMediaId: cover("post-28428"), description: "Nội dung mẫu cho kỳ 2025.", gallery: album("post-28428", 20), linked: [{ type: "post", id: "post-28288" }] });

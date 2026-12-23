@@ -8,6 +8,7 @@ import { dateRange, secondsOf, transcriptParts, type EventDoc, type EventSession
 import { hasHtml } from "@/lib/event-series/html";
 import { ROOT_PATH, type Holding, type LinkedItem } from "@/lib/event-series/read";
 import { coverOf, ROOT_TITLE } from "@/lib/event-series/seo";
+import { tagsOf } from "@/lib/event-series/tags";
 import { Album, type AlbumPhoto } from "./Album";
 import { DEFAULT_COVER, Hero, Pic, Pill } from "./parts";
 import { TalkPlayer, type TalkView } from "./TalkPlayer";
@@ -19,12 +20,12 @@ const dmy = (day: string) => day.split("-").reverse().join("/");
 const WEEKDAYS = ["Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy"];
 const weekday = (day: string) => WEEKDAYS[new Date(`${day}T00:00:00Z`).getUTCDay()];
 
-const hasContent = (talk: EventTalk) => Boolean(talk.title.trim() || talk.audioUrl || talk.transcript.trim() || talk.points.length || talk.quotes.length || talk.clips.length);
+const hasContent = (talk: EventTalk) => Boolean(talk.title.trim() || talk.audioUrl || talk.videoId || talk.transcript.trim() || talk.points.length || talk.quotes.length || talk.clips.length);
 
 function talkView(talk: EventTalk, name: string, poster: string): TalkView {
 	const transcript = transcriptParts(talk.transcript);
 	return {
-		name, poster, audioUrl: talk.audioUrl, points: talk.points, clips: talk.clips, transcript,
+		name, poster, audioUrl: talk.audioUrl, videoId: talk.videoId, points: talk.points, clips: talk.clips, transcript,
 		quotes: talk.quotes.map((quote) => ({ text: quote.text, mark: quote.time, seconds: secondsOf(quote.time) })),
 		long: talk.transcript.length > LONG_TRANSCRIPT,
 	};
@@ -55,7 +56,8 @@ export function HoldingPage({ holding, today, preview = false, open = { root: tr
 	const photos = photosOf(holding);
 	const intro = hasHtml(doc.introHtml);
 	const news = hasHtml(doc.newsHtml);
-	const sound = talks.some((talk) => talk.audioUrl);
+	const talkAction = talks.some((talk) => talk.audioUrl) ? "Nghe pháp thoại" : talks.some((talk) => talk.videoId) ? "Xem pháp thoại" : null;
+	const tags = tagsOf(doc.tags);
 
 	const stages: Stage[] = [];
 	if (intro || doc.sessions.length) stages.push({ id: "truoc", when: "Trước khóa tu", title: intro && doc.sessions.length ? "Lời mời và chương trình" : intro ? "Lời mời" : "Chương trình", content: <Before doc={doc} intro={intro} /> });
@@ -78,8 +80,8 @@ export function HoldingPage({ holding, today, preview = false, open = { root: tr
 				}
 			>
 				<div className="kt-actions">
-					{sound ? <Pill href="#trong" icon={<ArrowDown aria-hidden="true" />}>Nghe pháp thoại</Pill> : null}
-					{!preview && doc.endDate >= today ? <Pill href={`${holding.path}/lich.ics`} icon={<CalendarPlus aria-hidden="true" />} tone={sound ? "ghost" : "solid"}>Thêm vào lịch</Pill> : null}
+					{talkAction ? <Pill href="#trong" icon={<ArrowDown aria-hidden="true" />}>{talkAction}</Pill> : null}
+					{!preview && doc.endDate >= today ? <Pill href={`${holding.path}/lich.ics`} icon={<CalendarPlus aria-hidden="true" />} tone={talkAction ? "ghost" : "solid"}>Thêm vào lịch</Pill> : null}
 				</div>
 			</Hero>
 
@@ -101,6 +103,7 @@ export function HoldingPage({ holding, today, preview = false, open = { root: tr
 				</section>
 			))}
 
+			{tags.length ? <Tags tags={tags} /> : null}
 			{holding.linked.length ? <Linked items={holding.linked} /> : null}
 			<Neighbours holding={holding} />
 		</div>
@@ -193,7 +196,17 @@ function After({ doc, photos, news }: { doc: EventDoc; photos: AlbumPhoto[]; new
 	);
 }
 
-// ------------------------------------------------------------------ bài liên quan, kỳ trước và kỳ sau
+// ------------------------------------------------------------------ tag, bài liên quan, kỳ trước và kỳ sau
+
+/** Chưa có trang theo tag nên chỉ là chữ, không phải liên kết và không vẽ thành nút. */
+function Tags({ tags }: { tags: string[] }) {
+	return (
+		<section className="kt-tags tt-container" aria-labelledby="kt-chu-de">
+			<h2 id="kt-chu-de" className="kt-h3">Chủ đề</h2>
+			<ul>{tags.map((tag) => <li key={tag}>{tag}</li>)}</ul>
+		</section>
+	);
+}
 
 function Linked({ items }: { items: LinkedItem[] }) {
 	return (

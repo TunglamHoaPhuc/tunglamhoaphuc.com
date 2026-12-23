@@ -1,10 +1,11 @@
 // RV-33: tiêu đề, mô tả, ảnh chia sẻ và dữ liệu có cấu trúc của các trang /khoa-tu. Chỉ dựng từ bản đã xuất bản.
 import type { Metadata } from "next";
-import { secondsOf, type EventDoc } from "@/lib/event-series/document";
+import { secondsOf, type EventDoc, type EventTalk } from "@/lib/event-series/document";
 import { ROOT_PATH, type Holding, type HoldingMedia, type SeriesHoldings } from "@/lib/event-series/read";
+import { tagsOf } from "@/lib/event-series/tags";
 import { absoluteUrl } from "@/lib/site-url";
 import { breadcrumbJsonLd, TEMPLE } from "@/lib/v3-jsonld";
-import { pageMetadata, postMetadata } from "@/lib/v3-seo";
+import { DEFAULT_OG_IMAGE, pageMetadata, postMetadata } from "@/lib/v3-seo";
 
 export const ROOT_TITLE = "Khóa tu và pháp thoại";
 export const ROOT_LEAD = "Các khóa tu và đại lễ hằng năm tại Tùng Lâm Hòa Phúc: chương trình, pháp thoại, hình ảnh và tin của từng năm.";
@@ -54,6 +55,7 @@ export function isoDuration(length: string): string | undefined {
 export function holdingJsonLd(holding: Holding): object[] {
 	const { doc } = holding;
 	const cover = coverOf(holding);
+	const tags = tagsOf(doc.tags);
 	const event = {
 		"@context": "https://schema.org",
 		"@type": "Event",
@@ -67,20 +69,34 @@ export function holdingJsonLd(holding: Holding): object[] {
 		isAccessibleForFree: true,
 		url: absoluteUrl(holding.path),
 		...(cover ? { image: [absoluteUrl(cover.src)] } : {}),
+		...(tags.length ? { keywords: tags } : {}),
 	};
-	const talks = doc.talks.filter((talk) => talk.audioUrl).map((talk) => ({
-		"@context": "https://schema.org",
-		"@type": "AudioObject",
+	/** Phần chung của bản tiếng và bản video của một bài. */
+	const recording = (talk: EventTalk) => ({
 		name: talk.title || doc.title,
-		contentUrl: absoluteUrl(talk.audioUrl),
 		duration: isoDuration(talk.duration),
 		inLanguage: "vi",
 		uploadDate: holding.publishedAt ?? undefined,
 		...(talk.speaker ? { author: { "@type": "Person", name: talk.speaker } } : {}),
 		publisher: { "@type": "Organization", name: TEMPLE.name },
 		isPartOf: absoluteUrl(holding.path),
+	});
+	const talks = doc.talks.filter((talk) => talk.audioUrl).map((talk) => ({
+		"@context": "https://schema.org",
+		"@type": "AudioObject",
+		...recording(talk),
+		contentUrl: absoluteUrl(talk.audioUrl),
 	}));
-	return [event, ...talks, breadcrumbJsonLd([{ name: ROOT_TITLE, path: ROOT_PATH }, { name: holding.series.title, path: holding.series.path }, { name: doc.title, path: holding.path }])];
+	// Google bắt buộc tên, ảnh và ngày đăng: chưa có ngày xuất bản thì không ghi. Ảnh là ảnh bìa của kỳ (trang không dùng ảnh từ host ngoài), chưa có thì ảnh chia sẻ chung.
+	const videos = doc.talks.filter((talk) => talk.videoId && holding.publishedAt).map((talk) => ({
+		"@context": "https://schema.org",
+		"@type": "VideoObject",
+		...recording(talk),
+		description: talk.points.join(" ") || doc.description || `Pháp thoại trong ${doc.title}.`,
+		thumbnailUrl: [cover ? absoluteUrl(cover.src) : DEFAULT_OG_IMAGE],
+		embedUrl: `https://www.youtube-nocookie.com/embed/${talk.videoId}`,
+	}));
+	return [event, ...talks, ...videos, breadcrumbJsonLd([{ name: ROOT_TITLE, path: ROOT_PATH }, { name: holding.series.title, path: holding.series.path }, { name: doc.title, path: holding.path }])];
 }
 
 export const seriesJsonLd = (series: SeriesHoldings): object => breadcrumbJsonLd([{ name: ROOT_TITLE, path: ROOT_PATH }, { name: series.title, path: series.path }]);
