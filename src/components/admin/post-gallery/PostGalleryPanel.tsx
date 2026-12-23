@@ -8,6 +8,7 @@ import { api, ApiClientError } from "../api";
 import { useAdmin } from "../AdminProvider";
 import { appendVariants, formatBytes, postForm, prepareImage, type MediaItem } from "../media/imageTools";
 import { MediaPicker } from "../media/MediaPicker";
+import { countSmall, SMALL_PICTURE_ADVICE, smallPictureNote } from "../media/smallPicture";
 import { Alert, Button, errorText, Loading } from "../ui";
 import { addPicked, BATCH_MAX, capAt, GALLERY_MAX, galleryDirty, mergeUploaded, moveItem, PARALLEL, pickedMessage, removeItem, sizeSaving, toEntries, type GalleryItem, type GalleryState } from "./logic";
 import type { VersionLink } from "./versionLink";
@@ -111,6 +112,7 @@ export function PostGalleryPanel({ postId, disabled, onDraft, saveLabel = "Lưu 
 	const editable = !disabled && !!state?.canUpdate && can("postGallery", "update");
 	const dirty = state ? galleryDirty(items, state.items) : false;
 	const full = items.length >= GALLERY_MAX;
+	const small = countSmall(items);
 
 	const edit = (change: (old: GalleryItem[]) => GalleryItem[]) => {
 		setItems(change);
@@ -321,6 +323,12 @@ export function PostGalleryPanel({ postId, disabled, onDraft, saveLabel = "Lưu 
 			{itemsError && itemsError !== saveError ? <Alert kind="error">{itemsError}</Alert> : null}
 			{savedAt ? <Alert kind="success">Đã lưu thư viện ảnh.</Alert> : null}
 
+			{small ? (
+				<Alert kind="warning">
+					{small} ảnh trong thư viện này nhỏ, dễ bị mờ trên trang (có ghi chú dưới từng ảnh). {SMALL_PICTURE_ADVICE} Bạn vẫn lưu được bình thường.
+				</Alert>
+			) : null}
+
 			{items.length === 0 ? (
 				<p className="tq-muted tq-gal-empty">Bài này chưa có ảnh trong thư viện.</p>
 			) : (
@@ -328,6 +336,7 @@ export function PostGalleryPanel({ postId, disabled, onDraft, saveLabel = "Lưu 
 					{items.map((item, index) => {
 						const label = item.title || `ảnh ${index + 1}`;
 						const base = `${inputId}-${item.mediaId}`;
+						const smallNote = smallPictureNote({ name: item.url, width: item.width, height: item.height });
 						return (
 							<li
 								key={item.mediaId}
@@ -372,6 +381,7 @@ export function PostGalleryPanel({ postId, disabled, onDraft, saveLabel = "Lưu 
 										{item.width && item.height ? `${item.width} × ${item.height} px · ` : ""}
 										{formatBytes(item.sizeBytes)}
 									</p>
+									{smallNote ? <p className="tq-hint tq-gal-meta tq-gal-small">{smallNote}</p> : null}
 								</div>
 								{editable ? (
 									<div className="tq-gal-actions">

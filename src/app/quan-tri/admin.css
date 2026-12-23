@@ -1011,6 +1011,10 @@ html:has(.tq-center),
 .tq-gal-meta {
 	margin: 0;
 }
+.tq-gal-small,
+:root[data-theme] .tq .tq-gal-small {
+	color: #ffde59;
+}
 .tq-gal-actions {
 	grid-column: 1 / -1;
 	display: flex;
