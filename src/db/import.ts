@@ -180,6 +180,13 @@ const CHILDREN: Record<string, { fk: string; owners: Owner[] }> = {
 };
 
 /**
+ * Columns the default import writes when it adds a row and never writes over afterwards. A media id is the hash of the source's address, and
+ * the file columns follow from that address, so the source has nothing newer to say about a row that is there. What differs was put there on
+ * purpose: the original in place of a resized WordPress copy, or a picture the admin replaced (whose old file is gone from R2).
+ */
+const KEPT: Record<string, string[]> = { media: ["r2Key", "url", "filename"] };
+
+/**
  * The unique indexes a row of the import can run into (migration 0004): a row of the source that has
  * the value of a live row the database holds is turned away by `on conflict do nothing`, for that
  * covers every unique index and not only the id. `where` is the partial index's condition, `skipEmpty` the
@@ -540,6 +547,7 @@ export function buildStatements(content: ImportContent, options: BuildOptions = 
 			: Object.fromEntries(
 					Object.entries(columns)
 						.filter(([name]) => !keyNames.has(name) && name in rows[0])
+						.filter(([name]) => !KEPT[tableName]?.includes(name))
 						.map(([name, column]) => [name, sql.raw(`excluded."${column.name}"`)]),
 				);
 		const target = key.map((name) => columns[name]);

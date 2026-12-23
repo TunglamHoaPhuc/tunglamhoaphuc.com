@@ -5,9 +5,10 @@ import { ApiClientError } from "../api";
 import { useAdmin } from "../AdminProvider";
 import { Alert, errorText } from "../ui";
 import { appendVariants, postForm, prepareImage, type MediaItem } from "./imageTools";
+import { SMALL_PICTURE_ADVICE, smallPictureNote } from "./smallPicture";
 
 type Status = "waiting" | "preparing" | "uploading" | "done" | "duplicate" | "error";
-type Row = { key: number; name: string; status: Status; message: string; duplicateId?: string };
+type Row = { key: number; name: string; status: Status; message: string; duplicateId?: string; small?: string };
 
 const PARALLEL = 3;
 const STATUS_TEXT: Record<Status, string> = { waiting: "đang chờ", preparing: "đang chuẩn bị", uploading: "đang tải", done: "xong", duplicate: "ảnh đã có", error: "lỗi" };
@@ -40,6 +41,7 @@ export function UploadZone({ folderId, onDone, onUseExisting }: { folderId: stri
 		patch(key, { status: "preparing" });
 		try {
 			const prepared = await prepareImage(file);
+			patch(key, { small: smallPictureNote({ name: file.name, width: prepared.width, height: prepared.height }) });
 			patch(key, { status: "uploading" });
 			const form = new FormData();
 			form.append("file", prepared.blob, prepared.name);
@@ -122,6 +124,7 @@ export function UploadZone({ folderId, onDone, onUseExisting }: { folderId: stri
 									{STATUS_TEXT[row.status]}
 								</span>
 								{row.message ? <span className="tq-muted">{row.message}</span> : null}
+								{row.small ? <span className="tq-gal-small">{row.small}</span> : null}
 								{row.status === "duplicate" && row.duplicateId && onUseExisting ? (
 									<button type="button" className="tq-btn tq-btn--link tq-btn--small" onClick={() => onUseExisting(row.duplicateId as string)}>
 										Dùng ảnh có sẵn
@@ -130,6 +133,7 @@ export function UploadZone({ folderId, onDone, onUseExisting }: { folderId: stri
 							</li>
 						))}
 					</ul>
+					{rows.some((row) => row.small) ? <p className="tq-hint">{SMALL_PICTURE_ADVICE} Ảnh nhỏ vẫn tải lên được bình thường.</p> : null}
 					{!busy ? (
 						<button type="button" className="tq-btn tq-btn--link tq-btn--small" onClick={() => setRows([])}>
 							Xóa danh sách
