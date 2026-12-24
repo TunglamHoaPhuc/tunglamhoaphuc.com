@@ -78,7 +78,8 @@ export default function DongChayDetailClient({ article, relatedArticlesFormatted
   };
 
   return (
-    <div className="min-h-screen bg-[#2C1C11] text-[#e3d2c1] selection:bg-[#F2C14E] selection:text-black">
+    // pt-16: chừa đúng chiều cao đầu trang cố định, để thanh điều hướng phụ không bị che và logo không đè lên đường dẫn.
+    <div className="min-h-screen pt-16 bg-[#2C1C11] text-[#e3d2c1] selection:bg-[#F2C14E] selection:text-black">
       {/* ── 1. STICKY ANCHOR NAV ── */}
       <SubNavbar
         activeSection={activeSection}
