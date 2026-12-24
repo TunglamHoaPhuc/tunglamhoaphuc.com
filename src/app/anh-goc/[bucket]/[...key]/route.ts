@@ -1,10 +1,10 @@
-import { serveAudio, type AudioReadBucket } from "@/lib/tlhp-content/audioRoute";
 import { serveMedia, type MediaBucket, type MediaCache } from "@/lib/tlhp-content/mediaRoute";
 
 // Originals of the old admin's pictures, on this site's own address so that Cloudflare's image
 // transformations (allowed only for sources on the zone) can resize them; imageAt() points here.
 // R2 first (bucket tlhp-media, binding MEDIA), B2 / WordPress while R2 lacks one (T42c).
 // <key>@<width>[.avif|.webp] is a ready-made variant of a picture (docs/van-hanh/anh.md); the answers are kept in the edge cache.
+// Sounds (/anh-goc/audio/…) have their own route, ../../audio.
 
 type Context = { params: Promise<{ bucket: string; key: string[] }> };
 type Workers = { env?: { MEDIA?: MediaBucket }; waitUntil?: (work: Promise<unknown>) => void };
@@ -21,7 +21,6 @@ async function workers(): Promise<Workers | undefined> {
 export async function GET(request: Request, { params }: Context) {
 	const { bucket, key } = await params;
 	const worker = await workers();
-	if (bucket === "audio") return serveAudio(key, worker?.env?.MEDIA as unknown as AudioReadBucket | undefined, request.headers.get("range"));
 	const cache = (globalThis as { caches?: { default?: MediaCache } }).caches?.default;
 	return serveMedia(bucket, key, worker?.env?.MEDIA, undefined, {
 		accept: request.headers.get("accept"),
