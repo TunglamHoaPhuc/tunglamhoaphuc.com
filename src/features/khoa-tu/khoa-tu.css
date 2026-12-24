@@ -62,8 +62,8 @@ body:has(.kt-root) { overflow: visible; }
 .kt-talk + .kt-talk { padding-top: 40px; border-top: 1px solid var(--tt-line); }
 .kt-talk__title { font-family: var(--tt-display); font-size: clamp(32px, 3.8vw, 42px); line-height: 1.15; font-weight: 400; letter-spacing: 0.03em; text-transform: uppercase; color: var(--tt-accent-2); text-wrap: balance; overflow-wrap: anywhere; }
 .kt-talk .tt-meta { margin-top: 6px; font-size: 15px; color: var(--tt-body); }
-/* Video cả bài: lớn hơn clip, nhưng không cao quá màn hình máy tính. */
-.kt-video { width: 100%; max-width: 960px; }
+/* Video cả bài. */
+.kt-video { width: 100%; }
 .kt-video .kt-h4 { margin-bottom: 10px; }
 /* Nhãn đứng ngoài khung trình phát, để khung vẫn dính theo cả bài mà không cao thêm. */
 .kt-listen { margin-bottom: -14px; }
@@ -217,3 +217,61 @@ html:has(.kt-dialog[open]) { overflow: hidden; }
 
 /* Đường kẻ bắt đầu từ chấm của năm đầu, không thò lên trên. */
 .kt-timeline > section:first-child { border-image: linear-gradient(to bottom, transparent 20px, var(--tt-accent) 20px) 1; }
+
+/* ---- Căn chỉnh theo cỡ màn (24/12/2026). Đứng cuối tệp vì ghi đè các luật cùng độ ưu tiên ở trên. ---- */
+/* Căn đều hai bên làm hở khe lớn giữa các chữ ở cột hẹp. */
+.kt-root .tlhp-rich p { text-align: left; }
+.kt-root .tt-crumbs > span, .kt-program li > span:last-child { text-wrap: balance; }
+/* Video và đường kẻ các ý rộng bằng trình phát, cùng hai mép với khung trang. */
+.kt-points li { max-width: none; }
+
+@media (max-width: 767px) {
+	.kt-root .tt-hero__box { padding-block: 36px; }
+	/* Dấu ngăn đi liền chữ đứng trước nó, để không nằm trơ ở đầu dòng khi đường dẫn xuống dòng. */
+	.kt-root .tt-crumbs { gap: 0 8px; margin-top: 20px; padding: 6px 10px 8px; line-height: 1.5; }
+	.kt-root .tt-crumbs svg { display: none; }
+	.kt-root .tt-crumbs > :not([aria-current="page"]):not(svg)::after { content: "›"; content: "›" / ""; margin-left: 8px; font-size: 20px; line-height: 1; color: var(--tt-gold); }
+	.kt-root .tt-crumbs > span { padding-block: 4px; }
+	.kt-stages ul { gap: 8px; }
+	/* Sát đáy đầu trang (64px): chừa khe thì chữ chạy lọt qua khe. */
+	.kt-player { top: 64px; }
+}
+/* Hẹp hơn 340px thì tên chặng không đủ chỗ đứng cùng hàng với nhãn. */
+@media (min-width: 340px) and (max-width: 767px) {
+	.kt-stages a { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 6px 16px; }
+	.kt-stages small { flex: none; }
+	.kt-stages span { text-align: right; }
+}
+/* Máy hẹp: bớt lề trong ảnh bìa để ngày và địa điểm đứng trọn một dòng cạnh biểu tượng. */
+@media (max-width: 389px) {
+	.kt-root .tt-hero__box { padding-inline: 6px; }
+}
+/* Trình phát của Chrome bỏ thanh tua khi khung quá hẹp. */
+@media (max-width: 359px) {
+	.kt-player { padding: 6px 2px; }
+}
+@media (min-width: 768px) {
+	.kt-root .tt-crumbs > span { display: inline-flex; min-height: 44px; align-items: center; }
+	/* Chỉ khi trình phát đang dính: che khoảng giữa đầu trang và trình phát, để chữ không chạy lọt qua đó và không bị huy hiệu đè.
+	   Trình duyệt chưa có scroll-state thì bỏ qua, trang như cũ. */
+	.kt-player { container-type: scroll-state; }
+	@container scroll-state(stuck: top) {
+		.kt-player::before { content: ""; position: absolute; inset: auto -1px calc(100% + 1px); height: 76px; background: var(--tt-tint); pointer-events: none; }
+		.kt-stage:not(.tt-section--tint) .kt-player::before { background: var(--tt-bg); }
+	}
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+	/* Huy hiệu của đầu trang thò xuống góc trái, che chữ của dải báo. */
+	.kt-root .tt-preview { padding-left: 216px; text-wrap: balance; }
+}
+@media (min-width: 1024px) {
+	/* Tin khóa tu: tên bên trái, bài bên phải, cùng hai mép với album ở trên. */
+	.kt-after > .kt-prose:has(> .kt-talk__title) { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 56px; max-width: none; }
+}
+/* Điện thoại nằm ngang: nhường chiều cao cho ảnh. */
+@media (max-height: 480px) {
+	.kt-root .tt-hero__box { padding-block: 28px; }
+	.kt-stage { scroll-margin-top: 84px; }
+	.kt-dialog__stage { padding-block: 12px 4px; }
+	.kt-dialog__bar { min-height: 64px; padding-block: 4px calc(8px + env(safe-area-inset-bottom)); }
+}

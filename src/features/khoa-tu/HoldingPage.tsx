@@ -22,10 +22,10 @@ const weekday = (day: string) => WEEKDAYS[new Date(`${day}T00:00:00Z`).getUTCDay
 
 const hasContent = (talk: EventTalk) => Boolean(talk.title.trim() || talk.audioUrl || talk.videoId || talk.transcript.trim() || talk.points.length || talk.quotes.length || talk.clips.length);
 
-function talkView(talk: EventTalk, name: string, poster: string): TalkView {
+function talkView(talk: EventTalk, name: string, poster: string, posterWidth: number | null): TalkView {
 	const transcript = transcriptParts(talk.transcript);
 	return {
-		name, poster, audioUrl: talk.audioUrl, videoId: talk.videoId, points: talk.points, clips: talk.clips, transcript,
+		name, poster, posterWidth, audioUrl: talk.audioUrl, videoId: talk.videoId, points: talk.points, clips: talk.clips, transcript,
 		quotes: talk.quotes.map((quote) => ({ text: quote.text, mark: quote.time, seconds: secondsOf(quote.time) })),
 		long: talk.transcript.length > LONG_TRANSCRIPT,
 	};
@@ -51,7 +51,9 @@ type HoldingPageProps = {
 
 export function HoldingPage({ holding, today, preview = false, open = { root: true, series: true } }: HoldingPageProps) {
 	const { doc, series } = holding;
-	const cover = coverOf(holding)?.src ?? null;
+	const coverFile = coverOf(holding);
+	const cover = coverFile?.src ?? null;
+	const coverWidth = coverFile?.width ?? null;
 	const talks = doc.talks.filter(hasContent);
 	const photos = photosOf(holding);
 	const intro = hasHtml(doc.introHtml);
@@ -61,7 +63,7 @@ export function HoldingPage({ holding, today, preview = false, open = { root: tr
 
 	const stages: Stage[] = [];
 	if (intro || doc.sessions.length) stages.push({ id: "truoc", when: "Trước khóa tu", title: intro && doc.sessions.length ? "Lời mời và chương trình" : intro ? "Lời mời" : "Chương trình", content: <Before doc={doc} intro={intro} /> });
-	if (talks.length) stages.push({ id: "trong", when: "Trong khóa tu", title: "Pháp thoại", content: <Talks talks={talks} title={doc.title} poster={cover ?? DEFAULT_COVER} /> });
+	if (talks.length) stages.push({ id: "trong", when: "Trong khóa tu", title: "Pháp thoại", content: <Talks talks={talks} title={doc.title} poster={cover ?? DEFAULT_COVER} posterWidth={coverWidth} /> });
 	if (photos.length || news) stages.push({ id: "sau", when: "Sau khóa tu", title: photos.length && news ? "Hình ảnh và tin" : photos.length ? "Hình ảnh" : "Tin khóa tu", content: <After doc={doc} photos={photos} news={news} /> });
 
 	return (
@@ -69,6 +71,7 @@ export function HoldingPage({ holding, today, preview = false, open = { root: tr
 			{preview ? <p className="tt-preview" role="status">Bản xem thử: nội dung nháp, chưa xuất bản. Chỉ mở được bằng link có hạn.</p> : null}
 			<Hero
 				image={cover}
+				imageWidth={coverWidth}
 				title={doc.title}
 				text={doc.description}
 				crumbs={[{ label: "Trang chủ", href: "/" }, { label: ROOT_TITLE, href: open.root ? ROOT_PATH : undefined }, { label: series.title, href: open.series ? series.path : undefined }, { label: doc.title }]}
@@ -160,7 +163,7 @@ function Before({ doc, intro }: { doc: EventDoc; intro: boolean }) {
 
 // ------------------------------------------------------------------ Trong
 
-function Talks({ talks, title, poster }: { talks: EventTalk[]; title: string; poster: string }) {
+function Talks({ talks, title, poster, posterWidth }: { talks: EventTalk[]; title: string; poster: string; posterWidth: number | null }) {
 	return (
 		<div className="kt-talks">
 			{talks.map((talk, i) => {
@@ -172,7 +175,7 @@ function Talks({ talks, title, poster }: { talks: EventTalk[]; title: string; po
 							<h3 id={`kt-talk-${talk.key}`} className="kt-talk__title">{name}</h3>
 							{meta ? <p className="tt-meta">{meta}</p> : null}
 						</header>
-						<TalkPlayer talk={talkView(talk, name, poster)} />
+						<TalkPlayer talk={talkView(talk, name, poster, posterWidth)} />
 					</article>
 				);
 			})}

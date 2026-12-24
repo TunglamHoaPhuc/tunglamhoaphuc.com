@@ -17,11 +17,12 @@ export interface ImageSources {
  * @param srcWidth width of the file in `src`
  * @param widths widths offered in `srcset` (each is rounded up to a standard variant width)
  * @param sizes what the browser is told about the displayed width; only used together with `srcset`
+ * @param originalWidth real width of the picture, when known: widths beyond it then share one address (the original) instead of downloading it once each
  */
-export function imageSources(address: string | null | undefined, srcWidth: number, widths: readonly number[], sizes: string): ImageSources {
+export function imageSources(address: string | null | undefined, srcWidth: number, widths: readonly number[], sizes: string, originalWidth?: number | null): ImageSources {
 	const normalized = getImageUrl(address);
 	const src = fitImage(normalized, srcWidth);
-	const srcSet = imageSrcSet(normalized, widths);
+	const srcSet = imageSrcSet(normalized, widths, originalWidth);
 	return srcSet ? { src, srcSet, sizes } : { src };
 }
 
