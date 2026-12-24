@@ -25,6 +25,7 @@ import { bodyImageSources, bodyZoomSrc } from '@/lib/body-images';
 import { FourCirclesPortalSection } from './FourCirclesPortalSection';
 import { RichHtmlBody } from '@/components/article/RichHtmlBody';
 import { htmlToRendererText, needsRichHtml, splitLinks } from '@/lib/article-html';
+import { legacyAudioSrc } from '@/lib/tlhp-content/legacyAudio';
 
 interface PopupKeyword {
   keyword: string;
@@ -881,6 +882,7 @@ type SectionElement =
   | { type: 'poem'; stanzas: string[] }
   | { type: 'quote'; quote: string; quoteAuthor?: string }
   | { type: 'image'; src: string; caption?: string; alt?: string; align?: 'center' | 'left' | 'right' }
+  | { type: 'audio'; src: string }
   | { type: 'divider' };
 
 type SectionBlock = {
@@ -1071,6 +1073,21 @@ function parseSections(raw: string): { sections: SectionBlock[]; endQuote?: { te
         i++;
         continue;
       }
+    }
+
+    // Dòng chỉ có địa chỉ tệp âm thanh của web cũ: thành trình phát (xem lib/tlhp-content/legacyAudio.ts)
+    const audioSrc = legacyAudioSrc(line);
+    if (audioSrc) {
+      if (!currentSection) {
+        currentSection = {
+          heading: '',
+          sectionId: 'intro',
+          elements: [],
+        };
+      }
+      currentSection.elements.push({ type: 'audio', src: audioSrc });
+      i++;
+      continue;
     }
 
     // 1. Kiểm tra nếu là đường phân cách (---, ———, ***, <hr>, wp-block-separator...)
@@ -1381,6 +1398,7 @@ function parseSections(raw: string): { sections: SectionBlock[]; endQuote?: { te
         /^Typography\s*lớn:/i.test(nextL) ||
         /^Quote:/i.test(nextL) ||
         /^!\[/.test(nextL) ||
+        legacyAudioSrc(nextL) !== null ||
         /^<img/i.test(nextL) ||
         /^\[(?:ẢNH|HÌNH|ANH|IMAGE):/i.test(nextL) ||
         /^(Infographic|Hình tam giác|4 card|4 Ngăn kéo|Ngăn kéo card|QUOTE CUỐI|TÀI LIỆU)/i.test(nextL) ||
@@ -1590,6 +1608,10 @@ export function InfographicArticleRenderer({
                     )}
                   </div>
                 );
+              }
+
+              if (el.type === 'audio') {
+                return <audio key={elIdx} controls preload="none" src={el.src} aria-label={`Nghe bài: ${title}`} className="block w-full [color-scheme:dark]" />;
               }
 
               // 🪷 RENDER ĐƯỜNG PHÂN CÁCH GRADIENT ĐƠN
