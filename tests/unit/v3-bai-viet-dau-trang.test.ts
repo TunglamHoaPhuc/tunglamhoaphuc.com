@@ -6,10 +6,16 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import DongChayDetailClient, { type DongChayArticle } from "@/app/(public)/dong-chay-hoang-phap/[slug]/DongChayDetailClient";
 
+const article = { title: "Bài thử", slug: "bai-thu", content: "<p>Nội dung</p>" } as unknown as DongChayArticle;
+const html = renderToStaticMarkup(createElement(DongChayDetailClient, { article, relatedArticlesFormatted: [] }));
+const top = html.match(/<div class="([^"]*)"><div class="([^"]*)"><nav /);
+
 test("trang bài Dòng Chảy chừa chỗ cho đầu trang cố định trước thanh điều hướng phụ", () => {
-	const article = { title: "Bài thử", slug: "bai-thu", content: "<p>Nội dung</p>" } as unknown as DongChayArticle;
-	const html = renderToStaticMarkup(createElement(DongChayDetailClient, { article, relatedArticlesFormatted: [] }));
-	const root = html.match(/<div class="([^"]*)"><nav /);
-	assert.ok(root, "khối gốc phải bắt đầu bằng thanh điều hướng phụ");
-	assert.ok(root[1].split(/\s+/).includes("pt-16"), root[1]);
+	assert.ok(top, "khối gốc phải bắt đầu bằng thanh điều hướng phụ");
+	assert.ok(top[1].split(/\s+/).includes("pt-16"), top[1]);
+});
+
+test("khung danh sách bài mở từ thanh điều hướng phụ nằm trên ảnh bìa (từ md)", () => {
+	// SubNavbar là md:static nên z-index của chính nó không có tác dụng; lớp bọc phải có vị trí và z-index.
+	assert.deepEqual(top?.[2].split(/\s+/), ["contents", "md:block", "md:relative", "md:z-30"]);
 });
