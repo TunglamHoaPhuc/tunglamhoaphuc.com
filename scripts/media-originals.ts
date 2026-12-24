@@ -329,18 +329,19 @@ async function pool<T>(items: T[], limit: number, task: (item: T) => Promise<voi
 	);
 }
 
-/** Every original (no "@" variants) under the folders. Asks until an empty page: R2 may give a short page before the end. */
+/** Every original (no "@" variants) under the folders. Asks until an empty page: R2 may give a short page before the end, and may
+ *  hand the last keys out again for ever (seen on 24/12/2026): a page with nothing new ends the folder. */
 export async function listFolders(folders: string[], page: (folder: string, after: string) => Promise<{ key: string; size: number; etag: string }[]>): Promise<Listing> {
 	const listing: Listing = new Map();
 	await pool(folders, 4, async (folder) => {
 		let after = "";
+		const seen = new Set<string>();
 		for (;;) {
 			const objects = await page(folder, after);
-			if (!objects.length) return;
+			if (objects.every((o) => seen.has(o.key))) return;
+			for (const o of objects) seen.add(o.key);
 			for (const o of objects) if (!o.key.includes("@")) listing.set(o.key, { size: o.size, etag: o.etag });
-			const last = objects[objects.length - 1].key;
-			if (last === after) return;
-			after = last;
+			after = objects[objects.length - 1].key;
 		}
 	});
 	return listing;

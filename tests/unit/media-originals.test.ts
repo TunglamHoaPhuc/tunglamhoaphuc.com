@@ -117,6 +117,22 @@ describe("listFolders", () => {
 		};
 		expect([...(await listFolders(["f/"], async (_folder, after) => pages[after] ?? [])).keys()]).toEqual(["f/a.jpg", "f/b.jpg"]);
 	});
+
+	it("ends when R2 hands the last keys out again", async () => {
+		const object = (key: string) => ({ key, size: 1, etag: key });
+		const pages: Record<string, { key: string; size: number; etag: string }[]> = {
+			"": [object("f/a.jpg")],
+			"f/a.jpg": [object("f/b.jpg"), object("f/c.jpg")],
+			"f/c.jpg": [object("f/b.jpg")],
+			"f/b.jpg": [object("f/c.jpg")],
+		};
+		let calls = 0;
+		const listed = await listFolders(["f/"], async (_folder, after) => {
+			if (++calls > 20) throw new Error("the listing does not end");
+			return pages[after] ?? [];
+		});
+		expect([...listed.keys()]).toEqual(["f/a.jpg", "f/b.jpg", "f/c.jpg"]);
+	});
 });
 
 describe("refusal", () => {
