@@ -1611,7 +1611,7 @@ export function InfographicArticleRenderer({
               }
 
               if (el.type === 'audio') {
-                return <audio key={elIdx} controls preload="none" src={el.src} aria-label={`Nghe bài: ${title}`} className="block w-full" />;
+                return <audio key={elIdx} controls preload="none" src={el.src} aria-label={`Nghe bài: ${title}`} className="block w-full [color-scheme:dark]" />;
               }
 
               // 🪷 RENDER ĐƯỜNG PHÂN CÁCH GRADIENT ĐƠN
