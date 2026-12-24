@@ -81,14 +81,18 @@ export default function DongChayDetailClient({ article, relatedArticlesFormatted
     // pt-16: chừa đúng chiều cao đầu trang cố định, để thanh điều hướng phụ không bị che và logo không đè lên đường dẫn.
     <div className="min-h-screen pt-16 bg-[#2C1C11] text-[#e3d2c1] selection:bg-[#F2C14E] selection:text-black">
       {/* ── 1. STICKY ANCHOR NAV ── */}
-      <SubNavbar
-        activeSection={activeSection}
-        isScrolled={isScrolled}
-        onScrollToSection={scrollToSection}
-        pageTitle={shortAnchorTitle}
-        navItems={NAV_ITEMS}
-        logoUrl="/images/icons/icon-dong-chay-hoang-phap-128.webp"
-      />
+      {/* Từ md thanh này là static nên z-30 của nó không có tác dụng và ảnh bìa vẽ đè lên khung danh sách bài: lớp bọc giữ nó ở trên.
+          Điện thoại: `contents` để lớp bọc không ảnh hưởng thanh sticky. */}
+      <div className="contents md:block md:relative md:z-30">
+        <SubNavbar
+          activeSection={activeSection}
+          isScrolled={isScrolled}
+          onScrollToSection={scrollToSection}
+          pageTitle={shortAnchorTitle}
+          navItems={NAV_ITEMS}
+          logoUrl="/images/icons/icon-dong-chay-hoang-phap-128.webp"
+        />
+      </div>
 
       <SidebarNav
         activeSection={activeSection}
