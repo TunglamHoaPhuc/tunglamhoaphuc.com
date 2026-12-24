@@ -244,7 +244,7 @@ html:has(.kt-dialog[open]) { overflow: hidden; }
 }
 /* Máy hẹp: bớt lề trong ảnh bìa để ngày và địa điểm đứng trọn một dòng cạnh biểu tượng. */
 @media (max-width: 389px) {
-	.kt-root .tt-hero__content { padding-inline: 4px; }
+	.kt-root .tt-hero__box { padding-inline: 6px; }
 }
 /* Trình phát của Chrome bỏ thanh tua khi khung quá hẹp. */
 @media (max-width: 359px) {
