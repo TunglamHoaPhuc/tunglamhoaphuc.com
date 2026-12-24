@@ -253,3 +253,20 @@ test("sitemap: D1 lỗi thoáng qua thì đọc lại một lần; lỗi mãi th
 		console.error = original;
 	}
 });
+
+test("ảnh bìa hẹp hơn bậc đang chào: đầu trang, video và clip dùng chung một địa chỉ tệp gốc, không tải trùng", async () => {
+	const holding = (await getHolding(world().db, "vu-lan", "vu-lan-2026"))!;
+	const cover = holding.media.bia;
+	assert.ok(cover);
+	const sets = (width: number | null) => [...page({ ...holding, media: { ...holding.media, bia: { ...cover, src: "/anh-goc/s2-cnv03/cms/media-bia/v1/bia.webp", width } } }).matchAll(/<img[^>]*srcSet="([^"]*bia\.webp[^"]*)"/gi)].map((m) => m[1]);
+	const narrow = sets(1121).filter((_, i) => i < 2);
+	assert.equal(narrow.length, 2);
+	for (const set of narrow) {
+		assert.match(set, /@max[^ ]* 1121w/);
+		assert.doesNotMatch(set, /1280w|1920w/);
+	}
+	// Clip trên điện thoại màn nét cần hơn 640px.
+	assert.match(narrow[1], /960w/);
+	// Không biết bề rộng thật thì chào các bậc như cũ.
+	assert.match(sets(null)[0], /1280w.*1920w/);
+});

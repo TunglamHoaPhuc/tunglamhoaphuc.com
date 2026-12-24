@@ -22,6 +22,8 @@ export type TalkView = {
 	long: boolean;
 	clips: { youtubeId: string; title: string }[];
 	poster: string;
+	/** Bề rộng thật của ảnh bìa, khi biết. */
+	posterWidth?: number | null;
 };
 
 export function TalkPlayer({ talk }: { talk: TalkView }) {
@@ -59,7 +61,7 @@ export function TalkPlayer({ talk }: { talk: TalkView }) {
 			{talk.videoId ? (
 				<div className="kt-video">
 					{both ? <h4 className="kt-h4">Xem cả bài</h4> : null}
-					<YouTube id={talk.videoId} title={`Video cả bài: ${talk.name}`} label={`Xem video cả bài: ${talk.name}`} poster={talk.poster} width={960} height={540} widths={[360, 640, 960, 1280]} sizes="(min-width: 1000px) 960px, 100vw" />
+					<YouTube id={talk.videoId} title={`Video cả bài: ${talk.name}`} label={`Xem video cả bài: ${talk.name}`} poster={talk.poster} originalWidth={talk.posterWidth} width={960} height={540} widths={[360, 640, 960, 1280]} sizes="(min-width: 1280px) 1240px, 100vw" />
 				</div>
 			) : null}
 
@@ -123,24 +125,24 @@ export function TalkPlayer({ talk }: { talk: TalkView }) {
 			{talk.clips.length > 0 ? (
 				<div>
 					<h4 className="kt-h4">Clip ngắn</h4>
-					<ul className="kt-clips">{talk.clips.map((clip, i) => <Clip key={i} clip={clip} poster={talk.poster} />)}</ul>
+					<ul className="kt-clips">{talk.clips.map((clip, i) => <Clip key={i} clip={clip} poster={talk.poster} posterWidth={talk.posterWidth} />)}</ul>
 				</div>
 			) : null}
 		</>
 	);
 }
 
-function Clip({ clip, poster }: { clip: TalkView["clips"][number]; poster: string }) {
+function Clip({ clip, poster, posterWidth }: { clip: TalkView["clips"][number]; poster: string; posterWidth?: number | null }) {
 	const title = clip.title || "Clip pháp thoại";
 	return (
 		<li>
-			<YouTube id={clip.youtubeId} title={title} label={`Xem clip: ${title}`} poster={poster} width={640} height={360} widths={[360, 640]} sizes="(min-width: 768px) 400px, 100vw" />
+			<YouTube id={clip.youtubeId} title={title} label={`Xem clip: ${title}`} poster={poster} originalWidth={posterWidth} width={640} height={360} widths={[360, 640, 960, 1280]} sizes="(min-width: 768px) 400px, 100vw" />
 			{clip.title ? <p className="kt-clip__title">{clip.title}</p> : null}
 		</li>
 	);
 }
 
-type YouTubeProps = { id: string; /** Tên của khung sau khi mở. */ title: string; /** Tên của nút trước khi mở. */ label: string; poster: string; width: number; height: number; widths: readonly number[]; sizes: string };
+type YouTubeProps = { id: string; /** Tên của khung sau khi mở. */ title: string; /** Tên của nút trước khi mở. */ label: string; poster: string; originalWidth?: number | null; width: number; height: number; widths: readonly number[]; sizes: string };
 
 /** Hàm cố định, để trang vẽ lại thì khung không giành tiêu điểm lần nữa. */
 const focusFrame = (frame: HTMLIFrameElement | null) => frame?.focus();
