@@ -129,3 +129,11 @@ test("tên chương của sách nhập cũng tìm được, không chỉ lời v
 test("mã ký tự HTML ngoài bảng Unicode không làm hỏng trang", () => {
 	assert.equal(htmlText("a&#99999999;b&#x110000;c&#55296;d"), "abcd");
 });
+
+test("kho tệp lỗi khi tải cả tệp: báo máy chủ bận để thử lại, không báo sai khoảng", async () => {
+	const down = { get: async () => { throw new Error("R2 lỗi"); }, head: async () => null } as never;
+	const response = await servePdf(PDF, "x", down, null);
+	assert.deepEqual([response.status, response.headers.get("cache-control")], [503, "no-store"]);
+	assert.equal((await servePdf(PDF, "x", down, "bytes=99-")).status, 416);
+	assert.equal((await servePdf(PDF, "x", down, "bytes=0-")).status, 503, "khoảng nằm trong tệp thì không phải lỗi của khoảng");
+});

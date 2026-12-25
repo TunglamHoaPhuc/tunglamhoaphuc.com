@@ -20,8 +20,10 @@ export async function servePdf(pdf: BookPdf | null, title: string, bucket: Audio
 	try {
 		object = await bucket.get(pdf.key, range ? { range } : undefined);
 	} catch {
-		// khoảng nằm ngoài tệp
-		return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${pdf.size}` } });
+		// Chỉ khoảng nằm ngoài tệp mới là 416; kho tệp lỗi thì báo bận để trình duyệt thử lại được.
+		if (range && "offset" in range && range.offset >= pdf.size) return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${pdf.size}` } });
+		console.error("[sach] không đọc được tệp PDF từ kho");
+		return new Response("Chưa tải được tệp. Mời bạn thử lại sau ít phút.", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "30" } });
 	}
 	if (!object) return missing();
 	const headers: Record<string, string> = {
