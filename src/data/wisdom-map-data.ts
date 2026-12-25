@@ -121,7 +121,7 @@ export const PATRIARCH_NODES: PatriarchNode[] = [
     quote: "Nối truyền Thích Ca Chánh Pháp — Đời sống bình đẳng, nối kết tình thương.",
     summary: "Vị Tổ sư khai sáng Hệ phái Phật giáo Khất sĩ Việt Nam với chí nguyện 'Nối truyền Thích Ca Chánh Pháp', sống đời chơn lý khất sĩ y bát.",
     historicalMarks: "Sáng lập Hệ phái Khất Sĩ năm 1944 và để lại bộ Chơn Lý 60 quyển sâu sắc.",
-    portraitUrl: "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    portraitUrl: "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     pos: { x: 82, y: 62 },
   },
   {

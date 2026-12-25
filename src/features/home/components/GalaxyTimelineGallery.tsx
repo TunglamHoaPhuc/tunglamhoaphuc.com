@@ -25,7 +25,7 @@ const TIMELINE_YEARS = [
         cat: "Sứ Giả Như Lai",
         imgs: [
           "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/08-tu-an-book/di-qua-kho-vui-cuoc-doi-bia-1.webp",
-          "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+          "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
           "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/04-vu-tru-phat-giao/bao-thap/bao-thap-banner.webp",
         ],
       },
@@ -50,7 +50,7 @@ const TIMELINE_YEARS = [
         imgs: [
           "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/04-vu-tru-phat-giao/canh-1.webp",
           "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/08-tu-an-book/di-qua-kho-vui-cuoc-doi-bia-1.webp",
-          "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+          "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
         ],
       },
     ],
@@ -83,7 +83,7 @@ const TIMELINE_YEARS = [
     year: "2024",
     label: "Hoằng Pháp Phát Triển",
     desc: "Giai đoạn hoằng pháp phát triển rộng khắp, tổ chức nhiều khóa tu và đại lễ lớn trong và ngoài nước.",
-    icon: "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    icon: "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     photos: [
       {
         cat: "Dòng Chảy Hoằng Pháp",
@@ -112,7 +112,7 @@ const TIMELINE_YEARS = [
       {
         cat: "Dòng Chảy Hoằng Pháp",
         imgs: [
-          "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+          "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
           "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/04-vu-tru-phat-giao/bao-thap/bao-thap-banner.webp",
           "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/06-33-ung-hoa-than-duc-quan-am/33-ung-hoa-01.webp",
         ],
@@ -136,6 +136,9 @@ interface GalaxyTimelineGalleryProps {
 const GalaxyTimelineGallery: FC<GalaxyTimelineGalleryProps> = ({ onClose }) => {
   const [activeYear, setActiveYear] = useState<number | null>(null);
   const [lightboxImg, setLightboxImg] = useState<string | null>(null);
+  // Ảnh tải lỗi thì gỡ khỏi trang, để không hiện biểu tượng ảnh vỡ của trình duyệt.
+  const [failedImgs, setFailedImgs] = useState<ReadonlySet<string>>(new Set());
+  const markFailed = (src: string) => setFailedImgs((failed) => new Set(failed).add(src));
 
   const active = activeYear !== null ? TIMELINE_YEARS[activeYear] : null;
 
@@ -286,7 +289,9 @@ const GalaxyTimelineGallery: FC<GalaxyTimelineGalleryProps> = ({ onClose }) => {
                       background: C.dark,
                     }}
                   >
-                    <img src={fitImage(yt.icon, 160)} alt={yt.year} className="w-full h-full object-cover opacity-70" />
+                    {!failedImgs.has(yt.icon) && (
+                      <img src={fitImage(yt.icon, 160)} alt={yt.year} onError={() => markFailed(yt.icon)} className="w-full h-full object-cover opacity-70" />
+                    )}
                   </div>
                   <span
                     style={{
@@ -346,7 +351,7 @@ const GalaxyTimelineGallery: FC<GalaxyTimelineGalleryProps> = ({ onClose }) => {
                       <span>{group.cat}</span>
                     </h4>
                     <div className="grid grid-cols-3 gap-3">
-                      {group.imgs.map((src, pIdx) => (
+                      {group.imgs.map((src, pIdx) => !failedImgs.has(src) && (
                         <div
                           key={pIdx}
                           onClick={() => setLightboxImg(src)}
@@ -355,6 +360,7 @@ const GalaxyTimelineGallery: FC<GalaxyTimelineGalleryProps> = ({ onClose }) => {
                           <img
                             src={fitImage(src, 360)}
                             alt={`${active.year} - ${group.cat} ${pIdx + 1}`}
+                            onError={() => markFailed(src)}
                             className="w-full h-full object-cover transition-transform duration-500 group-hover/img:scale-110"
                           />
                           <div className="absolute inset-0 bg-black/30 group-hover/img:bg-transparent transition-colors" />
@@ -370,13 +376,13 @@ const GalaxyTimelineGallery: FC<GalaxyTimelineGalleryProps> = ({ onClose }) => {
       </div>
 
       {/* Lightbox */}
-      {lightboxImg && (
+      {lightboxImg && !failedImgs.has(lightboxImg) && (
         <div
           onClick={() => setLightboxImg(null)}
           className="fixed inset-0 z-[200] bg-black/90 backdrop-blur-md flex items-center justify-center p-4 cursor-pointer animate-in fade-in duration-200"
         >
           <div className="relative max-w-4xl max-h-[85vh] rounded-2xl overflow-hidden border border-[#f2cc8f]/50 shadow-2xl">
-            <img src={fitImage(lightboxImg, 1920)} alt="Ảnh Phóng To" className="w-full h-full object-contain" />
+            <img src={fitImage(lightboxImg, 1920)} alt="Ảnh Phóng To" onError={() => markFailed(lightboxImg)} className="w-full h-full object-contain" />
             <button
               onClick={() => setLightboxImg(null)}
               className="absolute top-4 right-4 w-10 h-10 rounded-full bg-black/70 text-[#ffde59] border border-[#f2cc8f]/40 flex items-center justify-center cursor-pointer hover:scale-110 transition-all"

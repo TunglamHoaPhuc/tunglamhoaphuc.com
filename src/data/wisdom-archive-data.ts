@@ -134,7 +134,7 @@ export const WISDOM_ITEMS: WisdomItem[] = [
     },
     publishDate: '20/11/2025',
     views: 620,
-    thumbnailUrl: '/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp',
+    thumbnailUrl: '/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp',
     excerpt: 'Trước hết, câu "Niêm hoa vi tiếu khách đầu đà" là lời tán thán điển tích Đức Thế Tôn đưa cành hoa sen lên và Tôn giả Ca Diếp mỉm cười giác ngộ.',
     contentHtml: '<p>Trước hết, câu "Niêm hoa vi tiếu khách đầu đà" là lời tán thán điển tích Đức Thế Tôn đưa cành hoa sen lên tại linh sơn hội và Tôn giả Ca Diếp mỉm cười giác ngộ.</p><p>Giác ngộ không nằm ở văn tự ngôn ngữ mà là sự thực chứng trực tiếp nơi tâm hành. Vì vậy hành giả ngày nay cần "tu phải đi đôi với ngộ, học phải đi đôi với hành".</p>',
     attributedEntity: {

@@ -50,7 +50,7 @@ export const TAM_BAO_STATUES: TamBaoStatue[] = [
     subtitle: "Ánh Sáng Soi Chiếu Thế Gian",
     badge: "TƯỢNG CHÍNH",
     description: "Nhật Quang Biến Chiếu Bồ Tát thị giả bên tả Đức Phật Dược Sư, chiếu sáng phá tan mọi tăm tối vô minh.",
-    imgUrl: "/images/bao_tuong_phat_giao/thanh_tinh_dai_hai_chung/BO_TAT_NHAT_NGUYET_QUANG/nhat_nguyet_quang_bo_tat.JPG"
+    imgUrl: "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/05-bao-tuong-phat-giao/thanh_tinh_dai_hai_chung/bo_tat_nhat_nguyet_quang/nhat_nguyet_quang_bo_tat-JPG.webp"
   },
   {
     id: "tb-4",
@@ -58,7 +58,7 @@ export const TAM_BAO_STATUES: TamBaoStatue[] = [
     subtitle: "Ánh Sáng Soi Chiếu Thế Gian",
     badge: "TƯỢNG CHÍNH",
     description: "Nguyệt Quang Biến Chiếu Bồ Tát thị giả bên hữu Đức Phật Dược Sư, làm dịu mát mọi phiền não thế gian.",
-    imgUrl: "/images/bao_tuong_phat_giao/thanh_tinh_dai_hai_chung/BO_TAT_NHAT_NGUYET_QUANG/nhat_nguyet_quang_bo_tat.JPG"
+    imgUrl: "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/05-bao-tuong-phat-giao/thanh_tinh_dai_hai_chung/bo_tat_nhat_nguyet_quang/nhat_nguyet_quang_bo_tat-JPG.webp"
   },
   {
     id: "tb-5",

@@ -41,7 +41,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "18 QUYỂN (TỪ 1-18)",
     "publisher": "TỪ BI ÂM (LA VOIX DE LA MISÉRICORDE)",
     "category": "Phật Học Tạp Chí",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 174,
     "description": "Tác phẩm kinh điển \"PHẬT HỌC TẠP CHÍ MỖI THÁNG XUẤT BẢN MỘT KỲ\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -129,7 +129,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "PHẬT HỌC TẠP CHÍ BỒ ĐỀ TÂN-THANH",
     "publisher": "HOẰNG TÁN ĐẠI SƯ",
     "category": "Phật Học Phổ Thông",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 310,
     "description": "Tác phẩm kinh điển \"Tái bản lần thứ 4\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -217,7 +217,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "PHẬT HỌC TẠP CHÍ BỒ ĐỀ TÂN-THANH",
     "publisher": "TÁNH GIÁC LỘ TOÀN THÂN",
     "category": "Phật Học Phổ Thông",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 446,
     "description": "Tác phẩm kinh điển \"NXB PHƯƠNG ĐÔNG\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -305,7 +305,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "PHẬT GIÁO MẬT TÔNG KIM CANG THỪA CHÚ GIẢI (TẬP 2)  PHẬT GIÁO",
     "publisher": "JEROME EDORI",
     "category": "Phật Học Phổ Thông",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 582,
     "description": "Tác phẩm kinh điển \"NỮ ĐẠO SƯ MACHIG LABDRON VÀ NỀN MÓNG CỦA PHÁP\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -393,7 +393,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "BỘ MẬT TÔNG",
     "publisher": "MẬT TÔNG TÂY TẠNG",
     "category": "Phật Học Phổ Thông",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 168,
     "description": "Tác phẩm kinh điển \"Chịu trách nhiệm xb:  Nguyễn Công Oánh\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -481,7 +481,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "PHẬT HỌC TẠP CHÍ BỒ ĐỀ TÂN-THANH",
     "publisher": "TRÍ TUỆ VÀ CHÂN THÀNH",
     "category": "Luận Tạng",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 304,
     "description": "Tác phẩm kinh điển \"SOGYAL RINPOCHE  Biên dịch : Trường Tâm và Thanh L\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -569,7 +569,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "PHẬT HỌC TẠP CHÍ BỒ ĐỀ TÂN-THANH",
     "publisher": "HÒA THƯỢNG TUYÊN HÓA",
     "category": "Phật Học Phổ Thông",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 440,
     "description": "Tác phẩm kinh điển \"KHAI THỊ QUYỂN 6\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -657,7 +657,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "PHẬT HỌC TẠP CHÍ BỒ ĐỀ TÂN-THANH",
     "publisher": "ĐỨC PHẬT VẪN ĐANG THUYẾT PHÁP",
     "category": "Phật Học Phổ Thông",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 576,
     "description": "Tác phẩm kinh điển \"NXB ĐÀ NẴNG\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -745,7 +745,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "PHẬT HỌC TẠP CHÍ BỒ ĐỀ TÂN-THANH",
     "publisher": "LƯỢC GIẢI BỔN MÔN PHÁP HOA KINH",
     "category": "Luận Tạng",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 162,
     "description": "Tác phẩm kinh điển \"THÍCH TÂM THIỆN\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -833,7 +833,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "PHẬT HỌC TẠP CHÍ BỒ ĐỀ TÂN-THANH",
     "publisher": "KINH VIÊN GIÁC GIẢNG GIẢI",
     "category": "Luận Tạng",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 298,
     "description": "Tác phẩm kinh điển \"MINH ĐỨC TRIỀU TÂM ÁNH\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -921,7 +921,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "PHẬT HỌC TẠP CHÍ BỒ ĐỀ TÂN-THANH",
     "publisher": "KINH THẬP THIỆN LƯỢC GIẢNG",
     "category": "Phật Học Phổ Thông",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 434,
     "description": "Tác phẩm kinh điển \"BỬU QUANG ĐỆ TỬ NHƯ HÒA\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -1009,7 +1009,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "NHÀ XUẤT BẢN TÔN GIÁO",
     "publisher": "HOA NGHIÊM XUẤT BẢN",
     "category": "Kinh Tạng",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 570,
     "description": "Tác phẩm kinh điển \"KINH KIM CANG GIẢNG GIẢI\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -1097,7 +1097,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "SỰ TÍCH TÁM VỊ BỒ TÁT",
     "publisher": "NGUYÊN TÁC MINPHAM RINPOCHE - DỊCH TỪ TẠNG - HÁN K",
     "category": "Phật Học Phổ Thông",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 156,
     "description": "Tác phẩm kinh điển \"DHAMMAKITTI MAHASAMI\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -1185,7 +1185,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "PHẬT HỌC TẠP CHÍ BỒ ĐỀ TÂN-THANH",
     "publisher": "TỊNH ĐỘ YẾU NGHĨA",
     "category": "Phật Học Phổ Thông",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 292,
     "description": "Tác phẩm kinh điển \"VIỆT DỊCH : HÒA THƯỢNG THÍCH KHÁNH ANH\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -1273,7 +1273,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "5 QUYỂN TỪ TẬP 1 ĐẾN TẬP 6 - THIẾU TẬP 2",
     "publisher": "DỊCH GIẢ : THÍCH TUỆ NHUẬN",
     "category": "Phật Học Phổ Thông",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 428,
     "description": "Tác phẩm kinh điển \"1 QUYỂN\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -1361,7 +1361,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "DI ĐÀ HỢP GIẢI",
     "publisher": "NĂM 2013",
     "category": "Luận Tạng",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 564,
     "description": "Tác phẩm kinh điển \"GIÁO HỘI PHÂT GIÁO VIỆT NAM - DỊCH GIẢ HÒA THƯỢNG \" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -1449,7 +1449,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "PHẬT HỌC TẠP CHÍ BỒ ĐỀ TÂN-THANH",
     "publisher": "Tuyển tập",
     "category": "Phật Học Phổ Thông",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 150,
     "description": "Tác phẩm kinh điển \"HÒA THƯỢNG THÍCH ĐỔNG MINH\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -1537,7 +1537,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "NXB HỒNG BẰNG",
     "publisher": "LỤC TỔ ĐÀN KINH",
     "category": "Phật Học Phổ Thông",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 286,
     "description": "Tác phẩm kinh điển \"LÃO HÒA THƯỢNG TỊNH KHÔNG GIẢNG THUẬT\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -1625,7 +1625,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "PHẬT HỌC TẠP CHÍ BỒ ĐỀ TÂN-THANH",
     "publisher": "VIỆN NGHIÊN CỨU PHẬT HỌC VIỆT NAM - LÊ MẠNH THÁT",
     "category": "Kinh Tạng",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 422,
     "description": "Tác phẩm kinh điển \"LỤC ĐỘ TẬP KINH VÀ LỊCH SỬ KHỞI NGHUYÊN CỦA DÂN TỘ\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -1713,7 +1713,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "PHẬT HỌC TẠP CHÍ BỒ ĐỀ TÂN-THANH",
     "publisher": "BÁT NHÃ TÂM KINH GIẢNG GIẢI",
     "category": "Phật Học Phổ Thông",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 558,
     "description": "Tác phẩm kinh điển \"NĂM 2010\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -1801,7 +1801,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "TUỆ NHUẬN",
     "publisher": "LIÊN HOA TỊNH THẤT",
     "category": "Kinh Tạng",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 144,
     "description": "Tác phẩm kinh điển \"KINH A DI ĐÀ YẾU GIẢI\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -1889,7 +1889,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "PHẬT HỌC TẠP CHÍ BỒ ĐỀ TÂN-THANH",
     "publisher": "LIÊN ĐĂNG - THÍCH TIẾN ĐẠT",
     "category": "Phật Học Phổ Thông",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 280,
     "description": "Tác phẩm kinh điển \"TỊNH ĐỘ TÔNG YẾU\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -1977,7 +1977,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "PHẬT HỌC TẠP CHÍ BỒ ĐỀ TÂN-THANH",
     "publisher": "KINH THỦ LĂNG NGHIÊM GIẢNG NGHĨA PHẦN 2",
     "category": "Kinh Tạng",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 416,
     "description": "Tác phẩm kinh điển \"KINH THỦ LĂNG NGHIÊM GIẢNG NGHĨA PHẦN 1\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -2065,7 +2065,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "TUỆ NHUẬN",
     "publisher": "NALINAKSHA DUTT",
     "category": "Phật Học Phổ Thông",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 552,
     "description": "Tác phẩm kinh điển \"6 QUYỂN\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -2153,7 +2153,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "DI ĐÀ HỢP GIẢI",
     "publisher": "NĂM 2002",
     "category": "Phật Học Phổ Thông",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 688,
     "description": "Tác phẩm kinh điển \"LAMA KUNGA RINPOCHE & BRIAN CUTILLO\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -2241,7 +2241,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "NHÀ XUẤT BẢN TÔN GIÁO",
     "publisher": "HT THÍCH GIÁC NHIÊN",
     "category": "Thiền Học",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 274,
     "description": "Tác phẩm kinh điển \"PHÁP MÔN TỌA THIỀN\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -2329,7 +2329,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "5 QUYỂN TỪ TẬP 1 ĐẾN TẬP 6 - THIẾU TẬP 2",
     "publisher": "THUBTEN CHODRON",
     "category": "Phật Học Phổ Thông",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 410,
     "description": "Tác phẩm kinh điển \"TÔI TỰ HỎI TẠI SAO\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -2417,7 +2417,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "DI ĐÀ HỢP GIẢI",
     "publisher": "NĂM 2005",
     "category": "Phật Học Phổ Thông",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 546,
     "description": "Tác phẩm kinh điển \"EUGEN HERRIGEL\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -2505,7 +2505,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "PHẬT HỌC TẠP CHÍ BỒ ĐỀ TÂN-THANH",
     "publisher": "KINH THẬP THIỆN LƯỢC GIẢI",
     "category": "Phật Học Phổ Thông",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 682,
     "description": "Tác phẩm kinh điển \"LỆ NHƯ THÍCH TRUNG HẬU SƯU KHẢO\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -2593,7 +2593,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "NGUYÊN THỦY TIỂU THỪA ĐẠI THỪA PHẬT GIÁO TƯ TƯỞNG LUẬN",
     "publisher": "3 QUYỂN (NGUYÊN THỦY TIỂU THỪA ĐẠI THỪA)",
     "category": "Phật Học Phổ Thông",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 268,
     "description": "Tác phẩm kinh điển \"SA MÔN THÍCH TIẾN ĐẠT DỊCH\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -2681,7 +2681,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "NHÀ XUẤT BẢN TÔN GIÁO",
     "publisher": "HT: QUẢNG THÂM",
     "category": "Phật Học Phổ Thông",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 404,
     "description": "Tác phẩm kinh điển \"CẨM NANG TU ĐẠO\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -2769,7 +2769,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "PHẬT HỌC TẠP CHÍ BỒ ĐỀ TÂN-THANH",
     "publisher": "NHƯ NÓI VỚI TÔI",
     "category": "Phật Học Phổ Thông",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 540,
     "description": "Tác phẩm kinh điển \"NXB VĂN NGHỆ\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -2857,7 +2857,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "PHẬT HỌC TẠP CHÍ BỒ ĐỀ TÂN-THANH",
     "publisher": "1 BỘ 5 QUYỂN",
     "category": "Phật Học Phổ Thông",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 676,
     "description": "Tác phẩm kinh điển \"NGUYỆT TRÍ VĂN TẬP\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -2945,7 +2945,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "PHẬT HỌC TẠP CHÍ BỒ ĐỀ TÂN-THANH",
     "publisher": "HOA NGHIÊM XUẤT BẢN",
     "category": "Phật Học Phổ Thông",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 262,
     "description": "Tác phẩm kinh điển \"NHƯ NHIÊN\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -3033,7 +3033,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "HT. THÍCH HUYỀN VI",
     "publisher": "HÒA THƯỢNG THÍCH THANH KIỂM",
     "category": "Kinh Tạng",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 398,
     "description": "Tác phẩm kinh điển \"DIỆU LÝ KINH PHÁP HOA\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -3121,7 +3121,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "SA MÔN THÍCH THANH KIỂM",
     "publisher": "HOA NGHIÊM XUẤT BẢN",
     "category": "Phật Học Phổ Thông",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 534,
     "description": "Tác phẩm kinh điển \"KHÓA HƯ LỤC\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -3209,7 +3209,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "LÂM NHƯ TẠNG",
     "publisher": "TUỆ QUÁN NẺ VỀ CHÂN NHƯ",
     "category": "Phật Học Phổ Thông",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 670,
     "description": "Tác phẩm kinh điển \"THỨC THỨ TÁM\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -3297,7 +3297,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "PHẬT HỌC TẠP CHÍ BỒ ĐỀ TÂN-THANH",
     "publisher": "LƯỢC GIẢI KINH DUY MA",
     "category": "Lịch Sử Phật Giáo",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 256,
     "description": "Tác phẩm kinh điển \"BAN BẢO TRỢ PHIÊN DỊCH PHÁP TẠNG VIỆT NAM\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -3385,7 +3385,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "PHẬT HỌC TẠP CHÍ BỒ ĐỀ TÂN-THANH",
     "publisher": "THÀNH HỘI PHẬT GIÁO TP HCM",
     "category": "Phật Học Phổ Thông",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 392,
     "description": "Tác phẩm kinh điển \"BÍCH NHAM LỤC\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -3473,7 +3473,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "NHÀ XUẤT BẢN TÔN GIÁO",
     "publisher": "BIÊN SOẠN: CHÂN QUANG",
     "category": "Phật Học Phổ Thông",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 528,
     "description": "Tác phẩm kinh điển \"NĂM ẤM LÀ GÌ\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -3561,7 +3561,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "PHẬT GIÁO MẬT TÔNG KIM CANG THỪA CHÚ GIẢI (TẬP 2)  PHẬT GIÁO",
     "publisher": "TRẦN NHÂN TÔNG VỚI THIỀN PHÁI TRÚC LÂM",
     "category": "Phật Học Phổ Thông",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 664,
     "description": "Tác phẩm kinh điển \"LAMA GENDUN RINPOCHE\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -3649,7 +3649,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "HIỀN TINH GIẢI THOÁT",
     "publisher": "SƠN NHÂN",
     "category": "Phật Học Phổ Thông",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 250,
     "description": "Tác phẩm kinh điển \"CHÙA PHÚC MINH. SƯ THANH MINH\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -3737,7 +3737,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "5 QUYỂN",
     "publisher": "NXB TỔNG HỢP TP HỒ CHÍ MINH",
     "category": "Phật Học Phổ Thông",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 386,
     "description": "Tác phẩm kinh điển \"MINH PHÁP\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -3825,7 +3825,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "PHẬT HỌC TẠP CHÍ BỒ ĐỀ TÂN-THANH",
     "publisher": "THÍCH THÔNG PHƯƠNG GIẢNG",
     "category": "Kinh Tạng",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 522,
     "description": "Tác phẩm kinh điển \"TÂM KINH BÁT NHÃ QUA CÁI NHÌN CỦA NHÀ THIỀN\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -3913,7 +3913,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "5 QUYỂN",
     "publisher": "NXB TỔNG HỢP TPHCM",
     "category": "Phật Học Phổ Thông",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 658,
     "description": "Tác phẩm kinh điển \"THÍ́CH THANH TỪ\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -4001,7 +4001,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "PHẬT HỌC TẠP CHÍ BỒ ĐỀ TÂN-THANH",
     "publisher": "PHÁP SƯ THÔNG KHAM",
     "category": "Luận Tạng",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 244,
     "description": "Tác phẩm kinh điển \"BA NGÀY LUẬN ĐẠO\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -4089,7 +4089,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "PHẬT HỌC TẠP CHÍ BỒ ĐỀ TÂN-THANH",
     "publisher": "NXB Tôn Giáo",
     "category": "Phật Học Phổ Thông",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 380,
     "description": "Tác phẩm kinh điển \"HÒA THƯỢNG VÕ LĂNG (1921-1993) NIÊN PHỔ VÀ DI CẢO\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -4177,7 +4177,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "5 QUYỂN",
     "publisher": "THỦ THUẬT NHÀ THIỀN",
     "category": "Thiền Học",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 516,
     "description": "Tác phẩm kinh điển \"NGUỒN THIỀN GIẢNG GIẢI\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -4265,7 +4265,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "PHẬT GIÁO MẬT TÔNG KIM CANG THỪA CHÚ GIẢI (TẬP 2)  PHẬT GIÁO",
     "publisher": "NHƯ NÓI VỚI TÔI",
     "category": "Phật Học Phổ Thông",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 652,
     "description": "Tác phẩm kinh điển \"NHỮNG LÁ THƯ THẦY\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -4353,7 +4353,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "DI ĐÀ HỢP GIẢI",
     "publisher": "PHẬT TỔ TAM KINH",
     "category": "Lịch Sử Phật Giáo",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 238,
     "description": "Tác phẩm kinh điển \"PHẬT LỊCH 2515,DƯƠNG LỊCH 2005\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -4441,7 +4441,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "PHẬT HỌC TẠP CHÍ BỒ ĐỀ TÂN-THANH",
     "publisher": "THIÊN TÔNG VIỆT NAM",
     "category": "Phật Học Phổ Thông",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 374,
     "description": "Tác phẩm kinh điển \"46 QUYỂN,48 TẬP\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -4529,7 +4529,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "PHẬT HỌC TẠP CHÍ BỒ ĐỀ TÂN-THANH",
     "publisher": "PL 2546",
     "category": "Phật Học Phổ Thông",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 510,
     "description": "Tác phẩm kinh điển \"KỶ  YẾU KHÓA TU PHẬT THẤT CHÙA HOÀNG PHÁP\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -4617,7 +4617,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "Nhiều Tác Giả",
     "publisher": "NXB Tôn Giáo",
     "category": "Phật Học Phổ Thông",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 646,
     "description": "Tác phẩm kinh điển \"ẤN BẢN LẦN ĐẦU 2015 TÁI BẢN LẦN THỨ NHẤT 2020\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."
@@ -4705,7 +4705,7 @@ export const THU_VIEN_BOOKS: BookItem[] = [
     "author": "Nhiều Tác Giả",
     "publisher": "NXB Tôn Giáo",
     "category": "Phật Học Phổ Thông",
-    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    "coverUrl": "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     "pages": 232,
     "description": "Tác phẩm kinh điển \"ẤN BẢN LẦN ĐẦU 2015 TÁI BẢN LẦN THỨ NHẤT 2020\" lưu trữ tại Thư viện Kinh sách Tùng Lâm Hòa Phúc, mở ra cánh cửa học hỏi tư tưởng Phật học cao quý.",
     "quote": "Nội tâm an định, trí tuệ phát sinh, vượt qua mọi chướng ngại phiền não."

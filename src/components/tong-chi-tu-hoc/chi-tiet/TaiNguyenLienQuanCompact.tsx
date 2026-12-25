@@ -174,13 +174,15 @@ export function TaiNguyenLienQuanCompact({
           <div>
             <div className="relative aspect-video rounded-xl overflow-hidden mb-3.5 border border-[#F2C14E]/30 bg-black/40 p-2 flex items-center justify-center group-hover:border-[#F2C14E]/60 transition-colors">
               <div className="h-full flex items-center justify-center gap-3">
-                <img width={300} height={400}
-                  // Bìa cao khoảng 140 px: bản 360.
-                  src={fitImage(getImageUrl(mainBook.coverImage) || '/images/sach-mau.jpg', 360)}
-                  alt={mainBook.bookTitle || mainBook.title || 'Sách tham khảo'}
-                  className="h-full w-auto object-contain rounded-md shadow-md border border-[#F2C14E]/40 group-hover:scale-105 transition-transform"
-                  loading="lazy"
-                />
+                {getImageUrl(mainBook.coverImage) && (
+                  <img width={300} height={400}
+                    // Bìa cao khoảng 140 px: bản 360.
+                    src={fitImage(getImageUrl(mainBook.coverImage), 360)}
+                    alt={mainBook.bookTitle || mainBook.title || 'Sách tham khảo'}
+                    className="h-full w-auto object-contain rounded-md shadow-md border border-[#F2C14E]/40 group-hover:scale-105 transition-transform"
+                    loading="lazy"
+                  />
+                )}
                 <div className="text-left text-xs space-y-1">
                   <span className="inline-block px-1.5 py-0.5 rounded bg-[#F2C14E]/20 text-[#FFDE59] text-xs sm:text-[10px] font-bold uppercase">
                     Tàng Kinh Các
