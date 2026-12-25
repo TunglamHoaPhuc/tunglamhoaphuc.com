@@ -44,7 +44,12 @@ function hitsOf(chapters: readonly ChapterText[], q: string, form: (value: strin
 	return chapters.flatMap(({ href, title, volume, text }) => {
 		const source = squeeze(text);
 		const found = places(form(source), needle);
-		if (!found.length) return [];
+		// Từ khóa chỉ có ở tên chương: vẫn là một kết quả, đoạn trích là chính tên chương.
+		if (!found.length) {
+			const name = squeeze(title);
+			const [at] = places(form(name), needle);
+			return at === undefined ? [] : [{ href, title, volume, count: 1, before: name.slice(0, at), match: name.slice(at, at + needle.length), after: name.slice(at + needle.length) }];
+		}
 		const [at] = found;
 		const end = at + needle.length;
 		// Cắt đoạn trích ở khoảng trắng, không cắt giữa chữ.
@@ -68,5 +73,7 @@ export function packagedText(chapter: BookChapter | null): string {
 	return [chapter.title, chapter.quoteHeader, chapter.introSummary, ...chapter.sections.flatMap((section) => [section.title, section.content])].filter(Boolean).join(" \n");
 }
 
+/** Thẻ nằm trong dòng chữ: có thể đứng giữa một từ ("<strong>N</strong>hững"), nên bỏ đi mà không thêm khoảng trắng. */
+const INLINE_TAG = /<\/?(?:a|b|strong|i|em|u|s|del|strike|sub|sup|span|mark|small)(?:\s[^>]*)?>/gi;
 /** Chữ của một chương HTML: bỏ thẻ, giải mã ký tự. */
-export const htmlText = (html: string): string => decodeHtmlEntities(html.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]*>/g, " "));
+export const htmlText = (html: string): string => decodeHtmlEntities(html.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, " ").replace(INLINE_TAG, "").replace(/<[^>]*>/g, " "));
