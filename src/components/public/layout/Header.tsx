@@ -32,7 +32,7 @@ const Header: FC<HeaderProps> = ({ scrolled }) => {
   // Nhãn của menu có sẵn dài hơn menu do admin lưu: bớt thêm giãn chữ và khoảng cách để nút Tìm kiếm lọt màn 1024 và 1280 px, kể cả khi thanh cuộn chiếm 17 px.
   const trackingClass = nav ? "tracking-[.02em] xl:tracking-[.1em]" : "tracking-normal xl:tracking-[.08em]";
   const navGapClass = nav
-    ? "gap-[clamp(12px,8vw_-_70px,28px)] xl:gap-7 xl:max-[1440px]:gap-[clamp(18px,12.2vw_-_138px,28px)]"
+    ? "gap-[clamp(9px,8vw_-_73px,28px)] xl:gap-7 xl:max-[1440px]:gap-[clamp(18px,12.2vw_-_138px,28px)]"
     : "gap-[clamp(10px,8vw_-_72px,28px)] xl:gap-7 xl:max-[1440px]:gap-[clamp(16px,12.2vw_-_140px,28px)]";
   // Có nút chọn ngôn ngữ (RV-13) thì thanh chật hơn và nhãn của bản dịch dài ngắn khác nhau: menu ngang chỉ từ 1280 px, chữ sít hơn, thừa chữ thì xuống dòng thay vì tràn.
   const compact = !!languages;
