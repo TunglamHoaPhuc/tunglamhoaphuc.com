@@ -149,3 +149,13 @@ test("lọc theo nhóm độc giả: gồm cả sách cũ đã xếp nhóm; nhó
 async function hasColumn(db: D1Like, table: string, column: string) {
 	return (await db.prepare(`select name from pragma_table_info('${table}')`).bind().all<{ name: string }>()).results.some((row) => row.name === column);
 }
+
+test("ngày của sách tính theo giờ Việt Nam, kể cả khi xuất bản lúc rạng sáng", async () => {
+	const t = openBooksDb();
+	// 01:30 ngày 12 và 02:00 ngày 21 giờ Việt Nam
+	addBook(t, "sach-khuya", { volumes: VOLUMES, over: { first_published_at: "2026-12-11T18:30:00.000Z", published_at: "2026-12-20T19:00:00.000Z" } });
+	assert.equal((await readShelf(t.db)).books[0].date, "2026-12-12");
+	assert.equal((await bookPaths(t.db)).find((entry) => entry.path.endsWith("/sach-khuya"))?.lastModified, "2026-12-21");
+	t.exec("update book set first_published_at = 'hỏng', published_at = 'hỏng'");
+	assert.equal((await readShelf(t.db)).books[0].date, "", "ngày hỏng thì để trống");
+});
