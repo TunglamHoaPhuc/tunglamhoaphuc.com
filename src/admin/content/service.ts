@@ -8,7 +8,7 @@ import { ApiError, forbidden, notFound } from "../http/errors";
 import { likeWord, type Page } from "../http/paging";
 import { newId } from "../ids";
 import { addressesIn, mediaIdOfSrc } from "../media/ids";
-import { mediaPath, replaceUsageStatements } from "../media/service";
+import { mediaPath, replaceUsageStatements, thumbAt } from "../media/service";
 import { can } from "../rbac/check";
 import { getRevision, listRevisions, revisionStatement } from "../revision";
 import { reservedSlugMessage, SLUG_MAX, slugify } from "../slug";
@@ -191,7 +191,7 @@ async function mediaPreviews(db: AdminDb, ids: string[]): Promise<Record<string,
 		const { results } = await db.prepare(`SELECT id, r2_key, url, alt, mime FROM media WHERE id IN (${chunk.map(() => "?").join(", ")})`).bind(...chunk).all();
 		for (const row of results) {
 			const url = mediaPath(text(row.r2_key) || null, text(row.url) || null);
-			out[text(row.id)] = { id: text(row.id), url, thumbUrl: url && text(row.mime).startsWith("image/") ? imageAt(url, IMAGE_WIDTH.small) : url, alt: text(row.alt), mime: text(row.mime) };
+			out[text(row.id)] = { id: text(row.id), url, thumbUrl: thumbAt(url, text(row.mime)), alt: text(row.alt), mime: text(row.mime) };
 		}
 	}
 	return out;
