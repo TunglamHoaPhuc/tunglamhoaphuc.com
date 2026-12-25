@@ -13,14 +13,17 @@ import { mediaUrl } from "@/libs/content/media";
 import { publicSiteUrl } from "@/config/site";
 import { api, ApiClientError } from "../api";
 import { useAdmin } from "../AdminProvider";
+import { libraryQueue } from "../media/libraryQueue";
 import { MediaPicker } from "../media/MediaPicker";
+import { useQueueBusy } from "../media/UploadProgress";
 import { useLoader } from "../media/imageTools";
+import { UploadSubject } from "../media/uploadTarget";
 import { Alert, Badge, Button, errorText, fieldErrors, Loading, PageHeader, SelectField, TextArea, TextField, when } from "../ui";
 import { LeaveNotice, useLeaveGuard } from "../useLeaveGuard";
 import { advanceBaseline, bodyIsDirty, errorAt, normalizeYoutubeUrl, orphanErrors, publishMessage, rebase, same, SLUG_FROM_TITLE_MAX, slugify, slugOnBlur, tidyVideo, videoFormOf, videoPayload, withSection, youtubeId } from "./editorLogic";
 import { SeriesField } from "../tri-tue/SeriesField";
-import { galleryDirty, type GalleryItem, type GalleryState } from "../post-gallery/logic";
-import { PostGalleryPanel, type GalleryDraft } from "../post-gallery/PostGalleryPanel";
+import { galleryDirty, leaveText, type GalleryItem, type GalleryState } from "../post-gallery/logic";
+import { PostGalleryPanel, type GalleryDraft, type GalleryUnsaved } from "../post-gallery/PostGalleryPanel";
 import { answerLost, storeGallery, type KnownGallery, type StoreResult } from "../post-gallery/storeGallery";
 import { createVersionLink } from "../post-gallery/versionLink";
 import { ExtraFields, MediaField, MilestonesEditor, RelatedPanel, RevisionPanel } from "./parts";
@@ -121,6 +124,8 @@ export function ContentEditor({ kind, id }: { kind: KindName; id: string | null 
 	const [gallery, setGallery] = useState<GalleryDraft>({ items: [], uploading: false });
 	/** The pictures the new post holds on the server, and the lists sent to it without learning whether they arrived (see storeGallery.ts). */
 	const [storedGallery, setStoredGallery] = useState<Pick<KnownGallery, "items" | "unsure">>({ items: [], unsure: [] });
+	/** On an article that exists: what the panel has not saved yet. It has its own button; here it only counts for the question before leaving. */
+	const [galleryLeft, setGalleryLeft] = useState<GalleryUnsaved>({ changed: false, uploading: false });
 	const [galleryFailure, setGalleryFailure] = useState("");
 	const [waitForUpload, setWaitForUpload] = useState(false);
 	const takeGallery = useCallback((draft: GalleryDraft) => {
@@ -185,9 +190,17 @@ export function ContentEditor({ kind, id }: { kind: KindName; id: string | null 
 
 	const changedKeys = EDIT_KEYS[kind].filter((key) => !same(tidy(kind, form)[key], tidy(kind, baseline)[key]));
 	const galleryPending = id === null && (gallery.uploading || storedGallery.unsure.length > 0 || galleryDirty(gallery.items, storedGallery.items));
-	const dirty = changedKeys.length > 0 || bodyIsDirty(body, savedBody) || galleryPending;
+	const wordsDirty = changedKeys.length > 0 || bodyIsDirty(body, savedBody);
+	const dirty = wordsDirty || galleryPending;
 	const editable = !detail || detail.canUpdate;
-	const guard = useLeaveGuard(dirty && editable);
+	const guard = useLeaveGuard((dirty || galleryLeft.changed) && editable);
+	/** For what replaces the text on this page: the gallery of an article that exists stays as it is, so only the words are asked about. */
+	const askAboutWords = (go: () => void) => (wordsDirty ? guard.ask(go, true) : go());
+	const loss = guard.inPage
+		? { words: true, gallery: false, uploading: false }
+		: id === null
+			? { words: wordsDirty, gallery: storedGallery.unsure.length > 0 || galleryDirty(gallery.items, storedGallery.items), uploading: gallery.uploading }
+			: { words: wordsDirty, gallery: galleryLeft.changed, uploading: galleryLeft.uploading };
 
 	const set = (key: string, value: unknown) => {
 		setForm((now) => {
@@ -544,7 +557,7 @@ export function ContentEditor({ kind, id }: { kind: KindName; id: string | null 
 	const publicHref = detail ? publicSiteUrl(ui.publicPath({ slug: detail.slug, section: detail.section })) : "";
 
 	return (
-		<>
+		<UploadSubject on={kind === "posts"} day={str(form.publishedDate)} name={str(form.title)} postId={id}>
 			<PageHeader title={detail ? str(form.title) || "(chưa có tiêu đề)" : ui.addLabel} back={back}>
 				{detail?.canUpdate ? (
 					<Button variant="secondary" onClick={() => void preview()} disabled={saving}>
@@ -564,12 +577,12 @@ export function ContentEditor({ kind, id }: { kind: KindName; id: string | null 
 			{conflict ? (
 				<Alert kind="warning">
 					Bài vừa được người khác lưu nên lần lưu của bạn bị từ chối. Tải bản mới nhất sẽ bỏ các thay đổi chưa lưu ở đây (hãy chép lại phần cần giữ trước).{" "}
-					<Button variant="secondary" onClick={() => guard.ask(() => (id === null && detail ? openMade(detail.id) : void load()))}>
+					<Button variant="secondary" onClick={() => (id === null && detail ? guard.ask(() => openMade(detail.id)) : askAboutWords(() => void load()))}>
 						Tải bản mới nhất
 					</Button>
 				</Alert>
 			) : null}
-			<LeaveNotice guard={guard} />
+			<LeaveNotice guard={guard}>{leaveText(loss)}</LeaveNotice>
 			{galleryFailure && galleryPending ? (
 				<div className="tq-alert tq-alert--error" role="alert">
 					<p className="tq-gal-alert-text">
@@ -699,7 +712,7 @@ export function ContentEditor({ kind, id }: { kind: KindName; id: string | null 
 					{kind === "posts" && id && detail ? <RelatedPanel postId={detail.id} initial={detail.related ?? []} disabled={!editable} /> : null}
 					{kind === "posts" && id && can("postGallery", "view") ? (
 						<Section title="Thư viện ảnh" id="thu-vien-anh">
-							<PostGalleryPanel postId={id} disabled={!editable} versions={versions} onSaved={gallerySaved} />
+							<PostGalleryPanel postId={id} disabled={!editable} versions={versions} onSaved={gallerySaved} onUnsaved={setGalleryLeft} />
 						</Section>
 					) : null}
 					{kind === "posts" && !id && can("postGallery", "view") && can("postGallery", "update") && can("posts", "update") ? (
@@ -954,7 +967,7 @@ export function ContentEditor({ kind, id }: { kind: KindName; id: string | null 
 						</Section>
 					</fieldset>
 
-					{id && detail ? <RevisionPanel kind={kind} id={detail.id} version={detail.version} canRestore={detail.canUpdate} guard={guard.ask} onRestored={() => void load().then(() => setNotice({ kind: "success", text: "Đã khôi phục thành phiên bản mới." }))} /> : null}
+					{id && detail ? <RevisionPanel kind={kind} id={detail.id} version={detail.version} canRestore={detail.canUpdate} guard={askAboutWords} onRestored={() => void load().then(() => setNotice({ kind: "success", text: "Đã khôi phục thành phiên bản mới." }))} /> : null}
 
 					{id && detail ? (
 						<Section title="Thao tác khác" id="thao-tac">
@@ -986,19 +999,20 @@ export function ContentEditor({ kind, id }: { kind: KindName; id: string | null 
 					) : null}
 				</aside>
 			</div>
-		</>
+		</UploadSubject>
 	);
 }
 
 /** A picture address for a book cover: taken from the library (the address the library gives, /anh-goc/…); no outside address is accepted. */
 function CoverField({ value, onChange, error }: { value: string; onChange: (value: string) => void; error?: string }) {
 	const [picking, setPicking] = useState(false);
+	const pickerBusy = useQueueBusy(libraryQueue);
 	return (
 		<div>
 			<TextField label="Ảnh bìa sách (địa chỉ)" value={value} onChange={(e) => onChange(e.target.value)} placeholder="/anh-goc/…" hint="Bấm Chọn từ thư viện bên dưới. Chỉ nhận ảnh của thư viện (địa chỉ bắt đầu bằng /anh-goc/); không dán ảnh từ trang khác." error={error} />
 			{value ? <img src={mediaUrl(value) ?? value} alt="" style={{ width: 90, borderRadius: 4, marginBottom: 6 }} /> : null}
 			<div>
-				<button type="button" className="tq-btn tq-btn--secondary tq-btn--small" onClick={() => setPicking((now) => !now)} aria-expanded={picking}>
+				<button type="button" className="tq-btn tq-btn--secondary tq-btn--small" onClick={() => setPicking((now) => !now)} disabled={picking && pickerBusy} aria-expanded={picking}>
 					Chọn từ thư viện
 				</button>
 			</div>

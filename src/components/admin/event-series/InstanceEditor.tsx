@@ -11,6 +11,7 @@ import { emptyTalk, type EventDoc } from "@/libs/eventSeries/document";
 import { api, ApiClientError } from "../api";
 import { slugOnBlur } from "../content/editorLogic";
 import { vietnamToday } from "../content/time";
+import { UploadSubject } from "../media/uploadTarget";
 import { Alert, Badge, Button, errorText, fieldErrors, Loading, PageHeader, TextField, when } from "../ui";
 import { LeaveNotice, useLeaveGuard } from "../useLeaveGuard";
 import { AskDelete, at, atPath, Disclosure, goTo, must, StateBadge, useLanding, useSaid, type DocForm, type MediaMap } from "./kit";
@@ -322,7 +323,7 @@ function Editor({ first }: { first: InstanceDetail }) {
 	const merged = conflict ? mergeDocs(base, doc, conflict.doc, held) : null;
 	const theirs = conflict ? changedKeys(held, conflict.doc) : [];
 
-	return (
+	const screen = (
 		<div className="tq-kt" ref={root}>
 			<PageHeader
 				title={doc.title || "Kỳ chưa có tên"}
@@ -344,7 +345,9 @@ function Editor({ first }: { first: InstanceDetail }) {
 						guard.leave();
 					},
 				}}
-			/>
+			>
+				{[dirty ? "Nếu tiếp tục, những gì bạn vừa nhập sẽ mất." : "", sending ? `${dirty ? "Tệp" : "Nếu tiếp tục, tệp"} chưa tải xong sẽ không được tải.` : ""].filter(Boolean).join(" ")}
+			</LeaveNotice>
 
 			{found ? (
 				<div className="tq-alert tq-alert--warning" role="alert" data-testid="kt-copy">
@@ -525,5 +528,11 @@ function Editor({ first }: { first: InstanceDetail }) {
 				/>
 			)}
 		</div>
+	);
+	// Every picture sent from this screen is filed under the month and the name of the holding.
+	return (
+		<UploadSubject day={doc.startDate} name={doc.title}>
+			{screen}
+		</UploadSubject>
 	);
 }

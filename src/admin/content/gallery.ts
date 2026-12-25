@@ -112,6 +112,15 @@ export async function saveGallery(ctx: AuthContext, by: Authed, postId: string, 
 					.bind(...chunk.flatMap((item, index) => [albumId, start + index + 1, item.mediaId, item.title, item.caption])),
 			);
 		}
+		if (existing) {
+			// An album imported from the old site also has the usage rows of migration 0003, under the album and not under the post. Those of the
+			// pictures no longer in it go; the rows of the post's text, of its cover and of other albums are not of this album and stay.
+			statements.push(
+				ctx.db
+					.prepare("DELETE FROM media_usage WHERE entity_type = 'album' AND entity_id = ? AND media_id NOT IN (SELECT media_id FROM album_item WHERE album_id = ?)")
+					.bind(existing, existing),
+			);
+		}
 	}
 	const stamp = ctx.now().toISOString();
 	statements.push(

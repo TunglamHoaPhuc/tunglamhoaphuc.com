@@ -943,6 +943,52 @@ html:has(.tq-center),
 .tq-gal-name {
 	word-break: break-all;
 }
+/* The upload queue (media/UploadProgress.tsx), the same in the library, a post and a holding: 200 pictures scroll inside the box. */
+.tq-up {
+	display: grid;
+	gap: 10px;
+	min-width: 0;
+	margin: 12px 0;
+}
+.tq-up > .tq-alert,
+.tq-up > .tq-hint {
+	margin: 0;
+}
+.tq-up-bar {
+	width: 100%;
+	height: 10px;
+	accent-color: var(--tq-accent);
+}
+.tq-up-head,
+.tq-up-acts {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 12px;
+}
+.tq-up-head {
+	justify-content: space-between;
+}
+.tq-up-text {
+	margin: 0;
+	font-variant-numeric: tabular-nums;
+}
+.tq-up-text + .tq-actions {
+	margin-top: 10px;
+}
+.tq-up-list {
+	grid-auto-rows: max-content;
+	max-height: 340px;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding: 8px 10px;
+	border: 1px solid var(--tq-line);
+	border-radius: 8px;
+}
+/* 44px once the page is drawn at 93% (see .tq). */
+.tq-up .tq-btn {
+	min-height: 48px;
+}
 .tq-gal-err {
 	color: var(--tq-danger);
 }
@@ -1163,6 +1209,165 @@ html:has(.tq-center),
 @media (forced-colors: active) {
 	.tq .tq-pick-box {
 		appearance: auto;
+	}
+}
+
+/* ---- the library: filters, month, several pictures, ★ and ZIP (src/components/admin/media): only tq-kho-* ---- */
+.tq-kho-filter {
+	margin-bottom: 14px;
+}
+.tq-kho-fields {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+	gap: 10px;
+	align-items: end;
+	margin-top: 10px;
+}
+.tq-kho-fields > * {
+	min-width: 0;
+	margin: 0;
+}
+.tq-kho-wide {
+	grid-column: 1 / -1;
+}
+.tq-kho-check {
+	align-items: center;
+	min-height: 44px;
+}
+.tq-kho-check input {
+	margin-top: 0;
+}
+.tq-kho-month {
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+.tq-kho-month > div {
+	display: grid;
+	grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+	gap: 8px;
+}
+.tq-kho-tools {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 14px;
+	margin-bottom: 14px;
+}
+.tq-kho-tools > p {
+	margin: 0;
+	font-variant-numeric: tabular-nums;
+}
+/* stays in sight above a long grid, in the flow of the page */
+.tq-kho-problem {
+	position: sticky;
+	top: 8px;
+	z-index: 2;
+}
+.tq-kho-zip {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 12px;
+}
+.tq-kho-zip label > span {
+	display: block;
+	font-variant-numeric: tabular-nums;
+}
+.tq-kho-zip progress {
+	width: 220px;
+	max-width: 100%;
+	accent-color: var(--tq-accent);
+}
+.tq-kho-zip .tq-alert {
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+.tq-kho-zip--partial {
+	flex-basis: 100%;
+}
+.tq-kho-zip--partial .tq-alert {
+	flex-basis: 100%;
+}
+.tq-kho-zip--partial ul {
+	max-height: 220px;
+	overflow: auto;
+	margin: 6px 0 0;
+	padding-left: 18px;
+}
+/* the ★ sits on the picture's corner, 44px for a finger */
+.tq-kho-star {
+	position: absolute;
+	top: 8px;
+	right: 8px;
+	width: 44px;
+	height: 44px;
+	padding: 0;
+	display: grid;
+	place-items: center;
+	background: none;
+	border: 0;
+	color: var(--tq-heading);
+	font-size: 20px;
+	line-height: 1;
+	cursor: pointer;
+}
+.tq-kho-star > span {
+	width: 32px;
+	height: 32px;
+	display: grid;
+	place-items: center;
+	background: var(--tq-deep);
+	border: 1px solid var(--tq-line-strong);
+	border-radius: 999px;
+}
+.tq-kho-star:hover:not(:disabled) > span,
+.tq-kho-star[aria-pressed="true"] > span {
+	border-color: var(--tq-gold);
+	color: var(--tq-gold-bright);
+}
+.tq-kho-batch {
+	position: sticky;
+	bottom: 0;
+	z-index: 1;
+	margin-top: 14px;
+	padding: 12px;
+	background: var(--tq-card);
+	border: 1px solid var(--tq-line-strong);
+	border-radius: var(--tq-radius);
+}
+.tq-kho-batch > .tq-actions {
+	align-items: center;
+}
+/* a tick reached with the keyboard must not end up behind the bar */
+.tq-pick-grid:has(~ .tq-kho-batch) .tq-pick-box {
+	scroll-margin-bottom: 240px;
+}
+.tq-kho-count {
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+.tq-kho-move {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+	gap: 10px;
+	align-items: end;
+	margin-bottom: 12px;
+}
+.tq-kho-move .tq-field {
+	min-width: 0;
+	margin: 0;
+}
+.tq-pick-tile:has(.tq-pick-box:disabled) {
+	opacity: 0.55;
+	cursor: not-allowed;
+}
+@media (max-width: 700px) {
+	.tq-kho-filter .tq-btn--small,
+	.tq-kho-tools .tq-btn--small,
+	.tq-kho-batch .tq-btn--small {
+		min-height: 44px;
 	}
 }
 

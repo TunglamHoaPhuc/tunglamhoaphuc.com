@@ -2,6 +2,7 @@
 import "./auth/routes";
 import "./users/routes";
 import "./media/routes";
+import "./media/folderTreeRoutes";
 import "./content/routes";
 import "./content/audioRoutes";
 import "./content/galleryRoutes";

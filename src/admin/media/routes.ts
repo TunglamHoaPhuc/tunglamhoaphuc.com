@@ -1,5 +1,6 @@
 // /media and /media/folders (docs/admin-architecture.md 7.5). Uploads are multipart: the file, plus a few text fields.
 import { z } from "zod";
+import "./libraryRoutes";
 import { registerRoutes, type Call } from "../http/api";
 import { ApiError } from "../http/errors";
 import { listResponse, pageOf } from "../http/paging";
@@ -47,9 +48,14 @@ registerRoutes(
 		needs: { module: "media", action: "view" },
 		handler: async (call) => {
 			const page = pageOf(call.query, 40, 100);
+			const given = (name: string) => call.query.get(name) ?? undefined;
 			const { rows, total } = await listMedia(
 				call.ctx,
-				{ folderId: call.query.get("folderId") ?? undefined, q: call.query.get("q") ?? undefined, unused: call.query.get("unused") === "1", sort: call.query.get("sort") ?? undefined },
+				call.authed!,
+				{
+					folderId: call.query.get("folderId") ?? undefined, q: call.query.get("q") ?? undefined, unused: call.query.get("unused") === "1", sort: call.query.get("sort") ?? undefined,
+					year: given("year"), month: given("month"), categoryId: given("categoryId"), seriesId: given("seriesId"), title: given("title"), starred: call.query.get("starred") === "1",
+				},
 				page,
 			);
 			return listResponse(rows, page, total);
@@ -93,6 +99,7 @@ registerRoutes(
 				alt: field(fields, "alt"),
 				title: field(fields, "title"),
 				allowDuplicate: field(fields, "allowDuplicate") === "1",
+				photoMonth: field(fields, "photoMonth"),
 			});
 		},
 	},
@@ -103,7 +110,7 @@ registerRoutes(
 		needs: { module: "media", action: "update" },
 		own: true,
 		handler: async (call) =>
-			updateMedia(call.ctx, call.authed!, call.params.id, await call.body(z.object({ alt: z.string().max(300).optional(), title: z.string().max(200).optional(), caption: z.string().max(500).optional(), folderId: nullableId }))),
+			updateMedia(call.ctx, call.authed!, call.params.id, await call.body(z.object({ alt: z.string().max(300).optional(), title: z.string().max(200).optional(), caption: z.string().max(500).optional(), folderId: nullableId, photoMonth: z.string().max(10).nullable().optional(), starred: z.boolean().optional() }))),
 	},
 	{
 		method: "PUT",
