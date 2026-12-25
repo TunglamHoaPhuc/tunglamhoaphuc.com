@@ -27,6 +27,7 @@ const PAGES: [string, string | null][] = [
 	["gioi-thieu/moi", "pages.create"],
 	["gioi-thieu/[id]", "pages.view"],
 	["media", "media.view"],
+	["dong-bo-youtube", "youtubeSync.view"],
 	["chuyen-muc", "categories.view"],
 	["menu", "menus.view"],
 	["trang-chu", "home.view"],
@@ -34,6 +35,9 @@ const PAGES: [string, string | null][] = [
 	["bo-bai", "series.view"],
 	["bo-bai/moi", "series.create"],
 	["bo-bai/[id]", "series.view"],
+	["chu-de", "topics.view"],
+	["chu-de/moi", "topics.create"],
+	["chu-de/[id]", "topics.view"],
 	["lich-tu-hoc", "events.view"],
 	["lich-tu-hoc/moi", "events.create"],
 	["lich-tu-hoc/chu-de", "events.view"],
@@ -42,6 +46,10 @@ const PAGES: [string, string | null][] = [
 	["khoa-tu", "eventSeries.view"],
 	["khoa-tu/[id]", "eventSeries.view"],
 	["khoa-tu/ky/[id]", "eventSeries.view"],
+	["dang-ky", "registrations.view"],
+	["sach", "books.view"],
+	["sach/[id]", "books.view"],
+	["sach/chuong/[id]", "books.view"],
 	["bao-tuong", "statues.view"],
 	["bao-tuong/moi", "statues.create"],
 	["bao-tuong/[id]", "statues.view"],
@@ -53,6 +61,7 @@ const PAGES: [string, string | null][] = [
 	["thung-rac", "trash.view"],
 	["nhat-ky", "audit.view"],
 	["cau-hinh", "settings.view"],
+	["tro-ly-ai", "assistant.view"],
 	["sao-luu", "backup.view"],
 	["tai-khoan", "users.view"],
 	["tai-khoan/moi", "users.create"],
@@ -60,6 +69,9 @@ const PAGES: [string, string | null][] = [
 	["vai-tro", "roles.view"],
 	["vai-tro/moi", "roles.create"],
 	["vai-tro/[id]", "roles.view"],
+	["ban-dich", "translations.view"],
+	["ban-dich/sua", "translations.view"],
+	["ban-dich/thuat-ngu", "translations.view"],
 ];
 
 type Ids = Record<string, string>;
@@ -84,8 +96,11 @@ test.beforeAll(async ({ baseURL }) => {
 	const event = unwrap<{ id: string }>(await admin.call("POST", "events", { title: `Sự kiện kiểm quyền ${stamp}`, startDate: "2026-12-12" }));
 	const statue = unwrap<{ id: string }>(await admin.call("POST", "statues", { name: `Bảo tượng kiểm quyền ${stamp}` }));
 	const series = unwrap<{ id: string }>(await admin.call("POST", "series", { title: `Bộ kiểm quyền ${stamp}` }));
+	const topic = unwrap<{ id: string }>(await admin.call("POST", "topics", { title: `Chủ đề kiểm quyền ${stamp}`, groupName: "Kiểm quyền" }));
 	const occasion = unwrap<{ id: string }>(await admin.call("POST", "event-series", { title: `Dòng sự kiện kiểm quyền ${stamp}` }));
 	const holding = unwrap<{ id: string }>(await admin.call("POST", `event-series/${occasion.id}/instances`, { title: `Kỳ kiểm quyền ${stamp}`, startDate: "2026-12-12" }));
+	const book = unwrap<{ id: string; volumes: { id: string }[] }>(await admin.call("POST", "books", { title: `Sách kiểm quyền ${stamp}` }));
+	const chapter = unwrap<{ id: string }>(await admin.call("POST", `book-volumes/${book.volumes[0].id}/chapters`, { title: `Chương kiểm quyền ${stamp}` }));
 	// areas only come from an import: one is put into the local database by hand
 	const db = localDb();
 	db.prepare("INSERT OR IGNORE INTO area (id, slug, name) VALUES (?, ?, ?)").run(`area-e2e-${stamp}`, `khu-e2e-${stamp}`, `Khu vực kiểm quyền ${stamp}`);
@@ -95,7 +110,10 @@ test.beforeAll(async ({ baseURL }) => {
 	);
 	ids = { "bai-viet": post.id, "tong-chi": teaching.id, "gioi-thieu": page.id, "lich-tu-hoc": event.id, "bao-tuong": statue.id, "bo-bai": series.id, "khu-vuc": `area-e2e-${stamp}`, "tai-khoan": "", "vai-tro": "role-editor" };
 	ids["khoa-tu"] = occasion.id;
+	ids["chu-de"] = topic.id;
 	ids["khoa-tu/ky"] = holding.id;
+	ids.sach = book.id;
+	ids["sach/chuong"] = chapter.id;
 	for (const item of ROLES) {
 		const made = await makeAccount(admin, baseURL!, item.roleId || role.id, item.label);
 		const mine = await AdminApi.signIn(baseURL!, made.email, made.password);

@@ -21,7 +21,9 @@ import { UploadSubject } from "../media/uploadTarget";
 import { Alert, Badge, Button, errorText, fieldErrors, Loading, PageHeader, SelectField, TextArea, TextField, when } from "../ui";
 import { LeaveNotice, useLeaveGuard } from "../useLeaveGuard";
 import { advanceBaseline, bodyIsDirty, errorAt, normalizeYoutubeUrl, orphanErrors, publishMessage, rebase, same, SLUG_FROM_TITLE_MAX, slugify, slugOnBlur, tidyVideo, videoFormOf, videoPayload, withSection, youtubeId } from "./editorLogic";
+import { TEMPLES } from "@/libs/temples";
 import { SeriesField } from "../tri-tue/SeriesField";
+import { TopicPicker } from "../topics/TopicPicker";
 import { galleryDirty, leaveText, type GalleryItem, type GalleryState } from "../post-gallery/logic";
 import { PostGalleryPanel, type GalleryDraft, type GalleryUnsaved } from "../post-gallery/PostGalleryPanel";
 import { answerLost, storeGallery, type KnownGallery, type StoreResult } from "../post-gallery/storeGallery";
@@ -36,7 +38,7 @@ type Form = Record<string, unknown>;
 
 const COMMON = ["title", "subtitle", "slug", "categoryId", "bannerMediaId", "bannerPosition", "seoTitle", "seoDescription", "ogMediaId"];
 const EDIT_KEYS: Record<KindName, string[]> = {
-	posts: [...COMMON, "section", "author", "publishedDate", "thumbnailMediaId", "thumbnailPosition", "summary", "intro", "pinned", "extra", "seriesId", "seriesPosition"],
+	posts: [...COMMON, "section", "author", "publishedDate", "thumbnailMediaId", "thumbnailPosition", "summary", "intro", "pinned", "extra", "seriesId", "seriesPosition", "temple", "topicIds"],
 	teachings: [...COMMON, "name", "excerpt", "author", "authorHref", "publishedDate", "video", "book", "position"],
 	pages: [...COMMON, "kicker", "portraitMediaId", "portraitPosition", "overview", "quote", "book", "position", "milestones"],
 };
@@ -52,14 +54,14 @@ function formOf(kind: KindName, data: ContentDetail): Form {
 
 /** Paths of the inputs that show a server error beside them; an error anywhere else goes to a block of its own. */
 const SHOWN_ERRORS: Record<KindName, string[]> = {
-	posts: ["title", "subtitle", "slug", "summary", "intro", "section", "categoryId", "publishedDate", "author", "thumbnailMediaId", "bannerMediaId", "ogMediaId", "seoTitle", "seoDescription", "extra", "seriesId", "seriesPosition", "publishAt", "contentHtml", "contentJson"],
+	posts: ["title", "subtitle", "slug", "summary", "intro", "section", "categoryId", "publishedDate", "author", "thumbnailMediaId", "bannerMediaId", "ogMediaId", "seoTitle", "seoDescription", "extra", "seriesId", "seriesPosition", "temple", "topicIds", "publishAt", "contentHtml", "contentJson"],
 	teachings: ["title", "subtitle", "slug", "name", "excerpt", "categoryId", "publishedDate", "author", "authorHref", "position", "bannerMediaId", "ogMediaId", "seoTitle", "seoDescription", "video", "book", "publishAt", "contentHtml", "contentJson"],
 	pages: ["title", "subtitle", "slug", "overview", "categoryId", "kicker", "position", "bannerMediaId", "portraitMediaId", "ogMediaId", "seoTitle", "seoDescription", "quote", "book", "milestones", "publishAt", "contentHtml", "contentJson"],
 };
 
 function blankForm(kind: KindName): Form {
 	const form: Form = { title: "", subtitle: "", slug: "", categoryId: null, bannerMediaId: null, bannerPosition: "center 50%", seoTitle: "", seoDescription: "", ogMediaId: null };
-	if (kind === "posts") Object.assign(form, { section: "dong-chay-hoang-phap", author: "", publishedDate: vietnamToday(), thumbnailMediaId: null, thumbnailPosition: "center 50%", summary: "", intro: "", pinned: false, extra: {}, seriesId: null, seriesPosition: null });
+	if (kind === "posts") Object.assign(form, { section: "dong-chay-hoang-phap", author: "", publishedDate: vietnamToday(), thumbnailMediaId: null, thumbnailPosition: "center 50%", summary: "", intro: "", pinned: false, extra: {}, seriesId: null, seriesPosition: null, temple: "", topicIds: [] });
 	if (kind === "teachings") Object.assign(form, { name: "", excerpt: "", author: "", authorHref: null, publishedDate: vietnamToday(), video: null, book: null, position: 0 });
 	if (kind === "pages") Object.assign(form, { kicker: "", portraitMediaId: null, portraitPosition: "center 50%", overview: "", quote: null, book: null, position: 0, milestones: [] });
 	return form;
@@ -835,6 +837,16 @@ export function ContentEditor({ kind, id }: { kind: KindName; id: string | null 
 								))}
 							</SelectField>
 							{kind === "posts" ? (
+								<SelectField label="Chùa" value={str(form.temple)} onChange={(e) => set("temple", e.target.value)} error={fields.temple} hint="Để “Chưa gán” thì thẻ bài trên trang không có dấu chùa.">
+									<option value="">Chưa gán</option>
+									{TEMPLES.map((temple) => (
+										<option key={temple.value} value={temple.value}>
+											{temple.name}
+										</option>
+									))}
+								</SelectField>
+							) : null}
+							{kind === "posts" ? (
 								<label className="tq-check">
 									<input type="checkbox" checked={!!form.pinned} onChange={(e) => set("pinned", e.target.checked)} disabled={!can("posts", "publish")} />
 									<span>Ghim bài lên đầu{can("posts", "publish") ? "" : " (cần quyền xuất bản)"}</span>
@@ -855,6 +867,12 @@ export function ContentEditor({ kind, id }: { kind: KindName; id: string | null 
 							{kind === "pages" ? <TextField label="Nhãn nhỏ trên tiêu đề" value={str(form.kicker)} onChange={(e) => set("kicker", e.target.value)} maxLength={200} error={fields.kicker} /> : null}
 							{kind !== "posts" ? <TextField label="Thứ tự hiển thị" type="number" value={String(form.position ?? 0)} onChange={(e) => set("position", Math.trunc(Number(e.target.value) || 0))} error={fields.position} /> : null}
 						</Section>
+
+						{kind === "posts" ? (
+							<Section title="Chủ đề" id="chu-de">
+								<TopicPicker value={(form.topicIds as string[] | null) ?? []} onChange={(ids) => set("topicIds", ids)} disabled={!editable} error={errorAt(fields, "topicIds")} />
+							</Section>
+						) : null}
 
 						{kind === "posts" && categorySlug ? (
 							<ExtraFields categorySlug={categorySlug} extra={(form.extra as Form) ?? {}} onChange={(extra) => set("extra", extra)} media={media} onMedia={(preview) => rememberMedia(preview)} errors={fields} disabled={!editable} />

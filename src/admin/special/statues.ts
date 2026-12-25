@@ -9,6 +9,7 @@ import { newId } from "../ids";
 import { mediaPath, replaceUsageStatements } from "../media/service";
 import { revisionStatement } from "../revision";
 import { registerTrashable, trashStatement } from "../trash";
+import { purgeTopicItems, resolveTopicIds, topicIdsOf, topicItemStatements } from "../topics/items";
 import { asBool, audit, checkMedia, checkMediaAll, checkStatusChange, conflictOf, diffOf, invalid, json, mayChange, mayChangeLive, slugFor, stamp, staleVersion, taken } from "./common";
 import { cleanBodyHtml } from "./html";
 
@@ -33,13 +34,14 @@ export type StatueCore = {
 };
 export type StatueImageEntry = { mediaId: string; label: string; imagePosition: string };
 export type VariationEntry = { id: string; variationId: string; title: string; location: string; meaning: string; imageMediaId: string | null; imagePosition: string; artStatueId: string | null };
-type State = { core: StatueCore; images: StatueImageEntry[]; related: string[]; variations: VariationEntry[]; areaCode: string };
+type State = { core: StatueCore; images: StatueImageEntry[]; related: string[]; variations: VariationEntry[]; areaCode: string; topicIds: string[] };
 
 export type StatueSummaryItem = StatueCore & { id: string; imageUrl: string; assemblyName: string; clusterName: string; areaName: string; version: number; updatedAt: string | null; createdBy: string | null };
 export type StatueDetail = StatueSummaryItem & {
 	images: (StatueImageEntry & { url: string })[];
 	related: { id: string; name: string; code: string; imageUrl: string }[];
 	variations: (VariationEntry & { imageUrl: string })[];
+	topicIds: string[];
 };
 
 const SELECT = `SELECT s.*, g.name AS assembly_name, k.name AS cluster_name, a.name AS area_name, m.r2_key AS img_key, m.url AS img_url
@@ -124,6 +126,7 @@ async function loadState(ctx: AuthContext, row: Row): Promise<State> {
 	return {
 		core: coreOf(row),
 		areaCode: text(row.area_code),
+		topicIds: await topicIdsOf(ctx.db, "statue", id),
 		images: images.results.map((item) => ({ mediaId: text(item.media_id), label: text(item.label), imagePosition: text(item.image_position) || "center 50%" })),
 		related: related.results.map((item) => text(item.related_id)),
 		variations: variations.results.map((item) => ({
@@ -158,6 +161,7 @@ export async function getStatue(ctx: AuthContext, id: string): Promise<StatueDet
 			return item ? [{ id: relatedId, name: text(item.name), code: text(item.code), imageUrl: mediaPath(text(item.r2_key) || null, text(item.url) || null) }] : [];
 		}),
 		variations: state.variations.map((item) => ({ ...item, imageUrl: item.imageMediaId ? (urls.get(item.imageMediaId) ?? "") : "" })),
+		topicIds: state.topicIds,
 	};
 }
 
@@ -264,6 +268,7 @@ function childStatements(ctx: AuthContext, id: string, before: State | null, aft
 			),
 		);
 	}
+	if (JSON.stringify(before?.topicIds ?? []) !== JSON.stringify(after.topicIds)) out.push(...topicItemStatements(ctx.db, "statue", id, after.topicIds));
 	return out;
 }
 
@@ -278,7 +283,7 @@ async function areaCodeFor(ctx: AuthContext, areaId: string | null, keep: string
 const SLUG_TAKEN = "Địa chỉ này đã có bảo tượng khác dùng.";
 const CODE_TAKEN = "Mã này đã có bảo tượng khác dùng.";
 
-export async function createStatue(ctx: AuthContext, by: Authed, input: { core: StatueCore; images?: StatueImageEntry[]; related?: string[]; variations?: Omit<VariationEntry, "id" | "variationId">[] }): Promise<StatueDetail> {
+export async function createStatue(ctx: AuthContext, by: Authed, input: { core: StatueCore; images?: StatueImageEntry[]; related?: string[]; variations?: Omit<VariationEntry, "id" | "variationId">[]; topicIds?: string[] }): Promise<StatueDetail> {
 	checkStatusChange(by, "statues", null, input.core.status);
 	const id = newId("statue", ctx.now().getTime());
 	const core = await validateCore(ctx, input.core);
@@ -291,6 +296,7 @@ export async function createStatue(ctx: AuthContext, by: Authed, input: { core: 
 			const vid = newId("artv", ctx.now().getTime());
 			return { ...item, id: vid, variationId: vid };
 		}),
+		topicIds: await resolveTopicIds(ctx.db, input.topicIds ?? []),
 	};
 	await validateChildren(ctx, id, state);
 	const now = stamp(ctx);
@@ -313,7 +319,7 @@ export async function createStatue(ctx: AuthContext, by: Authed, input: { core: 
 	return getStatue(ctx, id);
 }
 
-type Change = { core?: Partial<StatueCore>; images?: StatueImageEntry[]; related?: string[]; variations?: (Omit<VariationEntry, "id" | "variationId"> & { id?: string })[]; summary: string; action: string };
+type Change = { core?: Partial<StatueCore>; images?: StatueImageEntry[]; related?: string[]; variations?: (Omit<VariationEntry, "id" | "variationId"> & { id?: string })[]; topicIds?: string[]; summary: string; action: string };
 
 async function persist(ctx: AuthContext, by: Authed, id: string, version: number, change: Change): Promise<StatueDetail> {
 	const row = await findRow(ctx, id);
@@ -333,6 +339,7 @@ async function persist(ctx: AuthContext, by: Authed, id: string, version: number
 					return { ...item, id: vid, variationId: known?.variationId ?? vid };
 				})
 			: before.variations,
+		topicIds: change.topicIds ? await resolveTopicIds(ctx.db, change.topicIds) : before.topicIds,
 	};
 	checkStatusChange(by, "statues", before.core.status, after.core.status);
 	after.core = await validateCore(ctx, after.core, id);
@@ -356,8 +363,8 @@ async function persist(ctx: AuthContext, by: Authed, id: string, version: number
 				action: change.action,
 				entityType: "statue",
 				entityId: id,
-				before: { ...diffOf(before.core, core, "before"), ...diffOf(before, { images: after.images, related: after.related, variations: after.variations }, "before") },
-				after: { ...diffOf(before.core, core, "after"), ...diffOf(before, { images: after.images, related: after.related, variations: after.variations }, "after") },
+				before: { ...diffOf(before.core, core, "before"), ...diffOf(before, { images: after.images, related: after.related, variations: after.variations, topicIds: after.topicIds }, "before") },
+				after: { ...diffOf(before.core, core, "after"), ...diffOf(before, { images: after.images, related: after.related, variations: after.variations, topicIds: after.topicIds }, "after") },
 			}),
 		]);
 	} catch (error) {
@@ -366,7 +373,7 @@ async function persist(ctx: AuthContext, by: Authed, id: string, version: number
 	return getStatue(ctx, id);
 }
 
-export const updateStatue = (ctx: AuthContext, by: Authed, id: string, version: number, core: Partial<StatueCore>) => persist(ctx, by, id, version, { core, summary: "Sửa bảo tượng", action: "statue.update" });
+export const updateStatue = (ctx: AuthContext, by: Authed, id: string, version: number, core: Partial<StatueCore>, topicIds?: string[]) => persist(ctx, by, id, version, { core, topicIds, summary: "Sửa bảo tượng", action: "statue.update" });
 export const setStatueImages = (ctx: AuthContext, by: Authed, id: string, version: number, images: StatueImageEntry[]) => persist(ctx, by, id, version, { images, summary: "Sửa ảnh các góc", action: "statue.images" });
 export const setStatueRelated = (ctx: AuthContext, by: Authed, id: string, version: number, related: string[]) => persist(ctx, by, id, version, { related, summary: "Chọn bảo tượng liên quan", action: "statue.related" });
 export const setStatueVariations = (ctx: AuthContext, by: Authed, id: string, version: number, variations: NonNullable<Change["variations"]>) =>
@@ -392,5 +399,6 @@ registerTrashable({
 		ctx.db.prepare("DELETE FROM media_usage WHERE entity_type = 'statue' AND entity_id = ?").bind(id),
 		ctx.db.prepare("DELETE FROM art_variation WHERE statue_id = ? OR art_statue_id = ?").bind(id, id),
 		ctx.db.prepare("DELETE FROM statue_related WHERE statue_id = ? OR related_id = ?").bind(id, id),
+		purgeTopicItems(ctx.db, "statue", id),
 	],
 });

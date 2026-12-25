@@ -2,6 +2,7 @@
 import { z } from "zod";
 import { registerRoutes } from "../http/api";
 import { listResponse, pageOf } from "../http/paging";
+import { MAX_TOPICS } from "../topics/items";
 import { createCluster, createStatue, deleteStatue, getStatue, listStatues, nextStatueCode, setStatueImages, setStatueRelated, setStatueVariations, statueOptions, updateStatue, type StatueCore } from "./statues";
 
 const str = (max: number) => z.string().trim().max(max, `Tối đa ${max} ký tự.`);
@@ -29,6 +30,8 @@ const core = {
 	position: z.number().int().min(0).max(100_000),
 };
 
+const topicIds = z.array(z.string().trim().min(1).max(160)).max(MAX_TOPICS, `Tối đa ${MAX_TOPICS} chủ đề.`).optional();
+
 const createSchema = z.object({
 	name: core.name,
 	code: core.code.default(""),
@@ -47,9 +50,10 @@ const createSchema = z.object({
 	body: core.body.default(""),
 	status: core.status.default("draft"),
 	position: core.position.default(0),
+	topicIds,
 });
 
-const updateSchema = z.object(core).partial().extend({ version });
+const updateSchema = z.object(core).partial().extend({ version, topicIds });
 
 const imagesSchema = z.object({
 	version,
@@ -101,7 +105,10 @@ registerRoutes(
 		method: "POST",
 		path: "statues",
 		needs: { module: "statues", action: "create" },
-		handler: async (call) => createStatue(call.ctx, call.authed!, { core: (await call.body(createSchema)) as StatueCore }),
+		handler: async (call) => {
+			const { topicIds: chosen, ...given } = await call.body(createSchema);
+			return createStatue(call.ctx, call.authed!, { core: given as StatueCore, topicIds: chosen });
+		},
 	},
 	{
 		method: "PATCH",
@@ -109,8 +116,8 @@ registerRoutes(
 		needs: { module: "statues", action: "update" },
 		own: true,
 		handler: async (call) => {
-			const { version: given, ...patch } = await call.body(updateSchema);
-			return updateStatue(call.ctx, call.authed!, call.params.id, given, patch);
+			const { version: given, topicIds: chosen, ...patch } = await call.body(updateSchema);
+			return updateStatue(call.ctx, call.authed!, call.params.id, given, patch, chosen);
 		},
 	},
 	{

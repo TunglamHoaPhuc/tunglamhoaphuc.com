@@ -385,6 +385,8 @@ export const post = sqliteTable(
 		/** The series (bộ) this post is a part of, and its place in it; NULL and 0 for a post on its own. */
 		seriesId: text("series_id").references(() => series.id),
 		seriesPosition: integer("series_position").notNull().default(0),
+		/** The temple the post is about: "" not said yet, "hoa-phuc", "quynh-nhai" (src/libs/temples.ts). */
+		temple: text("temple").notNull().default(""),
 	},
 	(table) => [
 		index("post_slug").on(table.slug),
@@ -719,8 +721,19 @@ export const registration = sqliteTable(
 			.notNull()
 			.default("new"),
 		createdAt: text("created_at").notNull(),
+		// CK-01 (migration 0013): the phone as one spelling, when the person agreed, the days promised on the form, SHA-256 of the confirmation code.
+		phoneKey: text("phone_key").notNull().default(""),
+		consentAt: text("consent_at"),
+		retentionDays: integer("retention_days"),
+		confirmHash: text("confirm_hash"),
+		updatedAt: text("updated_at"),
+		version: integer("version").notNull().default(1),
 	},
-	(table) => [index("registration_event").on(table.eventId, table.status)],
+	(table) => [
+		index("registration_event").on(table.eventId, table.status),
+		uniqueIndex("registration_event_phone").on(table.eventId, table.phoneKey).where(sql`${table.phoneKey} <> '' AND ${table.status} <> 'cancelled'`),
+		uniqueIndex("registration_confirm").on(table.confirmHash).where(sql`${table.confirmHash} IS NOT NULL`),
+	],
 );
 
 // ---------------------------------------------------------------- site settings and admin
@@ -975,3 +988,248 @@ export const eventInstanceLink = sqliteTable(
 	},
 	(table) => [primaryKey({ columns: [table.entityType, table.entityId] }), index("event_instance_link_instance").on(table.instanceId)],
 );
+
+// ---------------------------------------------------------------- Chủ đề (RV-30, migration 0011)
+
+/** A topic (tag) shared by posts, statues and books. `groupName` is one of the nine groups of the temple's list; "draft" does not show on the site. */
+export const topic = sqliteTable(
+	"topic",
+	{
+		id: text("id").primaryKey(),
+		slug: text("slug").notNull(),
+		title: text("title").notNull(),
+		groupName: text("group_name").notNull().default(""),
+		description: text("description").notNull().default(""),
+		/** Related words, for the search in the tag box. */
+		keywords: json<string[]>("keywords").notNull().default(EMPTY_LIST),
+		position: position(),
+		status: text("status", { enum: ["published", "draft"] }).notNull().default("draft"),
+		/** The topic this one was merged into: an old version of a post that names this one gets that one when it is restored. */
+		mergedInto: text("merged_into"),
+		createdAt: text("created_at"),
+		updatedAt: text("updated_at"),
+		...audited(),
+	},
+	(table) => [
+		uniqueIndex("topic_slug").on(table.slug).where(sql`${table.deletedAt} IS NULL`),
+		index("topic_group").on(table.groupName, table.position),
+	],
+);
+
+/** What carries a topic. `entityType`: "post", "statue", "book"…; `position` is the order on the topic's page (0 = not placed by hand). */
+export const topicItem = sqliteTable(
+	"topic_item",
+	{
+		topicId: text("topic_id")
+			.notNull()
+			.references(() => topic.id, { onDelete: "cascade" }),
+		entityType: text("entity_type").notNull(),
+		entityId: text("entity_id").notNull(),
+		position: position(),
+	},
+	(table) => [primaryKey({ columns: [table.topicId, table.entityType, table.entityId] }), index("topic_item_entity").on(table.entityType, table.entityId)],
+);
+
+
+// ---------------------------------------------------------------- Sách, quyển, chương (RV-24.3, migration 0012)
+
+/** A book. The public reads `published_json` only (its table of contents included) and only while the row is published; `title` is that name. */
+export const book = sqliteTable(
+	"book",
+	{
+		id: text("id").primaryKey(),
+		slug: text("slug").notNull(),
+		title: text("title").notNull(),
+		position: position(),
+		status: text("status", { enum: ["draft", "published", "hidden"] }).notNull().default("draft"),
+		draftJson: json<Record<string, unknown>>("draft_json").notNull(),
+		publishedJson: json<Record<string, unknown>>("published_json"),
+		publishedAt: text("published_at"),
+		/** Set once: from then on the address no longer changes. */
+		firstPublishedAt: text("first_published_at"),
+		createdAt: text("created_at"),
+		updatedAt: text("updated_at"),
+		...audited(),
+	},
+	(table) => [uniqueIndex("book_slug").on(table.slug).where(sql`${table.deletedAt} IS NULL`)],
+);
+
+export const bookVolume = sqliteTable(
+	"book_volume",
+	{
+		id: text("id").primaryKey(),
+		bookId: text("book_id")
+			.notNull()
+			.references(() => book.id),
+		title: text("title").notNull(),
+		position: position(),
+		createdAt: text("created_at"),
+		updatedAt: text("updated_at"),
+		...audited(),
+	},
+	(table) => [index("book_volume_book").on(table.bookId, table.position)],
+);
+
+/** A chapter: `body_html` is the draft, `published_html` what the public reads (copied when the book is published). */
+export const bookChapter = sqliteTable(
+	"book_chapter",
+	{
+		id: text("id").primaryKey(),
+		bookId: text("book_id")
+			.notNull()
+			.references(() => book.id),
+		volumeId: text("volume_id")
+			.notNull()
+			.references(() => bookVolume.id),
+		slug: text("slug").notNull(),
+		title: text("title").notNull(),
+		position: position(),
+		bodyHtml: text("body_html").notNull().default(""),
+		publishedHtml: text("published_html"),
+		/** Sound of the chapter: columns only, no screen yet. */
+		audioUrl: text("audio_url").notNull().default(""),
+		audioDuration: text("audio_duration").notNull().default(""),
+		createdAt: text("created_at"),
+		updatedAt: text("updated_at"),
+		...audited(),
+	},
+	(table) => [uniqueIndex("book_chapter_slug").on(table.bookId, table.slug).where(sql`${table.deletedAt} IS NULL`), index("book_chapter_volume").on(table.volumeId, table.position)],
+);
+
+// ---------------------------------------------------------------- CK-01: course registration (migration 0013)
+
+/** The one reminder mail of a registration: its primary key is the registration, so a second run of the job finds the row and sends nothing. */
+export const registrationReminder = sqliteTable("registration_reminder", {
+	registrationId: integer("registration_id")
+		.primaryKey()
+		.references(() => registration.id, { onDelete: "cascade" }),
+	eventDate: text("event_date").notNull(),
+	status: text("status", { enum: ["claimed", "sent", "failed", "unknown"] })
+		.notNull()
+		.default("claimed"),
+	claimedAt: text("claimed_at").notNull(),
+	sentAt: text("sent_at"),
+	attempts: integer("attempts").notNull().default(0),
+	/** The kind of failure, never the mail server's words or an address. */
+	error: text("error").notNull().default(""),
+});
+
+/** One random salt a day (hashing the sender's address, signing the form); gone after two days, and with it any way back to the address. */
+export const registrationSalt = sqliteTable("registration_salt", { day: text("day").primaryKey(), salt: text("salt").notNull(), createdAt: text("created_at").notNull() });
+
+/** How many times a hashed address sent the form in an hour. */
+export const registrationThrottle = sqliteTable("registration_throttle", { key: text("key").primaryKey(), day: text("day").notNull(), count: integer("count").notNull().default(0) }, (table) => [index("registration_throttle_day").on(table.day)]);
+
+// ---------------------------------------------------------------- Đồng bộ YouTube (RV-20, migration 0014)
+
+/** Every video the sync has met, one row each: the primary key is what keeps two runs from making two drafts. The drafts are ordinary posts. */
+export const youtubeVideo = sqliteTable(
+	"youtube_video",
+	{
+		videoId: text("video_id").primaryKey(),
+		title: text("title").notNull().default(""),
+		description: text("description").notNull().default(""),
+		publishedAt: text("published_at"),
+		isShort: boolean("is_short").notNull().default(false),
+		/** draft: a draft was made from it; existing: an older post holds it; short: a Short that was left out; error: tried again next run. */
+		status: text("status", { enum: ["draft", "existing", "short", "error"] }).notNull(),
+		postId: text("post_id"),
+		coverMediaId: text("cover_media_id"),
+		coverError: text("cover_error").notNull().default(""),
+		error: text("error").notNull().default(""),
+		hashtags: json<string[]>("hashtags").notNull().default(EMPTY_LIST),
+		playlists: json<{ id: string; title: string }[]>("playlists").notNull().default(EMPTY_LIST),
+		/** When somebody chose from (or passed over) the suggestions. */
+		reviewedAt: text("reviewed_at"),
+		reviewedBy: text("reviewed_by"),
+		runId: text("run_id"),
+		createdAt: text("created_at").notNull(),
+		updatedAt: text("updated_at").notNull(),
+	},
+	(table) => [index("youtube_video_status").on(table.status, table.publishedAt), index("youtube_video_post").on(table.postId)],
+);
+
+/** The runs of the sync. The partial unique index lets one row be "running": it is the lock, given up at `expiresAt`. */
+export const youtubeRun = sqliteTable(
+	"youtube_run",
+	{
+		id: text("id").primaryKey(),
+		mode: text("mode", { enum: ["manual", "auto"] }).notNull(),
+		status: text("status", { enum: ["running", "ok", "partial", "error", "stopped"] }).notNull(),
+		found: integer("found").notNull().default(0),
+		created: integer("created").notNull().default(0),
+		existing: integer("existing").notNull().default(0),
+		skipped: integer("skipped").notNull().default(0),
+		failed: integer("failed").notNull().default(0),
+		message: text("message").notNull().default(""),
+		startedAt: text("started_at").notNull(),
+		expiresAt: text("expires_at").notNull(),
+		finishedAt: text("finished_at"),
+		userId: text("user_id"),
+	},
+	(table) => [uniqueIndex("youtube_run_one").on(table.status).where(sql`${table.status} = 'running'`), index("youtube_run_started").on(table.startedAt)],
+);
+
+// ------------------------------------------------------------------ bản dịch (RV-13)
+
+/**
+ * One item in one language (en, zh, ja, bo). "draft" is what the translators work on and never leaves the admin; "approved" is the copy a
+ * reviewer let out, the only column the public site reads. The hashes say which source text each was made from.
+ */
+export const translation = sqliteTable(
+	"translation",
+	{
+		id: text("id").primaryKey(),
+		kind: text("kind", { enum: ["interface", "page", "post"] }).notNull(),
+		refId: text("ref_id").notNull(),
+		lang: text("lang", { enum: ["en", "zh", "ja", "bo"] }).notNull(),
+		draft: json<unknown>("draft").notNull(),
+		approved: json<unknown>("approved"),
+		status: text("status", { enum: ["draft", "approved"] }).notNull().default("draft"),
+		sourceHash: text("source_hash").notNull().default(""),
+		approvedSourceHash: text("approved_source_hash"),
+		/** The accounts that wrote the draft since the last approval (JSON list): none of them may approve Tibetan alone. */
+		translators: text("translators").notNull().default("[]"),
+		translatedBy: text("translated_by"),
+		translatedAt: text("translated_at"),
+		approvedBy: text("approved_by"),
+		approvedAt: text("approved_at"),
+		/** The person outside the admin who read the translation, when the approver confirmed on their word. */
+		externalReviewer: text("external_reviewer").notNull().default(""),
+		createdAt: text("created_at"),
+		updatedAt: text("updated_at"),
+		createdBy: text("created_by"),
+		updatedBy: text("updated_by"),
+		version: integer("version").notNull().default(1),
+	},
+	(table) => [uniqueIndex("translation_item").on(table.kind, table.refId, table.lang)],
+);
+
+/** Bảng thuật ngữ: one Vietnamese term with its agreed rendering in each language. */
+export const translationTerm = sqliteTable(
+	"translation_term",
+	{
+		id: text("id").primaryKey(),
+		vi: text("vi").notNull(),
+		en: text("en").notNull().default(""),
+		zh: text("zh").notNull().default(""),
+		ja: text("ja").notNull().default(""),
+		bo: text("bo").notNull().default(""),
+		note: text("note").notNull().default(""),
+		reviewer: text("reviewer").notNull().default(""),
+		createdAt: text("created_at"),
+		updatedAt: text("updated_at"),
+		createdBy: text("created_by"),
+		updatedBy: text("updated_by"),
+		version: integer("version").notNull().default(1),
+	},
+	(table) => [uniqueIndex("translation_term_vi").on(table.vi)],
+);
+
+// ------------------------------------------------------------------ trợ lý hỏi đáp (RV-03.5)
+
+/** Questions the public site's assistant answered, by UTC day. The public site counts up, the admin only reads. */
+export const assistantUsage = sqliteTable("assistant_usage", {
+	day: text("day").primaryKey(),
+	asked: integer("asked").notNull().default(0),
+});

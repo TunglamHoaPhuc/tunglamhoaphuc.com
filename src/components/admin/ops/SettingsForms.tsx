@@ -6,6 +6,7 @@ import { useAdmin } from "../AdminProvider";
 import { useLoader } from "../media/imageTools";
 import { Alert, Badge, Button, errorText, fieldErrors, Loading, PageHeader, SelectField, TextArea, TextField } from "../ui";
 import { LoadError, NoRight } from "./common";
+import { QuynhNhaiSection } from "./QuynhNhaiForm";
 
 const SUPER_ADMIN = "role-super-admin";
 type Notice = { kind: "success" | "error"; text: string } | null;
@@ -238,6 +239,7 @@ export function SettingsPage() {
 		<>
 			<PageHeader title="Cấu hình hệ thống" />
 			<SiteInfoSection canEdit={can("settings", "update")} />
+			<QuynhNhaiSection canEdit={can("settings", "update")} />
 			{superAdmin ? <SecuritySection /> : null}
 			{superAdmin ? <SmtpSection /> : <Alert kind="info">Chính sách bảo mật và máy chủ thư chỉ Super Admin xem và sửa được.</Alert>}
 		</>

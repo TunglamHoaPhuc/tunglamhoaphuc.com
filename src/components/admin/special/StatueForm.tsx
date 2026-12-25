@@ -7,6 +7,7 @@ import { api, apiList } from "../api";
 import { useAdmin } from "../AdminProvider";
 import { useDebounced, useLoader } from "../media/imageTools";
 import { Alert, Button, EmptyState, errorText, fieldErrors, Loading, PageHeader, SelectField, TextArea, TextField } from "../ui";
+import { TopicPicker } from "../topics/TopicPicker";
 import { ConfirmDelete, Feedback, moved, MoveButtons, PictureField, PositionSelect, StatusSelect, type Picture } from "./kit";
 
 type Specs = Record<string, string>;
@@ -33,6 +34,7 @@ export type StatueDetail = {
 	images: { mediaId: string; label: string; imagePosition: string; url: string }[];
 	related: { id: string; name: string; code: string; imageUrl: string }[];
 	variations: { id: string; title: string; location: string; meaning: string; imageMediaId: string | null; imageUrl: string; imagePosition: string; artStatueId: string | null }[];
+	topicIds: string[];
 };
 type Options = { assemblies: { id: string; name: string }[]; clusters: { id: string; name: string; assemblyId: string | null; areaId: string | null }[]; areas: { id: string; name: string }[] };
 type Found = { id: string; name: string; code: string; imageUrl: string };
@@ -281,20 +283,23 @@ type Form = {
 	quoteAuthor: string;
 	body: string;
 	status: string;
+	topicIds: string[];
 };
 
-const blank: Form = { name: "", code: "", slug: "", subtitle: "", assemblyId: "", clusterId: "", areaId: "", isMain: true, picture: null, imagePosition: "center 50%", editorialBoard: "", specs: [], quoteText: "", quoteAuthor: "", body: "", status: "draft" };
+const blank: Form = { name: "", code: "", slug: "", subtitle: "", assemblyId: "", clusterId: "", areaId: "", isMain: true, picture: null, imagePosition: "center 50%", editorialBoard: "", specs: [], quoteText: "", quoteAuthor: "", body: "", status: "draft", topicIds: [] };
 
 const fromDetail = (detail: StatueDetail): Form => ({
 	name: detail.name, code: detail.code, slug: detail.slug, subtitle: detail.subtitle, assemblyId: detail.assemblyId ?? "", clusterId: detail.clusterId ?? "", areaId: detail.areaId ?? "", isMain: detail.isMain,
 	picture: detail.imageMediaId ? { id: detail.imageMediaId, url: detail.imageUrl } : null, imagePosition: detail.imagePosition, editorialBoard: detail.editorialBoard,
 	specs: Object.entries(detail.specs).map(([key, value]) => ({ key, value })), quoteText: detail.quoteText, quoteAuthor: detail.quoteAuthor, body: detail.body, status: detail.status === "pending" || detail.status === "scheduled" ? "draft" : detail.status,
+	topicIds: detail.topicIds,
 });
 
 const payload = (form: Form) => ({
 	name: form.name, code: form.code, slug: form.slug, subtitle: form.subtitle, assemblyId: form.assemblyId || null, clusterId: form.clusterId || null, areaId: form.areaId || null, isMain: form.isMain,
 	imageMediaId: form.picture?.id ?? null, imagePosition: form.imagePosition, editorialBoard: form.editorialBoard,
 	specs: Object.fromEntries(form.specs.filter((item) => item.key.trim()).map((item) => [item.key.trim(), item.value])), quoteText: form.quoteText, quoteAuthor: form.quoteAuthor, body: form.body, status: form.status,
+	topicIds: form.topicIds,
 });
 
 export function StatueForm({ id }: { id: string | null }) {
@@ -493,6 +498,12 @@ export function StatueForm({ id }: { id: string | null }) {
 					disabled={!canEdit}
 					hint="Chỉ giữ các thẻ p, br, strong, em, ul, ol, li, blockquote, h2–h4 và liên kết a (https hoặc đường dẫn trong site). Mọi thứ khác bị gỡ khi lưu."
 				/>
+				<div role="group" aria-labelledby="st-topics">
+					<span className="tq-label" id="st-topics">
+						Chủ đề
+					</span>
+					<TopicPicker path="topics/statue-options" value={form.topicIds} onChange={(ids) => set("topicIds", ids)} disabled={!canEdit} error={fields.topicIds} />
+				</div>
 				<StatusSelect value={form.status} onChange={(value) => set("status", value)} canPublish={can("statues", "publish")} error={fields.status} />
 				{canEdit ? (
 					<Button type="submit" busy={busy === "save"}>

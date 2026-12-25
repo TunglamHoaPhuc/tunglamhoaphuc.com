@@ -191,6 +191,17 @@ GET series/:id | series.view
 PUT series/:id | series.update
 PUT series/:id/parts | series.update
 DELETE series/:id | series.delete
+GET topics | topics.view
+GET topics/options | posts.view
+GET topics/statue-options | statues.view
+POST topics | topics.create
+POST topics/seed | topics.create
+PUT topics/order | topics.update
+GET topics/:id | topics.view
+PUT topics/:id | topics.update
+PUT topics/:id/items | topics.update
+POST topics/:id/merge | topics.delete
+DELETE topics/:id | topics.delete
 GET quote-images | quoteImages.view
 POST quote-images | quoteImages.create
 PUT quote-images | quoteImages.update
@@ -210,6 +221,38 @@ POST event-instances/:id/publish | eventSeries.publish
 POST event-instances/:id/unpublish | eventSeries.publish
 POST event-instances/:id/preview-link | eventSeries.update
 POST event-instances/:id/suggest-points | eventSeries.update
+GET registrations/options | registrations.view
+POST registrations/search | registrations.view
+POST registrations/export | registrations.create
+GET registrations/settings | registrations.view
+PUT registrations/settings | registrations.publish
+PATCH registrations/:id | registrations.update
+DELETE registrations/:id | registrations.delete
+GET youtube-sync | youtubeSync.view
+GET youtube-sync/videos | youtubeSync.view
+PUT youtube-sync/config | youtubeSync.update
+POST youtube-sync/run | youtubeSync.create
+POST youtube-sync/videos/:id/apply | youtubeSync.update
+POST youtube-sync/videos/:id/dismiss | youtubeSync.update
+GET books | books.view
+POST books | books.create
+POST books/pdf | books.update
+GET books/:id | books.view
+PUT books/:id | books.update
+DELETE books/:id | books.delete
+POST books/:id/publish | books.publish
+POST books/:id/unpublish | books.publish
+PUT books/:id/order | books.update
+POST books/:id/volumes | books.update
+PUT book-volumes/:id | books.update
+DELETE book-volumes/:id | books.delete
+POST book-volumes/:id/chapters | books.update
+GET book-chapters/:id | books.view
+PUT book-chapters/:id | books.update
+DELETE book-chapters/:id | books.delete
+GET book-groups | books.view
+PUT book-groups | books.update
+POST book-groups/publish | books.publish
 GET dashboard | dashboard.view
 GET audit | audit.view
 GET audit/:id | audit.view
@@ -228,10 +271,23 @@ DELETE redirects/:id | redirects.delete
 POST settings/smtp/test | settings.update super
 GET settings/:group | settings.view
 PUT settings/:group | settings.update
+GET assistant/settings | assistant.view
+PUT assistant/settings | assistant.update
 POST backup/export | backup.create
 POST backup/run | backup.create
 GET backup | backup.view
 POST backup/:name/download | backup.create
+GET translations | translations.view
+GET translations/items/:kind | translations.view
+GET translations/:kind/:refId/:lang | translations.view
+PUT translations/:kind/:refId/:lang | translations.update
+POST translations/:kind/:refId/:lang/approve | translations.publish
+POST translations/:kind/:refId/:lang/withdraw | translations.publish
+POST translation-drafts/:lang | translations.update
+GET translation-terms | translations.view
+POST translation-terms | translations.create
+PUT translation-terms/:id | translations.update
+DELETE translation-terms/:id | translations.delete
 `;
 
 export type Entry = { key: string; method: string; path: string; needs: string; own: boolean; superOnly: boolean; any: string[] };
@@ -253,23 +309,43 @@ export const EVERY = ACTIONS.join(",");
 /** `module: "view,create,update:own"` per role. "(không)" in the docs is a missing module. */
 export const DOCS_GRANTS: Record<string, Record<string, string>> = {
 	"role-super-admin": {
+		topics: EVERY,
+		assistant: EVERY,
+		translations: EVERY,
 		eventSeries: EVERY,
+		registrations: EVERY,
+		youtubeSync: EVERY,
+		books: EVERY,
 		posts: EVERY, postGallery: EVERY, teachings: EVERY, pages: EVERY, categories: EVERY, menus: EVERY, media: EVERY, home: EVERY, pageTriTue: EVERY, series: EVERY, quoteImages: EVERY, quotes: EVERY, events: EVERY, statues: EVERY, areas: EVERY,
 		seo: EVERY, redirects: EVERY, settings: EVERY, users: EVERY, roles: EVERY, audit: "view", trash: EVERY, backup: EVERY, dashboard: "view",
 	},
 	"role-admin": {
+		topics: "view,create,update,delete",
+		assistant: "view,update",
+		translations: EVERY,
 		eventSeries: EVERY,
+		registrations: EVERY,
+		youtubeSync: "view,create,update",
+		books: EVERY,
 		posts: EVERY, postGallery: "view,update", teachings: EVERY, pages: EVERY, categories: EVERY, menus: EVERY, media: EVERY, home: EVERY, pageTriTue: EVERY, series: EVERY, quoteImages: EVERY, quotes: EVERY, events: EVERY, statues: EVERY, areas: EVERY,
 		seo: EVERY, redirects: EVERY, settings: "view,update", users: "view,create,update", roles: "view", audit: "view", trash: EVERY, dashboard: "view",
 	},
 	"role-editor": {
+		topics: "view,create,update,delete",
+		translations: EVERY,
 		eventSeries: EVERY,
+		youtubeSync: "view,create,update",
+		books: EVERY,
 		posts: EVERY, postGallery: "view,update", teachings: EVERY, pages: EVERY, categories: "view,create,update", menus: "view,create,update", media: "view,create,update,delete",
 		home: "view,update,publish", pageTriTue: "view,update,publish", series: "view,create,update,delete", quoteImages: "view,create,update,delete", quotes: "view,update,publish", events: EVERY, statues: EVERY, areas: EVERY, seo: "view,update", redirects: "view,update",
 		trash: "view,update", dashboard: "view",
 	},
 	"role-author": {
+		topics: "view",
+		translations: "view,update",
 		eventSeries: "view",
+		youtubeSync: "view",
+		books: "view",
 		posts: "view,create,update:own,delete:own", postGallery: "view,update", teachings: "view,create,update:own,delete:own", pages: "view,create,update:own,delete:own",
 		categories: "view", menus: "view", media: "view,create,update:own", home: "view", pageTriTue: "view", series: "view", quoteImages: "view", quotes: "view", events: "view", statues: "view", areas: "view",
 		trash: "view:own", dashboard: "view",
