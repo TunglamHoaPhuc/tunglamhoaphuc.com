@@ -1,10 +1,14 @@
 'use client';
 
 import React, { FC, useState } from 'react';
-import Image from 'next/image';
 import { HeritageMap2D } from './heritage-map/HeritageMap2D';
 import { Compass, Sparkles, ArrowRight } from 'lucide-react';
-import { swapOnError } from '@/features/universe/image-props';
+import { fitProps, swapOnError, TOAN_CANH_SRC } from '@/features/universe/image-props';
+import { BAO_TANG_BACKGROUND_IMAGE } from '@/data/bao-tang-space-data';
+
+/** Bảo tháp Phước Duyên, chùa Thiên Mụ (Huế): nền khối "Hoài Niệm Dấu Xưa", cùng ảnh trong bộ di sản. */
+const HOAI_NIEM_BANNER =
+  '/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/04-vu-tru-phat-giao/bao-tang/trien-lam/phat-giao/chua-viet-nam-xua/Bao-thap-Phuoc-Duyen-tai-chua-Thien-Mu-Hue-Bieu-tuong-ton-nghiem-cua-Phat-giao-xu-Hue.webp';
 
 export const BaoTangGrid: FC = () => {
   const [isHeritageMapOpen, setIsHeritageMapOpen] = useState<boolean>(false);
@@ -18,12 +22,12 @@ export const BaoTangGrid: FC = () => {
           <div className="relative w-screen left-1/2 right-1/2 -ml-[50vw] -mr-[50vw] min-h-[380px] sm:min-h-[440px] flex items-center justify-center text-center p-6 sm:p-12 border-y border-[#c8aa6e]/40 overflow-hidden bg-[#120a06] group">
             {/* Background Image */}
             <div className="absolute inset-0 opacity-40 scale-105 transition-transform duration-1000 ease-out group-hover:scale-100">
-              <Image
-                src="/images/vu-tru-phat-giao/bao-tang/trien-lam/Phật giáo/CHÙA VIỆT NAM XƯA/Bảo tháp Phước Duyên tại chùa Thiên Mụ, Huế – Biểu tượng tôn nghiêm của Phật giáo xứ Huế.jpg"
+              <img
+                {...fitProps(HOAI_NIEM_BANNER, { width: 1280, widths: [640, 960, 1280], sizes: '100vw' })}
                 alt="Triển lãm số Hoài Niệm Dấu Xưa"
-                fill
-                sizes="100vw"
-                className="object-cover object-center"
+                width={960}
+                height={673}
+                className="absolute inset-0 w-full h-full object-cover object-center"
                 loading="lazy"
               />
             </div>
@@ -77,14 +81,14 @@ export const BaoTangGrid: FC = () => {
           <div className="relative w-screen left-1/2 right-1/2 -ml-[50vw] -mr-[50vw] min-h-[380px] sm:min-h-[440px] flex items-center justify-center text-center p-6 sm:p-12 border-y border-[#c8aa6e]/40 overflow-hidden bg-[#120a06] group">
             {/* Background Image */}
             <div className="absolute inset-0 opacity-40 scale-105 transition-transform duration-1000 ease-out group-hover:scale-100">
-              <Image
-                src="/images/vu-tru-phat-giao/bao-tang/không gian bảo tàng/triển lãm sư tổ ngộ chân tử.JPG"
+              <img
+                {...fitProps(BAO_TANG_BACKGROUND_IMAGE, { width: 1280, widths: [640, 960, 1280], sizes: '100vw' })}
                 alt="Triển lãm số Ân Đức Tổ Thầy"
-                fill
-                sizes="100vw"
-                className="object-cover object-center"
+                width={1920}
+                height={1280}
+                className="absolute inset-0 w-full h-full object-cover object-center"
                 loading="lazy"
-                onError={swapOnError('/images/vu-tru-phat-giao/to-duong/to-duong-banner.jpg')}
+                onError={swapOnError(TOAN_CANH_SRC)}
               />
             </div>
 

@@ -77,12 +77,6 @@ const isStaticLiteral = (tag: string) => /\bsrc=["']\/(?:images|brand)\//.test(t
  */
 const RAW_IMG_ALLOWED: Array<{ file: string; snippet: string; reason: string }> = [
   {
-    file: 'src/features/universe/components/BaoTangGrid.tsx',
-    snippet: 'triển lãm sư tổ ngộ chân tử.JPG',
-    reason:
-      '<Image> tệp tĩnh /images/ trong public/ (không phải ảnh R2): không có biến thể, đi nguyên.',
-  },
-  {
     file: 'src/features/universe/components/QuanAm33Grid.tsx',
     snippet: 'GIEO THẺ QUAN ÂM LOGO.svg',
     reason: 'SVG tĩnh trong public/images/icon-minh-hoa: vector, không có biến thể.',

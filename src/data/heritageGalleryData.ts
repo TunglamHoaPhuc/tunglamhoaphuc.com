@@ -79,7 +79,7 @@ export const HERITAGE_BENTO_CLUSTERS: HeritageBentoCluster[] = [
       },
       {
         title: 'Lễ Hội Phủ Giày',
-        imgUrl: '/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/04-vu-tru-phat-giao/bao-tang/trien-lam/đời sống/miền bắc/nhóm phụ nữ vận chuyển đồ thờ tự chuẩn bị cho đám rước của lễ hội phủ giày ở nam định thập niên 1920.webp',
+        imgUrl: '/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/04-vu-tru-phat-giao/bao-tang/trien-lam/doi-song/mien-bac/Nhom-phu-nu-van-chuyen-do-tho-tu-chuan-bi-cho-dam-ruoc-cua-le-hoi-Phu-Giay-o-Nam-inh-thap-nien-1920.webp',
         caption: 'Nghi lễ rước kiệu truyền thống chuẩn bị cho hội Phủ Giày, Nam Định.'
       }
     ],
@@ -119,12 +119,12 @@ export const HERITAGE_BENTO_CLUSTERS: HeritageBentoCluster[] = [
       },
       {
         title: 'Chùa Đọ (Quang Minh Tự)',
-        imgUrl: '/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/04-vu-tru-phat-giao/bao-tang/trien-lam/phật giáo/chùa việt nam xưa/chùa đọ có tên chữ là quang minh tự, ở làng đỗ xá nay thuộc địa phận ninh giang, thành phố bắc ninh, ảnh được chụp vào năm 1897.webp',
+        imgUrl: '/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/04-vu-tru-phat-giao/bao-tang/trien-lam/phat-giao/chua-viet-nam-xua/Chua-o-co-ten-chu-la-Quang-Minh-tu-o-Lang-o-Xa-nay-thuoc-dia-phan-Ninh-Giang-thanh-pho-Bac-Ninh-anh-duoc-chup-vao-nam-1897.webp',
         caption: 'Kiến trúc gỗ cổ kính của Chùa Đọ, Bắc Ninh ghi lại năm 1897.'
       },
       {
         title: 'Chư Tăng Bắc Kỳ',
-        imgUrl: '/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/04-vu-tru-phat-giao/bao-tang/trien-lam/phật giáo/bưu thiếp cổ năm 1900 – chân dung nhà sư phật giáo bắc kỳ thời kỳ đông dương dưới sự cai trị của pháp.webp',
+        imgUrl: '/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/04-vu-tru-phat-giao/bao-tang/trien-lam/phat-giao/Buu-thiep-co-nam-1900-Chan-dung-nha-su-Phat-giao-Bac-Ky-thoi-ky-ong-Duong-duoi-su-cai-tri-cua-Phap.webp',
         caption: 'Đạo phong tịch tĩnh, từ bi của chư Tăng miền Bắc thời kỳ Đông Dương.'
       }
     ],
@@ -133,7 +133,7 @@ export const HERITAGE_BENTO_CLUSTERS: HeritageBentoCluster[] = [
     quoteAuthor: 'Hòa thượng Thích Mật Thể • Việt Nam Phật Giáo Sử Lược',
     locationName: 'Hà Nội & Bắc Ninh, Hải Phòng, Thái Bình',
     compareBeforeImg: '/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/04-vu-tru-phat-giao/bao-tang/trien-lam/phat-giao/chua-viet-nam-xua/Chua-Mot-Cot-xua.webp',
-    compareAfterImg: '/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp',
+    compareAfterImg: '/anh-goc/media-tunglamhoaphuc/uploads/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.jpg',
     compareLabelBefore: 'Chùa Một Cột đầu TK 20',
     compareLabelAfter: 'Diên Hựu Tự ngày nay'
   },
@@ -154,12 +154,12 @@ export const HERITAGE_BENTO_CLUSTERS: HeritageBentoCluster[] = [
     satelliteImgs: [
       {
         title: 'Tàu Điện Phố Hàng Gai',
-        imgUrl: '/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/04-vu-tru-phat-giao/bao-tang/trien-lam/đời sống/miền bắc/đường tàu điện trên phố hàng gai – nhịp sống chậm rãi giữa lòng khu phố cổ hà nội.webp',
+        imgUrl: '/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/04-vu-tru-phat-giao/bao-tang/trien-lam/doi-song/mien-bac/-uong-tau-dien-tren-pho-Hang-Gai-Nhip-song-cham-rai-giua-long-khu-pho-Co-Ha-Noi.webp',
         caption: 'Nhịp sống chậm rãi, bình yên giữa lòng khu phố cổ những năm 1930.'
       },
       {
         title: 'Tuổi Thơ Đu Boong Tàu',
-        imgUrl: '/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/04-vu-tru-phat-giao/bao-tang/trien-lam/đời sống/miền bắc/đường tàu điện cắt ngang phố hà nội – ký ức tuổi thơ với những đứa trẻ đu _boong_ tàu.webp',
+        imgUrl: '/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/04-vu-tru-phat-giao/bao-tang/trien-lam/doi-song/mien-bac/-uong-tau-dien-cat-ngang-pho-Ha-Noi-Ky-uc-tuoi-tho-voi-nhung-dua-tre-du-_boong_-tau.webp',
         caption: 'Hình ảnh thân thương gắn liền với tuổi thơ trẻ em Hà Nội một thời.'
       },
       {
@@ -177,7 +177,7 @@ export const HERITAGE_BENTO_CLUSTERS: HeritageBentoCluster[] = [
     historicalQuote: 'Hà Nội ba mươi sáu phố phường, tiếng chuông tàu điện sớm trưa dặt dìu, giữ gìn một nét duyên sâu lắng của thời gian.',
     quoteAuthor: 'Thạch Lam • Hà Nội 36 Phố Phường',
     locationName: 'Phố Cổ Hoàn Kiếm, Hà Nội',
-    compareBeforeImg: '/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/04-vu-tru-phat-giao/bao-tang/trien-lam/đời sống/miền bắc/đường tàu điện trên phố hàng gai – nhịp sống chậm rãi giữa lòng khu phố cổ hà nội.webp',
+    compareBeforeImg: '/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/04-vu-tru-phat-giao/bao-tang/trien-lam/doi-song/mien-bac/-uong-tau-dien-tren-pho-Hang-Gai-Nhip-song-cham-rai-giua-long-khu-pho-Co-Ha-Noi.webp',
     compareAfterImg: '/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/04-vu-tru-phat-giao/bao-thap/bao-thap-banner.webp',
     compareLabelBefore: 'Phố Hàng Gai năm 1930',
     compareLabelAfter: 'Phố Hàng Gai hôm nay'
@@ -385,7 +385,7 @@ export const ALL_HERITAGE_PHOTOS: HeritagePhotoItem[] = [
     region: 'BAC',
     theme: 'DOI_SONG',
     category: 'Lễ hội & Tín ngưỡng',
-    imgUrl: '/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/04-vu-tru-phat-giao/bao-tang/trien-lam/đời sống/miền bắc/nhóm phụ nữ vận chuyển đồ thờ tự chuẩn bị cho đám rước của lễ hội phủ giày ở nam định thập niên 1920.webp',
+    imgUrl: '/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/04-vu-tru-phat-giao/bao-tang/trien-lam/doi-song/mien-bac/Nhom-phu-nu-van-chuyen-do-tho-tu-chuan-bi-cho-dam-ruoc-cua-le-hoi-Phu-Giay-o-Nam-inh-thap-nien-1920.webp',
     locationName: 'Vụ Bản, Nam Định',
     caption: 'Nhóm phụ nữ khiêng rước đồ thờ tự chuẩn bị cho lễ hội Mẫu Liễu Hạnh tại Phủ Giày.',
     historicalContext: 'Di sản thực hành Tín ngưỡng Thờ Mẫu Tam Phủ của người Việt được bảo tồn qua bao thế hệ.'
@@ -398,7 +398,7 @@ export const ALL_HERITAGE_PHOTOS: HeritagePhotoItem[] = [
     region: 'BAC',
     theme: 'DOI_SONG',
     category: 'Ký ức Phố cổ',
-    imgUrl: '/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/04-vu-tru-phat-giao/bao-tang/trien-lam/đời sống/miền bắc/đường tàu điện trên phố hàng gai – nhịp sống chậm rãi giữa lòng khu phố cổ hà nội.webp',
+    imgUrl: '/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/04-vu-tru-phat-giao/bao-tang/trien-lam/doi-song/mien-bac/-uong-tau-dien-tren-pho-Hang-Gai-Nhip-song-cham-rai-giua-long-khu-pho-Co-Ha-Noi.webp',
     locationName: 'Phố Hàng Gai, Hà Nội',
     caption: 'Tàu điện lướt nhẹ qua những mái ngói rêu phong phố cổ Hàng Gai.',
     historicalContext: 'Phố Hàng Gai thời kỳ này là trung tâm tơ lụa sầm uất bậc nhất của Hà Nội xưa.'
@@ -439,7 +439,7 @@ export const ALL_HERITAGE_PHOTOS: HeritagePhotoItem[] = [
     region: 'TRUNG',
     theme: 'DOI_SONG',
     category: 'Phong tục & Chợ quê',
-    imgUrl: '/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/04-vu-tru-phat-giao/bao-tang/trien-lam/đời sống/miền trung/một phụ nữ gánh vàng mã ra chợ ở làng đông sơn, thanh hóa..webp',
+    imgUrl: '/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/04-vu-tru-phat-giao/bao-tang/trien-lam/doi-song/mien-trung/Mot-phu-nu-ganh-vang-ma-ra-cho-o-lang-ong-Son-Thanh-Hoa-.webp',
     locationName: 'Đông Sơn, Thanh Hóa',
     caption: 'Hình ảnh phụ nữ gánh hàng mã ra chợ làng Đông Sơn, Thanh Hóa đầu thế kỷ 20.',
     historicalContext: 'Vùng đất Đông Sơn cổ kính lưu giữ những phong tục tín ngưỡng dân gian đậm đà bản sắc.'
@@ -480,7 +480,7 @@ export const ALL_HERITAGE_PHOTOS: HeritagePhotoItem[] = [
     region: 'NAM',
     theme: 'DOI_SONG',
     category: 'Di tích Gia Định',
-    imgUrl: '/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/04-vu-tru-phat-giao/bao-tang/trien-lam/đời sống/miền nam/lăng ông - bà chiểu_ khu lăng mộ tả quân lê văn duyệt tại gia định, dấu ấn lịch sử sài gòn thế kỷ 19.webp',
+    imgUrl: '/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/04-vu-tru-phat-giao/bao-tang/trien-lam/doi-song/mien-nam/Lang-Ong-Ba-Chieu_-Khu-lang-mo-Ta-quan-Le-Van-Duyet-tai-Gia-inh-dau-an-lich-su-Sai-Gon-the-ky-19.webp',
     locationName: 'Bình Thạnh, Gia Định',
     caption: 'Di tích Lăng Tả quân Lê Văn Duyệt – trung tâm sinh hoạt văn hóa tâm linh bậc nhất Nam Bộ.',
     historicalContext: 'Nơi người dân Sài Gòn - Gia Định kính ngưỡng vị công thần khai phá và bảo bọc vùng đất phương Nam.'
@@ -612,7 +612,7 @@ export const ALL_HERITAGE_PHOTOS: HeritagePhotoItem[] = [
     region: 'BAC',
     theme: 'PHAT_GIAO',
     category: 'Danh Lam Cổ Tự',
-    imgUrl: '/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/04-vu-tru-phat-giao/bao-tang/trien-lam/phật giáo/chùa việt nam xưa/chùa đọ có tên chữ là quang minh tự, ở làng đỗ xá nay thuộc địa phận ninh giang, thành phố bắc ninh, ảnh được chụp vào năm 1897.webp',
+    imgUrl: '/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/04-vu-tru-phat-giao/bao-tang/trien-lam/phat-giao/chua-viet-nam-xua/Chua-o-co-ten-chu-la-Quang-Minh-tu-o-Lang-o-Xa-nay-thuoc-dia-phan-Ninh-Giang-thanh-pho-Bac-Ninh-anh-duoc-chup-vao-nam-1897.webp',
     locationName: 'Bắc Ninh',
     caption: 'Kiến trúc gỗ cổ truyền chụp năm 1897 của chùa Đọ, Bắc Ninh.',
     historicalContext: 'Minh chứng cho kỹ thuật điêu khắc gỗ tinh xảo và truyền thống thờ Phật tại xứ Kinh Bắc.'
@@ -705,7 +705,7 @@ export const ALL_HERITAGE_PHOTOS: HeritagePhotoItem[] = [
     region: 'TRUNG',
     theme: 'PHAT_GIAO',
     category: 'Nghi Lễ Phật Giáo',
-    imgUrl: '/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/04-vu-tru-phat-giao/bao-tang/trien-lam/phật giáo/tăng cang trong pháp phục cà sa, mũ hiếp chưởng tại đám tang vua khải định (1925) – hình ảnh các vị tăng sắc tứ trong nghi lễ triều đình thời pháp thuộc.webp',
+    imgUrl: '/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/04-vu-tru-phat-giao/bao-tang/trien-lam/phat-giao/Tang-Cang-trong-Phap-phuc-ca-sa-mu-Hiep-Chuong-tai-dam-tang-vua-Khai-inh-1925-Hinh-anh-cac-vi-Tang-Sac-Tu-trong-nghi-le-trieu-dinh-thoi-Phap-thuoc.webp',
     locationName: 'Kinh Thành Huế',
     caption: 'Tăng Cang trong Pháp phục cà sa gấm và mũ Hiếp Chưởng thực hiện nghi lễ cầu siêu chốn cung đình.',
     historicalContext: 'Nghi lễ Phật giáo truyền thống gắn bó mật thiết với hoàng gia triều Nguyễn.'

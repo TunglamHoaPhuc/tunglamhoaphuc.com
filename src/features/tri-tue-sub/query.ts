@@ -5,6 +5,7 @@ import type { CategoryCount, ContentRepository, PostSummary, SeriesSummary } fro
 import { toPostRecord } from "@/lib/v3-data";
 import { dmy, TRI_TUE_SECTION } from "@/lib/wisdom";
 import { fitImage, getImageUrl } from "@/utils/image";
+import { bookHref, missingBooks } from "../tri-tue/readable-books";
 import { IMAGE_BOX } from "./image-box";
 import { kindOfPost } from "./kind";
 import { seriesList } from "./source";
@@ -57,7 +58,7 @@ export function postToItem(p: PostSummary, kind: SubKind, order?: number): SubIt
 	return {
 		key: `p-${p.id}`,
 		title: p.title,
-		href: `/tri-tue-phat-phap/${p.slug}`,
+		href: kind === "book" ? bookHref(p.id, p.title, `/tri-tue-phat-phap/${p.slug}`) : `/tri-tue-phat-phap/${p.slug}`,
 		kind,
 		tag: tagOf(p),
 		date: dmy(p.publishedDate || ""),
@@ -101,9 +102,11 @@ async function allSummaries(repo: ContentRepository, kind: SubKind | "all"): Pro
 
 export async function subEntries(repo: ContentRepository, kind: SubKind | "all", muc: string): Promise<Entry[]> {
 	const posts = await allSummaries(repo, kind);
+	const kindOf = (p: PostSummary) => p.kind ?? kindOfPost(p.category.slug, p.title);
 	const entries: Entry[] = [];
-	for (const p of posts) {
-		const k = p.kind ?? kindOfPost(p.category.slug, p.title);
+	// Sách có trình đọc mà kho chưa có bài đi cùng các sách của kho, trước khi lọc, tìm và cắt trang.
+	for (const p of [...posts, ...missingBooks(posts.filter((p) => !p.series && kindOf(p) === "book"))]) {
+		const k = kindOf(p);
 		// Phần của một bộ hiện trong bộ, không hiện lẻ.
 		if (p.series) continue;
 		if (kind !== "all" && k !== kind) continue;
