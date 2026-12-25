@@ -214,7 +214,7 @@ export type TranslationItem = { kind: Kind; refId: string; title: string; public
 async function statesFor(ctx: AuthContext, kind: Kind, ids: string[]): Promise<Map<string, Record<Lang, State>>> {
 	const out = new Map(ids.map((id) => [id, Object.fromEntries(LANGS.map((lang) => [lang, "none"])) as Record<Lang, State>]));
 	if (!ids.length) return out;
-	const { results } = await ctx.db.prepare(`SELECT ref_id, lang, status, approved IS NOT NULL AS live FROM translation WHERE kind = ? AND ref_id IN (${ids.map(() => "?").join(", ")})`).bind(kind, ...ids).all();
+	const { results } = await ctx.db.prepare("SELECT ref_id, lang, status, approved IS NOT NULL AS live FROM translation WHERE kind = ? AND ref_id IN (SELECT value FROM json_each(?))").bind(kind, JSON.stringify(ids)).all();
 	for (const row of results) {
 		const states = out.get(text(row.ref_id));
 		if (states && isLang(row.lang)) states[row.lang] = num(row.live) ? (row.status === "approved" ? "approved" : "approved-draft") : "draft";

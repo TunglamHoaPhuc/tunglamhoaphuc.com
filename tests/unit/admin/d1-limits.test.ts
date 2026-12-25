@@ -60,4 +60,13 @@ describe("within D1's limits", () => {
 		expect((await root.call("GET", `translations/items/post?q=${"a".repeat(60)}`)).data).toEqual([]);
 		for (const path of ["posts?", "posts/related-candidates?", "users?", "audit?", "events?", "media?", "link-targets?type=post&"]) expect([path, (await root.call("GET", `${path}q=${q}`)).status]).toEqual([path, 200]);
 	});
+
+	it("lists a hundred posts to translate on one page", async () => {
+		const w = await contentWorld();
+		const add = w.raw.prepare("INSERT INTO post (id, slug, section, title, status, published_date) VALUES (?, ?, 'dong-chay-hoang-phap', ?, 'published', '2026-01-01')");
+		for (let i = 0; i < 105; i++) add.run(`dai-${i}`, `dai-${i}`, `Bài ${i}`);
+		strictD1(w.raw);
+		const page = await (await w.as("root@example.test")).call("GET", "translations/items/post?pageSize=100");
+		expect([page.status, page.data?.length]).toEqual([200, 100]);
+	});
 });
