@@ -4,6 +4,7 @@ import React, { FC, useState, useEffect, useRef } from 'react';
 import { X, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
 import { swapOnError } from '@/features/universe/image-props';
 import { fitImage } from '@/utils/image';
+import { BanPhimLopPhu } from '@/components/common/BanPhimLopPhu';
 
 export interface NTPGModalItem {
   id: string;
@@ -119,6 +120,7 @@ export const ArtisticStatueModal: FC<ArtisticStatueModalProps> = ({
       className="fixed inset-0 z-[300] bg-black/25 sm:backdrop-blur-md flex items-center justify-center p-3 sm:p-5"
       onClick={onClose}
     >
+      <BanPhimLopPhu onClose={onClose} />
       {/* ── MODAL CONTAINER ── */}
       <div
         className="relative max-w-3xl w-full rounded-2xl border border-[#F2C14E]/60 bg-[#25170E] p-4 sm:p-6 md:p-8 shadow-[0_0_60px_rgba(0,0,0,0.95)] flex flex-col items-center max-h-[95svh] overflow-y-auto select-none"

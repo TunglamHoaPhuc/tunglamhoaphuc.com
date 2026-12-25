@@ -493,7 +493,7 @@ function Reader({ view, chapter, body }: { view: ReaderView; chapter: BookChapte
                               const firstChar = paragraph.charAt(0);
                               const restText = paragraph.slice(1);
                               return (
-                                <p key={pIdx} className="leading-relaxed">
+                                <p key={pIdx} className="leading-relaxed [overflow-wrap:anywhere]">
                                   <span
                                     style={SERIF}
                                     className="text-5xl sm:text-6xl font-bold float-left mr-2.5 pb-0.5 leading-none text-[var(--s-head)] border-b-2 border-[#F2C14E]"
@@ -505,7 +505,7 @@ function Reader({ view, chapter, body }: { view: ReaderView; chapter: BookChapte
                               );
                             }
                             return (
-                              <p key={pIdx} className="leading-relaxed">
+                              <p key={pIdx} className="leading-relaxed [overflow-wrap:anywhere]">
                                 {paragraph}
                               </p>
                             );

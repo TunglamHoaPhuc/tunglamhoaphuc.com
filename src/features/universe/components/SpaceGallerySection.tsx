@@ -19,6 +19,8 @@ import { OtherAreasSection } from './OtherAreasSection';
 import type { V3Area } from '@/lib/v3-data';
 import { LOGO_ROUND_SRC, swapOnError, TOAN_CANH_SRC, fitProps, TOAN_CANH_BACKDROP, bentoFit, type FitOptions, STATUE_ICON_LARGE_SRC } from '@/features/universe/image-props';
 import { fitImage } from '@/utils/image';
+import { BanPhimLopPhu } from '@/components/common/BanPhimLopPhu';
+import { PHIM_BAM } from '@/components/common/phimBam';
 
 interface SpaceGallerySectionProps {
   areaTitle?: string;
@@ -151,7 +153,7 @@ export const SpaceGallerySection: FC<SpaceGallerySectionProps> = ({
 
               <h2
                 style={{ fontFamily: "'UTM Niagara', 'UTM_Niagara', serif" }}
-                className="text-4xl sm:text-5xl md:text-6xl font-normal text-[#ffde59] uppercase tracking-wider drop-shadow-[0_0_18px_rgba(255,222,89,0.8)] whitespace-nowrap px-5 sm:px-8"
+                className="text-4xl sm:text-5xl md:text-6xl font-normal text-[#ffde59] uppercase tracking-wider drop-shadow-[0_0_18px_rgba(255,222,89,0.8)] text-center text-balance lg:whitespace-nowrap px-5 sm:px-8"
               >
                 KHÔNG GIAN {areaDisplayName}
               </h2>
@@ -283,6 +285,7 @@ const SpaceBentoCard: FC<SpaceBentoCardProps> = ({ item, idx, openLightbox, fit 
 
   return (
     <div
+      {...PHIM_BAM}
       onClick={() => openLightbox(idx)}
       className="group relative overflow-hidden cursor-pointer rounded-2xl border border-[#f2c14e]/35 hover:border-[#ffde59] transition-all duration-500 shadow-xl bg-[#1c120b] w-full h-full"
     >
@@ -462,6 +465,7 @@ const SpaceGalleryModal: FC<SpaceGalleryModalProps> = ({
         e.stopPropagation();
       }}
     >
+      <BanPhimLopPhu />
       {/* ── MODAL CONTAINER ── */}
       <div
         className="relative max-w-4xl w-full rounded-2xl border border-[#F2C14E]/60 bg-[#25170E] p-4 sm:p-6 md:p-8 shadow-[0_0_60px_rgba(0,0,0,0.95)] flex flex-col items-center max-h-[95svh] overflow-y-auto select-none"

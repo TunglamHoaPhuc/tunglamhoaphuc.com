@@ -247,6 +247,7 @@ export const GallerySection: FC<GallerySectionProps> = ({ areas: FEATURED_AREAS,
 
             <button
               onClick={() => setStatueIdx(prevStatueIdx)}
+              aria-label={t("Xem tượng: {name}", { name: prevStatue.name })}
               className="absolute left-3 md:left-5 top-1/2 -translate-y-1/2 z-40 w-11 h-11 md:w-12 md:h-12 rounded-full bg-[#2A1D14]/90 text-[#F2C14E] border border-[#F2C14E]/70 flex items-center justify-center hover:scale-110 hover:bg-[#F2C14E] hover:text-black transition-all shadow-xl cursor-pointer"
             >
               <ChevronLeft className="w-6 h-6" />
@@ -254,6 +255,7 @@ export const GallerySection: FC<GallerySectionProps> = ({ areas: FEATURED_AREAS,
 
             <button
               onClick={() => setStatueIdx(nextStatueIdx)}
+              aria-label={t("Xem tượng: {name}", { name: nextStatue.name })}
               className="absolute right-3 md:right-5 top-1/2 -translate-y-1/2 z-40 w-11 h-11 md:w-12 md:h-12 rounded-full bg-[#2A1D14]/90 text-[#F2C14E] border border-[#F2C14E]/70 flex items-center justify-center hover:scale-110 hover:bg-[#F2C14E] hover:text-black transition-all shadow-xl cursor-pointer"
             >
               <ChevronRight className="w-6 h-6" />

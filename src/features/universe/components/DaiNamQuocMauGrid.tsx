@@ -6,6 +6,8 @@ import { X, Sparkles, ArrowRight } from 'lucide-react';
 import { AN_TRIEU_NGUYEN_LIST, AnTrieuNguyenItem } from '@/data/anTrieuNguyenData';
 import { swapOnError, fitProps, CARD_WIDTHS, MODAL_FIT } from '@/features/universe/image-props';
 import { fitImage } from '@/utils/image';
+import { BanPhimLopPhu } from '@/components/common/BanPhimLopPhu';
+import { PHIM_BAM } from '@/components/common/phimBam';
 
 export const DaiNamQuocMauGrid: FC = () => {
   const [selectedSeal, setSelectedSeal] = useState<AnTrieuNguyenItem | null>(null);
@@ -45,6 +47,7 @@ export const DaiNamQuocMauGrid: FC = () => {
           {sortedSeals.map((seal) => (
             <div
               key={seal.id}
+              {...PHIM_BAM}
               onClick={() => setSelectedSeal(seal)}
               className="group relative rounded-2xl border border-[#F2C14E]/35 bg-[#25170E] hover:border-[#F2C14E] transition-all duration-500 shadow-2xl cursor-pointer overflow-hidden flex flex-col justify-between hover:-translate-y-1.5 transform-gpu h-[340px]"
             >
@@ -128,6 +131,7 @@ export const DaiNamQuocMauGrid: FC = () => {
             className="fixed inset-0 z-[200] bg-black/25 sm:backdrop-blur-md flex items-center justify-center p-4 md:p-6 overflow-y-auto"
             onClick={() => setSelectedSeal(null)}
           >
+            <BanPhimLopPhu onClose={() => setSelectedSeal(null)} />
             <motion.div
               initial={{ scale: 0.92, opacity: 0, y: 15 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}

@@ -4,6 +4,8 @@ import React, { FC, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles, Utensils, Heart, BookOpen, ShieldCheck, ChevronRight, X, Clock, Eye } from 'lucide-react';
 import { fitProps, CARD_WIDTHS } from '@/features/universe/image-props';
+import { BanPhimLopPhu } from '@/components/common/BanPhimLopPhu';
+import { PHIM_BAM } from '@/components/common/phimBam';
 
 interface ChayArticle {
   id: string;
@@ -92,6 +94,7 @@ export const ChayDuongSection: FC = () => {
         {CHAY_ARTICLES.map((art) => (
           <div
             key={art.id}
+            {...PHIM_BAM}
             onClick={() => setSelectedArticle(art)}
             className="group relative rounded-2xl overflow-hidden bg-gradient-to-b from-[#2A180E] to-[#160B04] border border-[#F2C14E]/30 p-5 flex flex-col justify-between hover:border-[#F2C14E] hover:shadow-[0_12px_40px_rgba(242,193,78,0.25)] transition-all duration-300 cursor-pointer"
           >
@@ -156,6 +159,7 @@ export const ChayDuongSection: FC = () => {
             className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/90 sm:backdrop-blur-xl animate-in fade-in"
             onClick={() => setSelectedArticle(null)}
           >
+            <BanPhimLopPhu onClose={() => setSelectedArticle(null)} />
             <motion.div
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
