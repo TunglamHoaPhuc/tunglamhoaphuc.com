@@ -61,6 +61,14 @@ describe("within D1's limits", () => {
 		for (const path of ["posts?", "posts/related-candidates?", "users?", "audit?", "events?", "media?", "link-targets?type=post&"]) expect([path, (await root.call("GET", `${path}q=${q}`)).status]).toEqual([path, 200]);
 	});
 
+	it("answers one unbroken word longer than a pattern may be, such as a pasted address", async () => {
+		const w = await contentWorld();
+		strictD1(w.raw);
+		const root = await w.as("root@example.test");
+		const q = "a".repeat(60);
+		for (const path of ["posts?", "posts/related-candidates?", "series?", "series/options?", "tri-tue/pin-options?type=post&", "tri-tue/pin-options?type=series&"]) expect([path, (await root.call("GET", `${path}q=${q}`)).status]).toEqual([path, 200]);
+	});
+
 	it("lists a hundred posts to translate on one page", async () => {
 		const w = await contentWorld();
 		const add = w.raw.prepare("INSERT INTO post (id, slug, section, title, status, published_date) VALUES (?, ?, 'dong-chay-hoang-phap', ?, 'published', '2026-01-01')");

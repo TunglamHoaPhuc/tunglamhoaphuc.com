@@ -5,6 +5,7 @@ import type { AuthContext, Authed } from "../auth/service";
 import { num, text, type AdminDb, type Row } from "../db";
 import { newId } from "../ids";
 import { ApiError, notFound } from "../http/errors";
+import { likeWord } from "../http/paging";
 import { mediaPath, replaceUsageStatements } from "../media/service";
 import { revisionStatement } from "../revision";
 import { registerTrashable, trashStatement } from "../trash";
@@ -49,8 +50,7 @@ const itemOf = (row: Row): SeriesItem => ({
 /** `AND s.title LIKE ?` for each typed word (the title keeps its accents; SQLite's LIKE ignores case for ASCII only). */
 function titleFilter(q: string): { sql: string; binds: string[] } {
 	const typed = q.trim().split(/\s+/).filter(Boolean).slice(0, 8);
-	const escape = (word: string) => word.replace(/[\\%_]/g, (char) => `\\${char}`);
-	return { sql: typed.map(() => " AND s.title LIKE ? ESCAPE '\\'").join(""), binds: typed.map((word) => `%${escape(word)}%`) };
+	return { sql: typed.map(() => " AND s.title LIKE ? ESCAPE '\\'").join(""), binds: typed.map(likeWord) };
 }
 
 export async function listSeries(ctx: AuthContext, q = ""): Promise<SeriesItem[]> {
