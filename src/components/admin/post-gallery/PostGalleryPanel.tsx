@@ -1,39 +1,42 @@
 "use client";
 
-// Thư viện ảnh của một bài viết: kéo thả hoặc chọn nhiều ảnh (25 ảnh mỗi lần, tải song song 3), mỗi ảnh được tối ưu
+// Thư viện ảnh của một bài viết: kéo thả hoặc chọn nhiều ảnh (qua hàng đợi chung media/uploadQueue.ts), mỗi ảnh được tối ưu
 // rồi tải lên thư viện media, sắp xếp bằng kéo thả hoặc nút lên/xuống, sửa tiêu đề và chú thích, gỡ ảnh khỏi bài
 // (ảnh vẫn nằm trong thư viện media), rồi bấm "Lưu thư viện". Mọi phản hồi là khối nằm trong luồng trang.
 import { useCallback, useEffect, useId, useRef, useState, type ChangeEvent, type DragEvent } from "react";
 import { api, ApiClientError } from "../api";
 import { useAdmin } from "../AdminProvider";
-import { appendVariants, formatBytes, postForm, prepareImage, type MediaItem } from "../media/imageTools";
+import { formatBytes, type MediaItem } from "../media/imageTools";
+import { libraryQueue } from "../media/libraryQueue";
 import { MediaPicker } from "../media/MediaPicker";
 import { countSmall, SMALL_PICTURE_ADVICE, smallPictureNote } from "../media/smallPicture";
+import { UploadProgress, useQueueBusy } from "../media/UploadProgress";
+import { preparePicture, sendOrFind } from "../media/uploadPicture";
+import { placeArrived, takeBatch, UPLOAD_MAX } from "../media/uploadQueue";
+import { useUploads } from "../media/useUploads";
 import { Alert, Button, errorText, Loading } from "../ui";
-import { addPicked, BATCH_MAX, capAt, GALLERY_MAX, galleryDirty, mergeUploaded, moveItem, PARALLEL, pickedMessage, removeItem, sizeSaving, toEntries, type GalleryItem, type GalleryState } from "./logic";
+import { addPicked, GALLERY_MAX, galleryDirty, moveItem, pickedMessage, removeItem, toEntries, type GalleryItem, type GalleryState } from "./logic";
 import type { VersionLink } from "./versionLink";
 
-type Status = "waiting" | "preparing" | "uploading" | "done" | "duplicate" | "error";
-type Row = { key: number; name: string; status: Status; message: string; before: number; after: number | null };
-
-const STATUS_TEXT: Record<Status, string> = { waiting: "đang chờ", preparing: "đang tối ưu", uploading: "đang tải", done: "xong", duplicate: "ảnh đã có, dùng bản có sẵn", error: "lỗi" };
 const TITLE_MAX = 200;
 const CAPTION_MAX = 1000;
 
-let rowKey = 0;
 /** What the panel starts from on the "Thêm bài" screen: no post yet, so nothing is read or written here. */
 const NOTHING_SAVED: GalleryState = { postId: "", albumId: null, version: 0, items: [], canUpdate: true };
 /** The list of a post that does not exist yet: the screen that makes the post holds it and writes it. */
 export type GalleryDraft = { items: GalleryItem[]; uploading: boolean };
+/** What leaving the page now would lose of the gallery of a post that exists. */
+export type GalleryUnsaved = { changed: boolean; uploading: boolean };
 const path = (postId: string) => `posts/${encodeURIComponent(postId)}/gallery`;
 const toItem = (media: MediaItem): GalleryItem => ({ mediaId: media.id, title: "", caption: "", url: media.url, thumbUrl: media.thumbUrl, width: media.width, height: media.height, sizeBytes: media.sizeBytes });
 
 /**
  * With `postId` the panel reads and saves the gallery of that post by itself. With `postId` null (a new post) it only keeps the list and
  * tells it to `onDraft`; `saveLabel` is the name of the button of that screen that writes it.
- * `versions` is shared with the screen that saves the text of the same post (see versionLink.ts); `onSaved` tells it that the version moved.
+ * `versions` is shared with the screen that saves the text of the same post (see versionLink.ts); `onSaved` tells it that the version moved,
+ * and `onUnsaved` what is not saved yet, for its question before the page is left.
  */
-export function PostGalleryPanel({ postId, disabled, onDraft, saveLabel = "Lưu thư viện", versions, onSaved }: { postId: string | null; disabled?: boolean; onDraft?: (draft: GalleryDraft) => void; saveLabel?: string; versions?: VersionLink; onSaved?: () => void }) {
+export function PostGalleryPanel({ postId, disabled, onDraft, saveLabel = "Lưu thư viện", versions, onSaved, onUnsaved }: { postId: string | null; disabled?: boolean; onDraft?: (draft: GalleryDraft) => void; saveLabel?: string; versions?: VersionLink; onSaved?: () => void; onUnsaved?: (unsaved: GalleryUnsaved) => void }) {
 	const { can } = useAdmin();
 	const inputId = useId();
 	const alive = useRef(true);
@@ -46,8 +49,6 @@ export function PostGalleryPanel({ postId, disabled, onDraft, saveLabel = "Lưu 
 	const [itemsError, setItemsError] = useState("");
 	const [conflict, setConflict] = useState(false);
 	const [savedAt, setSavedAt] = useState(false);
-	const [rows, setRows] = useState<Row[]>([]);
-	const [uploading, setUploading] = useState(false);
 	const [notice, setNotice] = useState("");
 	const [over, setOver] = useState(false);
 	const [dragIndex, setDragIndex] = useState<number | null>(null);
@@ -56,21 +57,24 @@ export function PostGalleryPanel({ postId, disabled, onDraft, saveLabel = "Lưu 
 	const [picking, setPicking] = useState(false);
 	const [picked, setPicked] = useState<{ kind: "success" | "warning"; text: string } | null>(null);
 	const pickButton = useRef<HTMLButtonElement>(null);
-	// The list as it is now: an upload that ends after pictures were picked from the library counts them too.
-	const itemsRef = useRef(items);
-	useEffect(() => {
-		itemsRef.current = items;
-	});
+	// The list as it is now, ahead of the screen: pictures arrive between two drawings of it.
+	const now = useRef(items);
+	const put = useCallback((next: GalleryItem[]) => {
+		now.current = next;
+		setItems(next);
+	}, []);
+	/** What the list held when the upload began, and how many of its pictures found no room. */
+	const upload = useRef({ before: new Set<string>(), dropped: 0 });
 
 	const apply = useCallback((next: GalleryState) => {
 		versions?.read("gallery", next.version);
 		setState(next);
-		setItems(next.items);
+		put(next.items);
 		setConflict(false);
 		setSaveError("");
 		setItemsError("");
 		setLoadError("");
-	}, [versions]);
+	}, [versions, put]);
 
 	// The button path: asks again and replaces what is on screen with the newest saved gallery.
 	const reload = useCallback(async () => {
@@ -105,17 +109,46 @@ export function PostGalleryPanel({ postId, disabled, onDraft, saveLabel = "Lưu 
 		};
 	}, [postId, apply]);
 
+	const editable = !disabled && !!state?.canUpdate && can("postGallery", "update");
+	const uploads = useUploads<GalleryItem>({
+		enabled: editable,
+		steps: (target) => ({
+			prepare: (file) => preparePicture(file, target),
+			send: async (form) => {
+				const { media, found } = await sendOrFind(form);
+				return { value: toItem(media), status: found ? "duplicate" : "done" };
+			},
+			explain: errorText,
+			// Taken in as they arrive: what has arrived is in the list, and can be saved, however the upload ends.
+			onReady: (values, order) => {
+				const { before } = upload.current;
+				const { items: next, dropped } = placeArrived(now.current, values, { order: order.map((item) => item.mediaId), before, max: GALLERY_MAX });
+				upload.current.dropped += dropped;
+				edit(() => next);
+			},
+		}),
+		onEnd: ({ values }) => {
+			const { dropped } = upload.current;
+			upload.current.dropped = 0;
+			if (dropped) setNotice(`Thư viện chứa tối đa ${GALLERY_MAX} ảnh: ${dropped} ảnh vừa tải không được thêm vào bài (vẫn nằm trong thư viện media).`);
+			if (values.length) setLive(`Đã thêm ${values.length - dropped} ảnh vào danh sách. Bấm "${saveLabel}" để ghi vào bài.`);
+		},
+	});
+	const uploading = uploads.busy;
 	useEffect(() => {
 		onDraft?.({ items, uploading });
 	}, [onDraft, items, uploading]);
 
-	const editable = !disabled && !!state?.canUpdate && can("postGallery", "update");
 	const dirty = state ? galleryDirty(items, state.items) : false;
+	useEffect(() => {
+		onUnsaved?.({ changed: dirty, uploading });
+	}, [onUnsaved, dirty, uploading]);
+	const pickerBusy = useQueueBusy(libraryQueue);
 	const full = items.length >= GALLERY_MAX;
 	const small = countSmall(items);
 
 	const edit = (change: (old: GalleryItem[]) => GalleryItem[]) => {
-		setItems(change);
+		put(change(now.current));
 		setSavedAt(false);
 	};
 
@@ -125,7 +158,7 @@ export function PostGalleryPanel({ postId, disabled, onDraft, saveLabel = "Lưu 
 	}
 
 	function pickMany(chosen: MediaItem[]) {
-		const result = addPicked(items, chosen.map(toItem));
+		const result = addPicked(now.current, chosen.map(toItem));
 		if (result.added) edit(() => result.items);
 		setPicked({ kind: result.duplicates || result.dropped ? "warning" : "success", text: pickedMessage(result) });
 		closePicker();
@@ -137,88 +170,30 @@ export function PostGalleryPanel({ postId, disabled, onDraft, saveLabel = "Lưu 
 		setLive(`Đã chuyển ảnh "${label}" tới vị trí ${to + 1} trên ${items.length}.`);
 	}
 
-	async function fetchExisting(id: string): Promise<GalleryItem | null> {
-		try {
-			return toItem(await api<MediaItem>("GET", `media/${encodeURIComponent(id)}`));
-		} catch {
-			return null;
-		}
-	}
-
-	async function processOne(key: number, file: File): Promise<GalleryItem | null> {
-		const patch = (change: Partial<Row>) => {
-			if (alive.current) setRows((old) => old.map((row) => (row.key === key ? { ...row, ...change } : row)));
-		};
-		patch({ status: "preparing" });
-		try {
-			const prepared = await prepareImage(file);
-			patch({ status: "uploading", after: prepared.blob.size });
-			const form = new FormData();
-			form.append("file", prepared.blob, prepared.name);
-			await appendVariants(form, file, { width: prepared.width, height: prepared.height, bytes: prepared.blob.size });
-			const media = await postForm<MediaItem>("POST", "media", form);
-			patch({ status: "done" });
-			return toItem(media);
-		} catch (caught) {
-			if (caught instanceof ApiClientError && caught.code === "duplicate" && caught.fields?.id) {
-				const existing = await fetchExisting(caught.fields.id);
-				if (existing) {
-					patch({ status: "duplicate" });
-					return existing;
-				}
-			}
-			patch({ status: "error", message: errorText(caught) });
-			return null;
-		}
-	}
-
-	async function run(chosen: File[]) {
+	function run(chosen: File[]) {
 		if (uploading || !editable || chosen.length === 0) return;
-		const room = GALLERY_MAX - items.length;
-		const take = Math.min(BATCH_MAX, room);
-		if (take <= 0) {
+		const room = GALLERY_MAX - now.current.length;
+		if (room <= 0) {
 			setNotice(`Thư viện đã đủ ${GALLERY_MAX} ảnh. Hãy gỡ bớt ảnh trước khi thêm.`);
 			return;
 		}
-		const files = chosen.slice(0, take);
+		const { taken, left } = takeBatch(chosen, room);
 		setPicked(null);
-		setNotice(files.length < chosen.length ? `Mỗi lần chỉ thêm tối đa ${Math.min(BATCH_MAX, room)} ảnh; ${chosen.length - files.length} ảnh còn lại chưa được tải. Hãy chọn lại phần còn lại sau.` : "");
-		const entries = files.map((file) => ({ key: ++rowKey, file }));
-		setRows(entries.map(({ key, file }): Row => ({ key, name: file.name, status: "waiting", message: "", before: file.size, after: null })));
-		setUploading(true);
-		const results: (GalleryItem | null)[] = new Array(entries.length).fill(null);
-		let next = 0;
-		try {
-			const worker = async () => {
-				while (next < entries.length) {
-					const at = next++;
-					results[at] = await processOne(entries[at].key, entries[at].file);
-				}
-			};
-			await Promise.all(Array.from({ length: Math.min(PARALLEL, entries.length) }, worker));
-		} finally {
-			if (alive.current) setUploading(false);
-		}
-		if (!alive.current) return;
-		const got = results.filter((r): r is GalleryItem => r !== null);
-		if (got.length) {
-			const over = mergeUploaded(itemsRef.current, got).length - GALLERY_MAX;
-			if (over > 0) setNotice(`Thư viện chứa tối đa ${GALLERY_MAX} ảnh: ${over} ảnh vừa tải không được thêm vào bài (vẫn nằm trong thư viện media).`);
-			edit((old) => capAt(mergeUploaded(old, got), GALLERY_MAX));
-			setLive(`Đã thêm ${got.length} ảnh vào danh sách. Bấm "${saveLabel}" để ghi vào bài.`);
-		}
+		setNotice(left ? `Mỗi lần chỉ thêm tối đa ${taken.length} ảnh; ${left} ảnh còn lại chưa được tải. Hãy chọn lại phần còn lại sau.` : "");
+		upload.current = { before: new Set(now.current.map((item) => item.mediaId)), dropped: 0 };
+		uploads.start(taken);
 	}
 
 	function onChoose(event: ChangeEvent<HTMLInputElement>) {
 		const files = Array.from(event.target.files ?? []);
 		event.target.value = "";
-		void run(files);
+		run(files);
 	}
 
 	function onDropFiles(event: DragEvent<HTMLDivElement>) {
 		event.preventDefault();
 		setOver(false);
-		void run(Array.from(event.dataTransfer.files).filter((file) => file.type.startsWith("image/")));
+		run(Array.from(event.dataTransfer.files).filter((file) => file.type.startsWith("image/")));
 	}
 
 	async function save() {
@@ -239,7 +214,7 @@ export function PostGalleryPanel({ postId, disabled, onDraft, saveLabel = "Lưu 
 			if (!alive.current) return;
 			onSaved?.();
 			setState(next);
-			setItems((now) => (now === items ? next.items : now)); // what was changed while the save was on its way stays
+			if (now.current === items) put(next.items); // what was changed while the save was on its way stays
 			setConflict(false);
 			setSavedAt(true);
 		} catch (caught) {
@@ -279,10 +254,11 @@ export function PostGalleryPanel({ postId, disabled, onDraft, saveLabel = "Lưu 
 					onDrop={onDropFiles}
 				>
 					<p className="tq-gal-drop-title">Kéo thả ảnh vào đây, hoặc chọn từ máy.</p>
-					<label htmlFor={inputId} className="tq-label">Chọn ảnh thêm vào thư viện (JPEG, PNG, WebP, GIF; tối đa {BATCH_MAX} ảnh mỗi lần)</label>
+					<label htmlFor={inputId} className="tq-label">Chọn ảnh thêm vào thư viện (JPEG, PNG, WebP, GIF; tối đa {UPLOAD_MAX} ảnh mỗi lần)</label>
 					<input id={inputId} type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif" onChange={onChoose} disabled={uploading || full} />
 					<p className="tq-hint">Ảnh được thu nhỏ và nén trước khi tải. Thư viện chứa tối đa {GALLERY_MAX} ảnh; hiện có {items.length}.</p>
-					<button ref={pickButton} type="button" className="tq-btn tq-btn--secondary tq-pick-open" aria-expanded={picking} disabled={full && !picking} onClick={() => setPicking((now) => !now)}>
+					{uploads.line}
+					<button ref={pickButton} type="button" className="tq-btn tq-btn--secondary tq-pick-open" aria-expanded={picking} disabled={picking ? pickerBusy : full} onClick={() => setPicking((now) => !now)}>
 						Chọn nhiều ảnh từ kho Media
 					</button>
 				</div>
@@ -294,24 +270,7 @@ export function PostGalleryPanel({ postId, disabled, onDraft, saveLabel = "Lưu 
 			{picked ? <Alert kind={picked.kind}>{picked.text}</Alert> : null}
 			{notice ? <Alert kind="warning">{notice}</Alert> : null}
 
-			{rows.length ? (
-				<ul className="tq-gal-progress" aria-label="Tiến trình tải ảnh">
-					{rows.map((row) => (
-						<li key={row.key}>
-							<span className="tq-gal-name">{row.name}</span>
-							<span className={`tq-badge ${row.status === "done" ? "tq-badge--ok" : row.status === "error" ? "tq-badge--danger" : row.status === "duplicate" ? "tq-badge--warn" : ""}`}>{STATUS_TEXT[row.status]}</span>
-							{row.after !== null ? (
-								<span className="tq-muted">
-									{formatBytes(row.before)} → {formatBytes(row.after)}
-									{sizeSaving(row.before, row.after) > 0 ? ` (nhẹ hơn ${sizeSaving(row.before, row.after)}%)` : ""}
-								</span>
-							) : null}
-							{row.message ? <span className="tq-gal-err">{row.message}</span> : null}
-						</li>
-					))}
-				</ul>
-			) : null}
-			{uploading ? <Alert kind="info">Đang tải ảnh lên, xin đừng đóng trang.</Alert> : null}
+			<UploadProgress uploads={uploads} duplicateText="ảnh đã có, dùng bản có sẵn" />
 
 			{conflict ? (
 				<div className="tq-alert tq-alert--warning" role="alert">

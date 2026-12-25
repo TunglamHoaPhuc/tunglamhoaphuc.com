@@ -201,12 +201,17 @@ export const media = sqliteTable(
 		updatedBy: text("updated_by"),
 		deletedAt: text("deleted_at"),
 		deletedBy: text("deleted_by"),
+		/** The month of the picture: "YYYY-MM", or "YYYY-MMN" for a leap lunar month ("2025-06N"). NULL: nobody knows it. */
+		photoMonth: text("photo_month"),
+		/** ★ "ảnh đẹp": one mark for the whole team, not one per person. */
+		starred: boolean("starred").notNull().default(false),
 	},
 	(table) => [
 		index("media_r2_key").on(table.r2Key),
 		index("media_folder_id").on(table.folderId),
 		index("media_created").on(table.createdAt),
 		index("media_deleted").on(table.deletedAt),
+		index("media_photo_month").on(table.photoMonth, table.id),
 		check("media_has_place", sql`${table.r2Key} is not null or ${table.url} is not null`),
 	],
 );

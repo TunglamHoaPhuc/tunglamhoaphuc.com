@@ -4,9 +4,6 @@ export type GalleryItem = GalleryEntry & { url: string; thumbUrl: string; width:
 export type GalleryState = { postId: string; albumId: string | null; version: number; items: GalleryItem[]; canUpdate: boolean };
 
 export const GALLERY_MAX = 300;
-/** Pictures chosen at once, and how many go up in parallel. */
-export const BATCH_MAX = 25;
-export const PARALLEL = 3;
 
 /** A copy with the item at `from` moved to `to` (clamped to the list); an index outside the list changes nothing. */
 export function moveItem<T>(items: readonly T[], from: number, to: number): T[] {
@@ -51,6 +48,18 @@ export function pickedMessage({ added, duplicates, dropped }: { added: number; d
 		added ? `Đã thêm ${added} ảnh vào danh sách.` : "Không thêm ảnh nào.",
 		duplicates ? `${duplicates} ảnh đã có trong bài nên được bỏ qua.` : "",
 		dropped ? `${dropped} ảnh bị bỏ vì thư viện chứa tối đa ${max} ảnh.` : "",
+	]
+		.filter(Boolean)
+		.join(" ");
+}
+
+/** What leaving the page of a post would lose, said before it is left. The library keeps every picture that arrived. */
+export function leaveText({ words, gallery, uploading }: { words: boolean; gallery: boolean; uploading: boolean }): string {
+	const lost = [words ? "những gì bạn vừa nhập" : "", gallery ? "phần vừa đổi trong thư viện ảnh của bài" : ""].filter(Boolean).join(" và ");
+	return [
+		lost ? `Nếu tiếp tục, ${lost} sẽ mất.` : "",
+		uploading ? `${lost ? "Ảnh" : "Nếu tiếp tục, ảnh"} chưa tải xong sẽ không được tải.` : "",
+		gallery ? "Ảnh đã tải lên vẫn nằm trong kho Media." : "",
 	]
 		.filter(Boolean)
 		.join(" ");

@@ -11,6 +11,8 @@ import { MEDIA_BASE, imageAt, IMAGE_WIDTH, mediaUrl } from "../../libs/content/m
 import { can } from "../rbac/check";
 import { slugify } from "../slug";
 import { MAX_IMAGE_BYTES, RATIOS, sniffImage, type Sniffed } from "./files";
+import { libraryWhere, monthOrder, type LibraryFilter } from "./filters";
+import { isPhotoMonth, vietnamMonth } from "./photoMonth";
 import type { MediaStore } from "./store";
 import { checkVariants, variantKey, variantKeys, wantsVariants, type Variant } from "./variants";
 
@@ -18,6 +20,7 @@ const hex = (buffer: ArrayBuffer) => [...new Uint8Array(buffer)].map((byte) => b
 const stamp = (ctx: AuthContext) => ctx.now().toISOString();
 const audit = (ctx: AuthContext, by: Authed, entry: Pick<AuditEntry, "action" | "entityType" | "entityId" | "before" | "after">) =>
 	auditStatement(ctx.db, { ...entry, userId: by.user.id, userEmail: by.user.email, ip: ctx.ip, userAgent: ctx.userAgent }, ctx.now());
+export { audit as mediaAudit };
 
 /** The public address of a library picture, or of one the old admin left on B2 / WordPress (those come out as /anh-goc/…, so the admin, whose CSP loads only its own pictures, can show them). */
 export const mediaPath = (r2Key: string | null, url: string | null): string => (r2Key ? `${MEDIA_BASE}/${r2Key}` : (mediaUrl(url) ?? url ?? ""));
@@ -48,9 +51,13 @@ export type MediaItem = {
 	uploadedBy: string | null;
 	/** "cms" for what this library holds, "imported" for what came from the old admin. */
 	source: "cms" | "imported";
+	/** "YYYY-MM", "YYYY-MMN" for a leap month (photoMonth.ts), null when unknown. */
+	photoMonth: string | null;
+	/** ★ "ảnh đẹp", one mark for the whole team. */
+	starred: boolean;
 };
 
-const SELECT = `SELECT m.id, m.r2_key, m.url, m.filename, m.title, m.alt, m.caption, m.mime, m.width, m.height, m.size_bytes, m.folder_id, m.version, m.created_at, m.uploaded_by,
+const SELECT = `SELECT m.id, m.r2_key, m.url, m.filename, m.title, m.alt, m.caption, m.mime, m.width, m.height, m.size_bytes, m.folder_id, m.version, m.created_at, m.uploaded_by, m.photo_month, m.starred,
 	(SELECT COUNT(*) FROM media_usage u WHERE u.media_id = m.id) AS usage_count FROM media m`;
 
 function toItem(row: Row): MediaItem {
@@ -73,14 +80,16 @@ function toItem(row: Row): MediaItem {
 		createdAt: text(row.created_at) || null,
 		uploadedBy: text(row.uploaded_by) || null,
 		source: text(row.r2_key).startsWith("cms/") ? "cms" : "imported",
+		photoMonth: text(row.photo_month) || null,
+		starred: num(row.starred) === 1,
 	};
 }
 
 // ------------------------------------------------------------------ reading
 
-export type MediaFilter = { folderId?: string; q?: string; unused?: boolean; sort?: string };
+export type MediaFilter = { folderId?: string; q?: string; unused?: boolean; sort?: string } & LibraryFilter;
 
-export async function listMedia(ctx: AuthContext, filter: MediaFilter, page: Page): Promise<{ rows: MediaItem[]; total: number }> {
+export async function listMedia(ctx: AuthContext, by: Authed, filter: MediaFilter, page: Page): Promise<{ rows: MediaItem[]; total: number }> {
 	const where = ["m.deleted_at IS NULL"];
 	const args: unknown[] = [];
 	if (filter.folderId === "none") where.push("m.folder_id IS NULL");
@@ -93,8 +102,11 @@ export async function listMedia(ctx: AuthContext, filter: MediaFilter, page: Pag
 		args.push(likeWord(filter.q), likeWord(filter.q), likeWord(filter.q));
 	}
 	if (filter.unused) where.push("NOT EXISTS (SELECT 1 FROM media_usage u WHERE u.media_id = m.id)");
+	const more = await libraryWhere(ctx, by, filter);
+	where.push(...more.where);
+	args.push(...more.args);
 	const clause = where.join(" AND ");
-	const order = filter.sort === "name" ? "m.filename COLLATE NOCASE, m.id" : filter.sort === "size" ? "m.size_bytes DESC, m.id" : "m.created_at DESC, m.id DESC";
+	const order = monthOrder(filter.sort) ?? (filter.sort === "name" ? "m.filename COLLATE NOCASE, m.id" : filter.sort === "size" ? "m.size_bytes DESC, m.id" : "m.created_at DESC, m.id DESC");
 	const total = await ctx.db.prepare(`SELECT COUNT(*) AS n FROM media m WHERE ${clause}`).bind(...args).first();
 	const { results } = await ctx.db.prepare(`${SELECT} WHERE ${clause} ORDER BY ${order} LIMIT ? OFFSET ?`).bind(...args, page.pageSize, page.offset).all();
 	return { rows: results.map(toItem), total: num(total?.n) };
@@ -154,20 +166,29 @@ export const fileIsShared = async (ctx: AuthContext, key: string, id: string): P
 	!!(await ctx.db.prepare("SELECT 1 AS yes FROM media WHERE r2_key = ? AND id <> ? LIMIT 1").bind(key, id).first());
 const baseName = (filename: string) => filename.replace(/\.[A-Za-z0-9]{1,5}$/, "");
 
-async function checkFolder(ctx: AuthContext, folderId: string | null | undefined): Promise<string | null> {
+export async function checkFolder(ctx: AuthContext, folderId: string | null | undefined): Promise<string | null> {
 	if (!folderId) return null;
 	if (!(await ctx.db.prepare("SELECT 1 AS yes FROM media_folder WHERE id = ?").bind(folderId).first())) throw new ApiError(400, "invalid_input", "Thư mục không tồn tại.", { folderId: "Thư mục không tồn tại." });
 	return folderId;
+}
+
+/** The month as it is stored: empty is null, anything that is no month is refused. */
+function checkMonth(value: string | null | undefined): string | null {
+	const month = value?.trim();
+	if (!month) return null;
+	if (!isPhotoMonth(month)) throw new ApiError(400, "invalid_input", "Tháng ảnh chưa đúng.", { photoMonth: "Tháng ảnh có dạng 2025-08, tháng nhuận là 2025-06N." });
+	return month;
 }
 
 export async function uploadMedia(
 	ctx: AuthContext,
 	by: Authed,
 	store: MediaStore,
-	input: { bytes: Uint8Array; filename: string; folderId?: string | null; alt?: string; title?: string; allowDuplicate?: boolean; variants?: Variant[] },
+	input: { bytes: Uint8Array; filename: string; folderId?: string | null; alt?: string; title?: string; allowDuplicate?: boolean; variants?: Variant[]; /** Empty: the month of the upload, in Vietnam. */ photoMonth?: string },
 ): Promise<MediaItem> {
 	const kind = checkFile(input.bytes);
 	const folderId = await checkFolder(ctx, input.folderId);
+	const photoMonth = checkMonth(input.photoMonth) ?? vietnamMonth(ctx.now());
 	const checksum = hex(await crypto.subtle.digest("SHA-256", input.bytes as BufferSource));
 	if (!input.allowDuplicate) {
 		const same = await ctx.db.prepare("SELECT id FROM media WHERE checksum = ? AND deleted_at IS NULL LIMIT 1").bind(checksum).first();
@@ -183,11 +204,11 @@ export async function uploadMedia(
 		await ctx.db.batch([
 			ctx.db
 				.prepare(
-					`INSERT INTO media (id, r2_key, folder, filename, mime, width, height, size_bytes, alt, caption, uploaded_by, created_at, folder_id, title, version, original_filename, checksum, updated_at, updated_by)
-					 VALUES (?, ?, '', ?, ?, ?, ?, ?, ?, '', ?, ?, ?, ?, 1, ?, ?, ?, ?)`,
+					`INSERT INTO media (id, r2_key, folder, filename, mime, width, height, size_bytes, alt, caption, uploaded_by, created_at, folder_id, title, version, original_filename, checksum, updated_at, updated_by, photo_month)
+					 VALUES (?, ?, '', ?, ?, ?, ?, ?, ?, '', ?, ?, ?, ?, 1, ?, ?, ?, ?, ?)`,
 				)
-				.bind(id, key, `${slugify(baseName(filename), 60) || "anh"}.${kind.ext}`, kind.mime, kind.width, kind.height, input.bytes.length, (input.alt ?? "").trim(), by.user.id, now, folderId, (input.title ?? "").trim(), filename, checksum, now, by.user.id),
-			audit(ctx, by, { action: "media.upload", entityType: "media", entityId: id, after: { filename, size: input.bytes.length, width: kind.width, height: kind.height, folderId } }),
+				.bind(id, key, `${slugify(baseName(filename), 60) || "anh"}.${kind.ext}`, kind.mime, kind.width, kind.height, input.bytes.length, (input.alt ?? "").trim(), by.user.id, now, folderId, (input.title ?? "").trim(), filename, checksum, now, by.user.id, photoMonth),
+			audit(ctx, by, { action: "media.upload", entityType: "media", entityId: id, after: { filename, size: input.bytes.length, width: kind.width, height: kind.height, folderId, photoMonth } }),
 		]);
 	} catch (error) {
 		await store.delete(withVariants(key)).catch(() => undefined);
@@ -196,7 +217,7 @@ export async function uploadMedia(
 	return toItem(await findRow(ctx, id));
 }
 
-export async function updateMedia(ctx: AuthContext, by: Authed, id: string, input: { alt?: string; title?: string; caption?: string; folderId?: string | null }): Promise<MediaItem> {
+export async function updateMedia(ctx: AuthContext, by: Authed, id: string, input: { alt?: string; title?: string; caption?: string; folderId?: string | null; photoMonth?: string | null; starred?: boolean }): Promise<MediaItem> {
 	const row = await findRow(ctx, id);
 	mayChange(by, "update", text(row.uploaded_by) || null);
 	const set: string[] = [];
@@ -220,6 +241,21 @@ export async function updateMedia(ctx: AuthContext, by: Authed, id: string, inpu
 			before.folderId = text(row.folder_id) || null;
 			after.folderId = folderId;
 		}
+	}
+	if (input.photoMonth !== undefined) {
+		const photoMonth = checkMonth(input.photoMonth);
+		if (photoMonth !== (text(row.photo_month) || null)) {
+			set.push("photo_month = ?");
+			args.push(photoMonth);
+			before.photoMonth = text(row.photo_month) || null;
+			after.photoMonth = photoMonth;
+		}
+	}
+	if (input.starred !== undefined && input.starred !== (num(row.starred) === 1)) {
+		set.push("starred = ?");
+		args.push(input.starred ? 1 : 0);
+		before.starred = !input.starred;
+		after.starred = input.starred;
 	}
 	if (!set.length) return toItem(row);
 	set.push("updated_at = ?", "updated_by = ?");
@@ -361,7 +397,8 @@ function mayManageFolders(by: Authed) {
 	if (!can(by.permissions, "media", "update")) throw forbidden();
 }
 
-export async function createFolder(ctx: AuthContext, by: Authed, input: { name: string; parentId?: string | null }): Promise<FolderItem> {
+/** Checks a new folder: the folder as it will be, and its line in the log. The caller writes both in one batch. */
+export async function prepareFolder(ctx: AuthContext, by: Authed, input: { name: string; parentId?: string | null }): Promise<{ folder: FolderItem; log: AdminStmt }> {
 	mayManageFolders(by);
 	const name = input.name.trim();
 	const slug = slugify(name, 60);
@@ -370,11 +407,32 @@ export async function createFolder(ctx: AuthContext, by: Authed, input: { name: 
 	if ((await depthOf(ctx, parentId)) >= 3) throw new ApiError(400, "too_deep", "Thư mục chỉ lồng được tối đa 3 cấp.", { parentId: "Thư mục chỉ lồng được tối đa 3 cấp." });
 	if (await ctx.db.prepare("SELECT 1 AS yes FROM media_folder WHERE slug = ? AND COALESCE(parent_id, '') = ?").bind(slug, parentId ?? "").first()) throw new ApiError(409, "name_taken", "Đã có thư mục tên này ở đây.", { name: "Đã có thư mục tên này ở đây." });
 	const id = newId("mfold", ctx.now().getTime());
-	await ctx.db.batch([
-		ctx.db.prepare("INSERT INTO media_folder (id, parent_id, name, slug, position, created_at) VALUES (?, ?, ?, ?, 0, ?)").bind(id, parentId, name, slug, stamp(ctx)),
-		audit(ctx, by, { action: "media_folder.create", entityType: "media_folder", entityId: id, after: { name, parentId } }),
-	]);
-	return { id, parentId, name, slug, position: 0, count: 0 };
+	return {
+		folder: { id, parentId, name, slug, position: 0, count: 0 },
+		log: audit(ctx, by, { action: "media_folder.create", entityType: "media_folder", entityId: id, after: { name, parentId } }),
+	};
+}
+
+/**
+ * Makes a folder unless its name was taken, or its parent deleted, since it was checked: `media_folder` has no unique index on (parent, slug).
+ * A NULL id is refused by the column, and that undoes the whole batch it is in, the log included (`folderRefused` knows that error).
+ */
+export const insertFolder = (ctx: AuthContext, { id, parentId, name, slug }: Pick<FolderItem, "id" | "parentId" | "name" | "slug">): AdminStmt => {
+	const parent = parentId ?? "";
+	return ctx.db
+		.prepare(
+			`INSERT INTO media_folder (id, parent_id, name, slug, position, created_at)
+			 SELECT CASE WHEN EXISTS (SELECT 1 FROM media_folder WHERE slug = ? AND COALESCE(parent_id, '') = ?)
+			   OR (? <> '' AND NOT EXISTS (SELECT 1 FROM media_folder WHERE id = ?)) THEN NULL ELSE ? END, ?, ?, ?, 0, ?`,
+		)
+		.bind(slug, parent, parent, parent, id, parentId, name, slug, stamp(ctx));
+};
+export const folderRefused = (error: unknown): boolean => /NOT NULL constraint failed: media_folder\.id/i.test(error instanceof Error ? error.message : String(error));
+
+export async function createFolder(ctx: AuthContext, by: Authed, input: { name: string; parentId?: string | null }): Promise<FolderItem> {
+	const { folder, log } = await prepareFolder(ctx, by, input);
+	await ctx.db.batch([ctx.db.prepare("INSERT INTO media_folder (id, parent_id, name, slug, position, created_at) VALUES (?, ?, ?, ?, 0, ?)").bind(folder.id, folder.parentId, folder.name, folder.slug, stamp(ctx)), log]);
+	return folder;
 }
 
 export async function updateFolder(ctx: AuthContext, by: Authed, id: string, input: { name?: string; parentId?: string | null }): Promise<void> {

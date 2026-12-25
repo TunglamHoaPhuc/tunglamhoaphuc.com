@@ -1,11 +1,14 @@
 "use client";
 
 import { useId, useState, type ChangeEvent, type FormEvent } from "react";
+import { photoMonthLabel } from "@/admin/media/photoMonth";
 import { api, ApiClientError } from "../api";
 import { useAdmin } from "../AdminProvider";
-import { Alert, errorText, fieldErrors, Loading, when } from "../ui";
+import { Alert, Badge, errorText, fieldErrors, Loading, when } from "../ui";
 import { CropTool } from "./CropTool";
 import { appendVariants, flattenFolders, formatBytes, formatNumber, postForm, prepareImage, SHAPES, useLoader, type Folder, type MediaDetailData, type MediaItem } from "./imageTools";
+import { draftOf, PhotoMonthField, readDraft } from "./PhotoMonthField";
+import { fileNameOf } from "./zip";
 
 const ENTITY: Record<string, string> = {
 	post: "Bài viết",
@@ -35,7 +38,7 @@ const FIELD: Record<string, string> = {
 const LEGACY_NOTE = "Ảnh cũ có thể đang nằm trong nội dung bài viết mà hệ thống chưa theo dõi.";
 
 /** The detail panel of one picture: facts, fields, replace, crops, where it is used, delete. */
-export function MediaDetail({ id, folders, onClose, onChanged, onDeleted }: { id: string; folders: Folder[]; onClose: () => void; onChanged: () => void; onDeleted: () => void }) {
+export function MediaDetail({ id, folders, starred, onStar, onClose, onChanged, onDeleted }: { id: string; folders: Folder[]; /** ★ as the page last set it; undefined: as loaded. */ starred?: boolean; onStar: (item: MediaItem) => void; onClose: () => void; onChanged: () => void; onDeleted: () => void }) {
 	const loader = useLoader(() => api<MediaDetailData>("GET", `media/${encodeURIComponent(id)}`), id);
 	const detail = loader.data;
 
@@ -56,20 +59,21 @@ export function MediaDetail({ id, folders, onClose, onChanged, onDeleted }: { id
 				</>
 			) : null}
 			{!detail && !loader.error ? <Loading /> : null}
-			{detail && detail.id === id ? <Body key={detail.id} detail={detail} folders={folders} reload={loader.reload} onChanged={onChanged} onDeleted={onDeleted} /> : null}
+			{detail && detail.id === id ? <Body key={detail.id} detail={starred === undefined ? detail : { ...detail, starred }} folders={folders} onStar={onStar} reload={loader.reload} onChanged={onChanged} onDeleted={onDeleted} /> : null}
 		</section>
 	);
 }
 
 type Delete = "idle" | "confirm" | "force";
 
-function Body({ detail, folders, reload, onChanged, onDeleted }: { detail: MediaDetailData; folders: Folder[]; reload: () => void; onChanged: () => void; onDeleted: () => void }) {
+function Body({ detail, folders, onStar, reload, onChanged, onDeleted }: { detail: MediaDetailData; folders: Folder[]; onStar: (item: MediaItem) => void; reload: () => void; onChanged: () => void; onDeleted: () => void }) {
 	const { canOn } = useAdmin();
 	const fileId = useId();
 	const [title, setTitle] = useState(detail.title);
 	const [alt, setAlt] = useState(detail.alt);
 	const [caption, setCaption] = useState(detail.caption);
 	const [folderId, setFolderId] = useState(detail.folderId ?? "");
+	const [month, setMonth] = useState(() => draftOf(detail.photoMonth));
 	const [busy, setBusy] = useState<"" | "save" | "replace" | "crop" | "delete">("");
 	const [error, setError] = useState("");
 	const [fields, setFields] = useState<Record<string, string>>({});
@@ -97,8 +101,14 @@ function Body({ detail, folders, reload, onChanged, onDeleted }: { detail: Media
 	async function save(event: FormEvent) {
 		event.preventDefault();
 		start("save");
+		const photoMonth = readDraft(month);
+		if ("error" in photoMonth) {
+			setFields({ photoMonth: photoMonth.error });
+			setBusy("");
+			return;
+		}
 		try {
-			await api<MediaItem>("PATCH", base, { title, alt, caption, folderId: folderId || null });
+			await api<MediaItem>("PATCH", base, { title, alt, caption, folderId: folderId || null, photoMonth: photoMonth.value });
 			setMessage("Đã lưu.");
 			onChanged();
 			reload();
@@ -184,6 +194,8 @@ function Body({ detail, folders, reload, onChanged, onDeleted }: { detail: Media
 				<dd>{detail.version}</dd>
 				<dt>Ngày tải</dt>
 				<dd>{when(detail.createdAt)}</dd>
+				<dt>Tháng ảnh</dt>
+				<dd>{detail.photoMonth ? photoMonthLabel(detail.photoMonth) : "Chưa rõ"}</dd>
 				<dt>Nguồn</dt>
 				<dd>{detail.source === "cms" ? "Tải lên từ trang quản trị" : "Ảnh cũ (chuyển từ trang quản trị cũ)"}</dd>
 			</dl>
@@ -191,6 +203,18 @@ function Body({ detail, folders, reload, onChanged, onDeleted }: { detail: Media
 			{error ? <Alert kind="error">{error}</Alert> : null}
 			{message ? <Alert kind="success">{message}</Alert> : null}
 
+			<div className="tq-actions tq-kho-tools">
+				{canUpdate ? (
+					<button type="button" className="tq-btn tq-btn--secondary tq-btn--small" onClick={() => onStar(detail)}>
+						{detail.starred ? "★ Ảnh đẹp, bấm để bỏ" : "☆ Đánh dấu ảnh đẹp"}
+					</button>
+				) : detail.starred ? (
+					<Badge tone="warn">★ Ảnh đẹp</Badge>
+				) : null}
+				<a className="tq-btn tq-btn--secondary tq-btn--small" href={detail.url} download={fileNameOf(detail)}>
+					Tải ảnh gốc
+				</a>
+			</div>
 			<div>
 				<button type="button" className="tq-btn tq-btn--secondary tq-btn--small" onClick={() => void copy()}>
 					Sao chép địa chỉ ảnh
@@ -228,6 +252,7 @@ function Body({ detail, folders, reload, onChanged, onDeleted }: { detail: Media
 						</select>
 						{fields.folderId ? <p className="tq-field-error">{fields.folderId}</p> : null}
 					</div>
+					<PhotoMonthField value={month} onChange={setMonth} error={fields.photoMonth} />
 					<div className="tq-actions">
 						<button type="submit" className="tq-btn" disabled={busy !== ""} aria-busy={busy === "save" || undefined}>
 							{busy === "save" ? "Đang lưu…" : "Lưu"}

@@ -24,6 +24,10 @@ export type MediaItem = {
 	createdAt: string | null;
 	uploadedBy: string | null;
 	source: "cms" | "imported";
+	/** "YYYY-MM", "YYYY-MMN" for a leap month, null when unknown. */
+	photoMonth: string | null;
+	/** ★ "ảnh đẹp", one mark for the whole team. */
+	starred: boolean;
 };
 
 export type MediaUsage = { entityType: string; entityId: string; field: string };
@@ -115,6 +119,13 @@ function toBlob(canvas: HTMLCanvasElement, type: string, quality: number): Promi
 	return new Promise((resolve) => canvas.toBlob(resolve, type, quality));
 }
 
+/** Gives the pixels of a canvas back at once: waiting for the browser to collect them, a row of camera pictures holds gigabytes. */
+function release(canvas: CanvasImageSource | null): void {
+	if (!(canvas instanceof HTMLCanvasElement)) return;
+	canvas.width = 0;
+	canvas.height = 0;
+}
+
 async function decodeSize(file: File): Promise<{ width: number; height: number }> {
 	try {
 		const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
@@ -155,6 +166,7 @@ export async function prepareImage(file: File, opts: { maxSide?: number; quality
 		if (!context) return { blob: file, name: file.name, width: bitmap.width, height: bitmap.height };
 		context.drawImage(bitmap, 0, 0, width, height);
 		const blob = await toBlob(canvas, "image/webp", quality);
+		release(canvas);
 		if (!blob || blob.type !== "image/webp" || blob.size >= file.size) return { blob: file, name: file.name, width: bitmap.width, height: bitmap.height };
 		return { blob, name: withExtension(file.name, "webp"), width, height };
 	} finally {
@@ -182,6 +194,7 @@ function scaledCanvas(source: CanvasImageSource, from: { width: number; height: 
 		if (!halfContext) return null;
 		halfContext.imageSmoothingQuality = "high";
 		halfContext.drawImage(current, 0, 0, half.width, half.height);
+		release(current);
 		current = half;
 		currentWidth = half.width;
 		currentHeight = half.height;
@@ -193,6 +206,7 @@ function scaledCanvas(source: CanvasImageSource, from: { width: number; height: 
 	if (!context) return null;
 	context.imageSmoothingQuality = "high";
 	context.drawImage(current, 0, 0, width, height);
+	release(current);
 	return canvas;
 }
 
@@ -220,6 +234,7 @@ export async function makeVariants(source: File, stored: { width: number; height
 			const height = Math.max(1, Math.round((width * stored.height) / stored.width));
 			const canvas = scaledCanvas(bitmap, { width: bitmap.width, height: bitmap.height }, width, height);
 			const blob = canvas ? await toBlob(canvas, "image/webp", VARIANT_QUALITY) : null;
+			release(canvas);
 			if (!blob || blob.type !== "image/webp") continue;
 			if (step === "max" && blob.size >= stored.bytes) continue;
 			out.push({ step, blob });

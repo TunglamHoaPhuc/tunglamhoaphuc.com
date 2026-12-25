@@ -4,21 +4,36 @@ import { useId, useState } from "react";
 import { api, apiList } from "../api";
 import { useAdmin } from "../AdminProvider";
 import { Alert, Badge, EmptyState, errorText, Loading, Pager } from "../ui";
+import { libraryQueue } from "./libraryQueue";
 import { addSelected, toggleSelected } from "./selection";
 import { flattenFolders, useDebounced, useLoader, usePage, type FolderList, type MediaItem } from "./imageTools";
+import { MediaFilterBar } from "./MediaFilterBar";
+import { activeFilters, addFilters, NO_FILTERS } from "./mediaFilters";
+import { useQueueBusy } from "./UploadProgress";
 import { UploadZone } from "./UploadZone";
 
-/** The thumbnails of a list of pictures: each one is a button; `selectedId` marks the one that is open. */
-export function MediaGrid({ items, selectedId, onOpen, busy }: { items: MediaItem[]; selectedId?: string | null; onOpen: (item: MediaItem) => void; busy?: boolean }) {
+/** Puts ★ on a picture or takes it off. */
+function StarButton({ item, onStar }: { item: MediaItem; onStar: (item: MediaItem) => void }) {
 	return (
-		<ul aria-busy={busy || undefined} style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 10, opacity: busy ? 0.6 : 1 }}>
+		<button type="button" className="tq-kho-star" aria-pressed={item.starred} aria-label={`Ảnh đẹp: ${item.title || item.filename}`} title={item.starred ? "Bỏ dấu ảnh đẹp" : "Đánh dấu ảnh đẹp"} onClick={() => onStar(item)}>
+			<span aria-hidden="true">{item.starred ? "★" : "☆"}</span>
+		</button>
+	);
+}
+
+/** The thumbnails of a list of pictures: each one is a button; `selectedId` marks the one that is open. `onStar` (with `canStar`) adds the ★ button. */
+export function MediaGrid({ items, selectedId, onOpen, busy, disabled, onStar, canStar }: { items: MediaItem[]; selectedId?: string | null; onOpen: (item: MediaItem) => void; busy?: boolean; disabled?: boolean; onStar?: (item: MediaItem) => void; canStar?: (item: MediaItem) => boolean }) {
+	return (
+		<ul aria-busy={busy || undefined} style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 10, opacity: busy || disabled ? 0.6 : 1 }}>
 			{items.map((item) => {
 				const active = selectedId === item.id;
+				const starrable = !!onStar && (canStar?.(item) ?? true);
 				return (
-					<li key={item.id}>
+					<li key={item.id} style={{ position: "relative" }}>
 						<button
 							type="button"
 							onClick={() => onOpen(item)}
+							disabled={disabled}
 							aria-label={`${item.title || item.filename}${item.usageCount ? `, đang dùng ${item.usageCount} chỗ` : ""}`}
 							aria-pressed={selectedId === undefined ? undefined : active}
 							style={{
@@ -28,7 +43,7 @@ export function MediaGrid({ items, selectedId, onOpen, busy }: { items: MediaIte
 								textAlign: "left",
 								font: "inherit",
 								color: "inherit",
-								cursor: "pointer",
+								cursor: disabled ? "not-allowed" : "pointer",
 								background: active ? "var(--tq-accent-soft)" : "var(--tq-card)",
 								border: `2px solid ${active ? "var(--tq-accent)" : "var(--tq-line)"}`,
 								borderRadius: "var(--tq-radius)",
@@ -41,10 +56,12 @@ export function MediaGrid({ items, selectedId, onOpen, busy }: { items: MediaIte
 								{item.filename}
 							</span>
 							<span style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 4 }}>
+								{item.starred && !starrable ? <Badge tone="warn">★ Ảnh đẹp</Badge> : null}
 								{item.source === "imported" ? <Badge>Ảnh cũ</Badge> : null}
 								{item.usageCount > 0 ? <Badge tone="ok">Đang dùng ×{item.usageCount}</Badge> : null}
 							</span>
 						</button>
+						{starrable && onStar ? <StarButton item={item} onStar={onStar} /> : null}
 					</li>
 				);
 			})}
@@ -53,7 +70,7 @@ export function MediaGrid({ items, selectedId, onOpen, busy }: { items: MediaIte
 }
 
 /** The same thumbnails with a tick box on each: the whole tile is the label of a real checkbox (Tab moves to it, Space ticks it). */
-function MediaTickGrid({ items, selected, onToggle, busy }: { items: MediaItem[]; selected: readonly MediaItem[]; onToggle: (item: MediaItem) => void; busy: boolean }) {
+export function MediaTickGrid({ items, selected, onToggle, busy, canTick }: { items: MediaItem[]; selected: readonly MediaItem[]; onToggle: (item: MediaItem) => void; busy: boolean; canTick?: (item: MediaItem) => boolean }) {
 	return (
 		<ul className="tq-pick-grid" aria-busy={busy || undefined}>
 			{items.map((item) => (
@@ -64,6 +81,7 @@ function MediaTickGrid({ items, selected, onToggle, busy }: { items: MediaItem[]
 							className="tq-pick-box"
 							checked={selected.some((one) => one.id === item.id)}
 							onChange={() => onToggle(item)}
+							disabled={canTick ? !canTick(item) : undefined}
 							aria-label={`Chọn ảnh ${item.title || item.filename}${item.usageCount ? `, đang dùng ${item.usageCount} chỗ` : ""}`}
 						/>
 						<span className="tq-pick-thumb">
@@ -73,6 +91,7 @@ function MediaTickGrid({ items, selected, onToggle, busy }: { items: MediaItem[]
 							{item.filename}
 						</span>
 						<span className="tq-pick-tags">
+							{item.starred ? <Badge tone="warn">★ Ảnh đẹp</Badge> : null}
 							{item.source === "imported" ? <Badge>Ảnh cũ</Badge> : null}
 							{item.usageCount > 0 ? <Badge tone="ok">Đang dùng ×{item.usageCount}</Badge> : null}
 						</span>
@@ -114,7 +133,14 @@ function PickerBody({ onPick, onPickMany, folderId, onCancel }: PickerProps) {
 	const [searchId, folderFieldId] = onPick ? ["picker-q", "picker-folder"] : [`${own}-q`, `${own}-folder`];
 	const [q, setQ] = useState("");
 	const [folder, setFolder] = useState(folderId ?? "");
+	const [filters, setFilters] = useState(NO_FILTERS);
+	const title = useDebounced(filters.title, 300);
 	const [message, setMessage] = useState("");
+	const [changes, setChanges] = useState(0);
+	// Closing the box, by its button or by taking a picture, would put the running upload and its "Dừng tải" out of sight.
+	const uploading = useQueueBusy(libraryQueue);
+	const whyId = `${own}-why`;
+	const why = uploading ? whyId : undefined;
 	// Whole pictures, not ids: what was ticked on another page or in another folder is still at hand when the button is pressed.
 	const [selected, setSelected] = useState<MediaItem[]>([]);
 	const search = useDebounced(q.trim(), 300);
@@ -122,6 +148,7 @@ function PickerBody({ onPick, onPickMany, folderId, onCancel }: PickerProps) {
 	const params = new URLSearchParams();
 	if (search) params.set("q", search);
 	if (folder) params.set("folderId", folder);
+	addFilters(params, { ...filters, title });
 	const filterKey = params.toString();
 	const [page, setPage] = usePage(filterKey);
 	params.set("page", String(page));
@@ -132,6 +159,12 @@ function PickerBody({ onPick, onPickMany, folderId, onCancel }: PickerProps) {
 	const list = useLoader(() => apiList<MediaItem>(`media?${query}`), query);
 	const result = list.data;
 	const options = flattenFolders(folders.data?.folders ?? []);
+
+	function uploaded() {
+		list.reload();
+		folders.reload(); // the upload may have made the folder of the article
+		setChanges((n) => n + 1);
+	}
 
 	async function pickExisting(id: string) {
 		setMessage("");
@@ -164,13 +197,19 @@ function PickerBody({ onPick, onPickMany, folderId, onCancel }: PickerProps) {
 					</select>
 				</div>
 				{onCancel ? (
-					<button type="button" className="tq-btn tq-btn--secondary" onClick={onCancel}>
+					<button type="button" className="tq-btn tq-btn--secondary" onClick={onCancel} disabled={uploading} aria-describedby={why}>
 						Hủy
 					</button>
 				) : null}
 			</div>
+			{uploading ? (
+				<p id={whyId} className="tq-hint" style={{ margin: "0 0 10px" }}>
+					Ảnh đang tải lên nên chưa đóng khung này và chưa {onPick ? "chọn" : "chèn"} ảnh được. Hãy đợi tải xong, hoặc bấm “Dừng tải”.
+				</p>
+			) : null}
+			<MediaFilterBar value={filters} onChange={setFilters} refresh={changes} />
 
-			<UploadZone folderId={folder && folder !== "none" ? folder : null} onDone={list.reload} onUseExisting={(id) => void pickExisting(id)} />
+			<UploadZone folderId={folder && folder !== "none" ? folder : null} onDone={uploaded} onUseExisting={uploading ? undefined : (id) => void pickExisting(id)} />
 
 			{message ? <Alert kind="error">{message}</Alert> : null}
 			{list.error ? (
@@ -183,12 +222,12 @@ function PickerBody({ onPick, onPickMany, folderId, onCancel }: PickerProps) {
 			) : !result ? (
 				<Loading />
 			) : result.rows.length === 0 ? (
-				<EmptyState>{search || folder ? "Không có ảnh nào khớp." : "Thư viện chưa có ảnh nào."}</EmptyState>
+				<EmptyState>{search || folder || activeFilters(filters) ? "Không có ảnh nào khớp." : "Thư viện chưa có ảnh nào."}</EmptyState>
 			) : (
 				<>
 					<p className="tq-hint">{onPick ? "Chọn một ảnh để dùng." : "Tick các ảnh cần dùng, có thể sang trang, tìm hoặc đổi thư mục rồi tick tiếp. Ảnh được chèn theo thứ tự bạn tick."}</p>
 					{onPick ? (
-						<MediaGrid items={result.rows} onOpen={onPick} busy={list.loading} />
+						<MediaGrid items={result.rows} onOpen={onPick} busy={list.loading} disabled={uploading} />
 					) : (
 						<MediaTickGrid items={result.rows} selected={selected} onToggle={(item) => setSelected((old) => toggleSelected(old, item))} busy={list.loading} />
 					)}
@@ -197,7 +236,7 @@ function PickerBody({ onPick, onPickMany, folderId, onCancel }: PickerProps) {
 			)}
 			{onPickMany ? (
 				<div className="tq-pick-bar">
-					<button type="button" className="tq-btn tq-btn--primary" disabled={selected.length === 0} onClick={() => onPickMany(selected)}>
+					<button type="button" className="tq-btn tq-btn--primary" disabled={selected.length === 0 || uploading} aria-describedby={why} onClick={() => onPickMany(selected)}>
 						Chèn {selected.length} ảnh đã chọn
 					</button>
 					<span role="status" aria-live="polite">

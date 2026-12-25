@@ -5,21 +5,23 @@
 // and the buttons that replace the page's content (duplicate, restore, load the newest). The question is a block in
 // the page flow, never a pop-up: "Ở lại" or "Bỏ thay đổi".
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { leavingHref } from "./content/editorLogic";
 
 export type LeaveGuard = {
 	/** True while the question is on screen. */
 	asking: boolean;
+	/** The question is about something on the page itself (`ask` with `inPage`), not about leaving it. */
+	inPage?: boolean;
 	/** Runs `go` now, or after the person agrees to drop the unsaved changes. */
-	ask: (go: () => void) => void;
+	ask: (go: () => void, inPage?: boolean) => void;
 	stay: () => void;
 	leave: () => void;
 };
 
 export function useLeaveGuard(unsaved: boolean): LeaveGuard {
 	const router = useRouter();
-	const [pending, setPending] = useState<{ go: () => void } | null>(null);
+	const [pending, setPending] = useState<{ go: () => void; inPage?: boolean } | null>(null);
 
 	// The browser warns before the tab closes or reloads.
 	useEffect(() => {
@@ -61,8 +63,8 @@ export function useLeaveGuard(unsaved: boolean): LeaveGuard {
 	}, [unsaved, router]);
 
 	const ask = useCallback(
-		(go: () => void) => {
-			if (unsaved) setPending({ go });
+		(go: () => void, inPage?: boolean) => {
+			if (unsaved) setPending({ go, inPage });
 			else go();
 		},
 		[unsaved],
@@ -74,11 +76,11 @@ export function useLeaveGuard(unsaved: boolean): LeaveGuard {
 		item?.go();
 	}, [pending]);
 
-	return { asking: unsaved && pending !== null, ask, stay, leave };
+	return { asking: unsaved && pending !== null, inPage: pending?.inPage, ask, stay, leave };
 }
 
-/** The question itself; it takes the focus when it appears, and Escape answers "Ở lại". */
-export function LeaveNotice({ guard }: { guard: LeaveGuard }) {
+/** The question itself; it takes the focus when it appears, and Escape answers "Ở lại". `children`: what would be lost, where it is not only words. */
+export function LeaveNotice({ guard, children = "Nếu tiếp tục, những gì bạn vừa nhập sẽ mất." }: { guard: LeaveGuard; children?: ReactNode }) {
 	const stayRef = useRef<HTMLButtonElement>(null);
 	const { asking } = guard;
 	useEffect(() => {
@@ -95,7 +97,7 @@ export function LeaveNotice({ guard }: { guard: LeaveGuard }) {
 			}}
 		>
 			<p id="tq-leave-title" style={{ margin: "0 0 8px" }}>
-				<strong>Còn thay đổi chưa lưu.</strong> Nếu tiếp tục, những gì bạn vừa nhập sẽ mất.
+				<strong>Còn thay đổi chưa lưu.</strong> {children}
 			</p>
 			<div className="tq-actions">
 				<button type="button" ref={stayRef} className="tq-btn tq-btn--primary" onClick={guard.stay}>

@@ -51,6 +51,8 @@ GET media/folders | media.view
 POST media/folders | media.create
 PATCH media/folders/:id | media.update
 DELETE media/folders/:id | media.delete
+GET media/folders/tree | media.create
+POST media/folders/tree | media.create
 POST media | media.create
 GET media/:id | media.view
 PATCH media/:id | media.update own
@@ -58,6 +60,8 @@ PUT media/:id/file | media.update own
 PUT media/:id/crops/:ratio | media.update own
 DELETE media/:id/crops/:ratio | media.update own
 DELETE media/:id | media.delete own
+GET media/filters | media.view
+POST media/batch | media.update own
 GET posts | posts.view
 GET posts/counts | posts.view
 GET posts/options | posts.view

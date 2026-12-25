@@ -5,27 +5,27 @@
 // chosen; those that failed are kept and can be sent again. Works on the holding's document only: nothing here talks to a post.
 import { Fragment, useEffect, useId, useRef, useState, type ChangeEvent, type DragEvent } from "react";
 import { MAX_GALLERY_ITEMS, type EventGalleryItem } from "@/libs/eventSeries/document";
-import { api, ApiClientError } from "../api";
 import { useAdmin } from "../AdminProvider";
-import { appendVariants, postForm, prepareImage, type MediaItem } from "../media/imageTools";
+import type { MediaItem } from "../media/imageTools";
+import { libraryQueue } from "../media/libraryQueue";
 import { MediaPicker } from "../media/MediaPicker";
-import { moveItem, PARALLEL } from "../post-gallery/logic";
+import { UploadProgress, useQueueBusy } from "../media/UploadProgress";
+import { preparePicture, sendOrFind } from "../media/uploadPicture";
+import { placeArrived, takeBatch, UPLOAD_MAX } from "../media/uploadQueue";
+import { useUploads } from "../media/useUploads";
+import { moveItem } from "../post-gallery/logic";
 import { Alert, Button, errorText, TextArea, TextField } from "../ui";
 import { at, atPath, useLanding, useUndo, type DocForm } from "./kit";
 import { putBack } from "./logic";
 
-type Failed = { file: File; message: string };
 const words = (count: number) => `${count} ảnh`;
 
 export function EventGallery({ form, onUploading }: { form: DocForm; onUploading: (busy: boolean) => void }) {
 	const { doc, update, media, addMedia, readOnly, error } = form;
 	const { can } = useAdmin();
 	const inputId = useId();
-	const alive = useRef(true);
 	const pickButton = useRef<HTMLButtonElement>(null);
 	const count = useRef(doc.gallery.length);
-	const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
-	const [failed, setFailed] = useState<Failed[]>([]);
 	const [notice, setNotice] = useState<{ kind: "success" | "warning"; text: string } | null>(null);
 	const [picking, setPicking] = useState(false);
 	const [over, setOver] = useState(false);
@@ -33,99 +33,65 @@ export function EventGallery({ form, onUploading }: { form: DocForm; onUploading
 	const [live, setLive] = useState("");
 	const land = useLanding();
 	const undo = useUndo(form.epoch);
-	const busy = progress !== null;
 	const items = doc.gallery;
 	const editable = !readOnly;
 
 	useEffect(() => {
 		count.current = doc.gallery.length;
 	});
-	useEffect(() => {
-		alive.current = true;
-		return () => {
-			alive.current = false;
-		};
-	}, []);
+	/** What the album held when the upload began. */
+	const before = useRef<ReadonlySet<string>>(new Set());
+	/** Puts pictures into the album, without repeats and within the limit: at the end, or, with the `order` of an upload, where they were chosen. */
+	function append(list: MediaItem[], order: MediaItem[] = []) {
+		addMedia(Object.fromEntries(list.map((item) => [item.id, { url: item.url, thumbUrl: item.thumbUrl }])));
+		const fresh = list.map((item): EventGalleryItem => ({ mediaId: item.id, title: "", caption: "" }));
+		const place = { order: order.map((item) => item.id), before: before.current, max: MAX_GALLERY_ITEMS };
+		update((now) => ({ ...now, gallery: placeArrived(now.gallery, fresh, place).items }));
+	}
+	const pickerBusy = useQueueBusy(libraryQueue);
+
+	const uploads = useUploads<MediaItem>({
+		enabled: editable && can("media", "create"),
+		steps: (target) => ({
+			prepare: (file) => preparePicture(file, target),
+			send: async (form) => {
+				const { media, found } = await sendOrFind(form);
+				return { value: media, status: found ? "duplicate" : "done" };
+			},
+			explain: errorText,
+			onReady: append,
+		}),
+		onEnd: ({ values, failed, stopped }) => {
+			if (!failed && !stopped) uploads.queue.clear();
+			// The file box was off meanwhile, and the button pressed is gone.
+			land([at("album-tep"), at("album-kho")], "if-lost");
+			if (values.length) setNotice((old) => old ?? { kind: "success", text: `Đã đưa ${words(values.length)} vào album. Bấm Lưu nháp để giữ lại.` });
+		},
+	});
+	const { busy } = uploads;
 	useEffect(() => {
 		onUploading(busy);
 	}, [busy, onUploading]);
 
-	/** Puts pictures after those there, without repeats and within the limit. */
-	function append(list: MediaItem[]) {
-		addMedia(Object.fromEntries(list.map((item) => [item.id, { url: item.url, thumbUrl: item.thumbUrl }])));
-		update((now) => {
-			const seen = new Set(now.gallery.map((item) => item.mediaId));
-			const fresh = list.filter((item) => !seen.has(item.id) && seen.add(item.id)).map((item): EventGalleryItem => ({ mediaId: item.id, title: "", caption: "" }));
-			return { ...now, gallery: [...now.gallery, ...fresh].slice(0, Math.max(MAX_GALLERY_ITEMS, now.gallery.length)) };
-		});
-	}
-
-	async function send(file: File): Promise<MediaItem> {
-		const prepared = await prepareImage(file);
-		const body = new FormData();
-		body.append("file", prepared.blob, prepared.name);
-		await appendVariants(body, file, { width: prepared.width, height: prepared.height, bytes: prepared.blob.size });
-		try {
-			return await postForm<MediaItem>("POST", "media", body);
-		} catch (caught) {
-			// The library has this very picture already: that one is used.
-			if (caught instanceof ApiClientError && caught.code === "duplicate" && caught.fields?.id) return api<MediaItem>("GET", `media/${encodeURIComponent(caught.fields.id)}`);
-			throw caught;
-		}
-	}
-
-	async function run(chosen: File[]) {
+	function run(chosen: File[]) {
 		if (busy || !editable || chosen.length === 0) return;
-		const room = MAX_GALLERY_ITEMS - count.current;
-		const files = chosen.slice(0, Math.max(0, room));
-		setFailed([]);
-		setNotice(files.length < chosen.length ? { kind: "warning", text: `Album chứa tối đa ${words(MAX_GALLERY_ITEMS)}, nên ${words(chosen.length - files.length)} không được tải.` } : null);
-		if (!files.length) return;
-		setProgress({ done: 0, total: files.length });
-		const results: (MediaItem | Failed | undefined)[] = new Array(files.length).fill(undefined);
-		let next = 0;
-		let shown = 0;
-		const settle = (at: number, result: MediaItem | Failed) => {
-			results[at] = result;
-			if (!alive.current) return;
-			setProgress({ done: results.filter(Boolean).length, total: files.length });
-			// Everything up to the first one still on its way goes in now, so the order stays the one they were chosen in.
-			const ready: MediaItem[] = [];
-			for (; shown < files.length && results[shown]; shown++) {
-				const one = results[shown]!;
-				if ("id" in one) ready.push(one);
-			}
-			if (ready.length) append(ready);
-		};
-		const worker = async () => {
-			while (next < files.length && alive.current) {
-				const at = next++;
-				try {
-					settle(at, await send(files[at]));
-				} catch (caught) {
-					settle(at, { file: files[at], message: errorText(caught) });
-				}
-			}
-		};
-		await Promise.all(Array.from({ length: Math.min(PARALLEL, files.length) }, worker));
-		if (!alive.current) return;
-		const bad = results.filter((one): one is Failed => !!one && "file" in one);
-		setFailed(bad);
-		setProgress(null);
-		// The file box was off meanwhile, and "Tải lại" is gone.
-		land([at("album-tep"), at("album-kho")], "if-lost");
-		if (files.length > bad.length) setNotice((old) => old ?? { kind: "success", text: `Đã đưa ${words(files.length - bad.length)} vào album. Bấm Lưu nháp để giữ lại.` });
+		const room = Math.max(0, MAX_GALLERY_ITEMS - count.current);
+		const { taken, left } = takeBatch(chosen, room);
+		const why = room < UPLOAD_MAX ? `Album chứa tối đa ${words(MAX_GALLERY_ITEMS)}` : `Mỗi lần tải tối đa ${words(UPLOAD_MAX)}`;
+		setNotice(left ? { kind: "warning", text: `${why}, nên ${words(left)} không được tải.` } : null);
+		before.current = new Set(items.map((item) => item.mediaId));
+		uploads.start(taken);
 	}
 
 	function onChoose(event: ChangeEvent<HTMLInputElement>) {
 		const files = Array.from(event.target.files ?? []);
 		event.target.value = "";
-		void run(files);
+		run(files);
 	}
 	function onDrop(event: DragEvent<HTMLDivElement>) {
 		event.preventDefault();
 		setOver(false);
-		void run(Array.from(event.dataTransfer.files).filter((file) => file.type.startsWith("image/")));
+		run(Array.from(event.dataTransfer.files).filter((file) => file.type.startsWith("image/")));
 	}
 	function closePicker() {
 		setPicking(false);
@@ -173,12 +139,13 @@ export function EventGallery({ form, onUploading }: { form: DocForm; onUploading
 								Tải ảnh mới (chọn được nhiều ảnh một lần)
 							</label>
 							<input id={inputId} data-focus="album-tep" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif" onChange={onChoose} disabled={busy} />
-							<p className="tq-hint">Ảnh được thu nhỏ trước khi tải. Tối đa {words(MAX_GALLERY_ITEMS)} một album.</p>
+							<p className="tq-hint">Ảnh được thu nhỏ trước khi tải. Tối đa {words(UPLOAD_MAX)} mỗi lần, {words(MAX_GALLERY_ITEMS)} một album.</p>
+							{uploads.line}
 						</>
 					) : (
 						<p className="tq-hint">Bạn chưa có quyền tải ảnh mới, nhưng vẫn chọn được ảnh trong thư viện.</p>
 					)}
-					<button ref={pickButton} data-focus="album-kho" type="button" className="tq-btn tq-btn--secondary tq-pick-open" aria-expanded={picking} onClick={() => setPicking((now) => !now)}>
+					<button ref={pickButton} data-focus="album-kho" type="button" className="tq-btn tq-btn--secondary tq-pick-open" aria-expanded={picking} disabled={picking && pickerBusy} onClick={() => setPicking((now) => !now)}>
 						Chọn nhiều ảnh từ kho Media
 					</button>
 				</div>
@@ -195,42 +162,15 @@ export function EventGallery({ form, onUploading }: { form: DocForm; onUploading
 					}}
 				/>
 			) : null}
-			{progress ? (
-				<div role="status">
-					<progress className="tq-kt-progress" value={progress.done} max={progress.total} aria-label="Tiến độ tải ảnh" />
-					<p className="tq-hint">
-						Đã xong {progress.done} trên {words(progress.total)}. Xin đừng đóng trang.
-					</p>
-				</div>
-			) : null}
+			<UploadProgress
+				uploads={uploads}
+				onRetry={(only) => {
+					setNotice(null);
+					uploads.retry(only);
+				}}
+				duplicateText="ảnh đã có, dùng bản có sẵn"
+			/>
 			{notice ? <Alert kind={notice.kind}>{notice.text}</Alert> : null}
-			{failed.length ? (
-				<div className="tq-alert tq-alert--error" role="alert">
-					<p className="tq-kt-ask">{words(failed.length)} chưa tải được:</p>
-					<ul className="tq-kt-offer">
-						{failed.map((item, i) => (
-							<li key={i}>
-								{item.file.name}: {item.message}
-							</li>
-						))}
-					</ul>
-					<div className="tq-actions">
-						<Button variant="secondary" onClick={() => void run(failed.map((item) => item.file))}>
-							Tải lại {words(failed.length)}
-						</Button>
-						<Button
-							variant="link"
-							onClick={() => {
-								setFailed([]);
-								land([at("album-tep"), at("album-kho")]);
-							}}
-						>
-							Bỏ qua
-						</Button>
-					</div>
-				</div>
-			) : null}
-
 			{items.length ? (
 				<ol className="tq-kt-album" aria-label="Ảnh trong album">
 					{items.map((item, index) => {
