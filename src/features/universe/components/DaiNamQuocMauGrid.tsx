@@ -7,6 +7,7 @@ import { AN_TRIEU_NGUYEN_LIST, AnTrieuNguyenItem } from '@/data/anTrieuNguyenDat
 import { swapOnError, fitProps, CARD_WIDTHS, MODAL_FIT } from '@/features/universe/image-props';
 import { fitImage } from '@/utils/image';
 import { BanPhimLopPhu } from '@/components/common/BanPhimLopPhu';
+import { PHIM_BAM } from '@/components/common/phimBam';
 
 export const DaiNamQuocMauGrid: FC = () => {
   const [selectedSeal, setSelectedSeal] = useState<AnTrieuNguyenItem | null>(null);
@@ -46,6 +47,7 @@ export const DaiNamQuocMauGrid: FC = () => {
           {sortedSeals.map((seal) => (
             <div
               key={seal.id}
+              {...PHIM_BAM}
               onClick={() => setSelectedSeal(seal)}
               className="group relative rounded-2xl border border-[#F2C14E]/35 bg-[#25170E] hover:border-[#F2C14E] transition-all duration-500 shadow-2xl cursor-pointer overflow-hidden flex flex-col justify-between hover:-translate-y-1.5 transform-gpu h-[340px]"
             >

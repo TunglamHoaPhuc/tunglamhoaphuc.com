@@ -6,6 +6,7 @@ import { X, Shield } from 'lucide-react';
 import { BAT_BO_KIM_CANG_DATA, BatBoKimCangItem } from '@/data/batBoKimCangData';
 import { STATUE_ICON_SRC, LOGO_ROUND_SRC, swapOnError, TOAN_CANH_SRC, fitProps, CARD_WIDTHS, MODAL_FIT, STATUE_ICON_LARGE_SRC } from '@/features/universe/image-props';
 import { BanPhimLopPhu } from '@/components/common/BanPhimLopPhu';
+import { PHIM_BAM } from '@/components/common/phimBam';
 
 export const BatBoKimCangSection: FC = () => {
   const [selectedStatue, setSelectedStatue] = useState<BatBoKimCangItem | null>(null);
@@ -56,6 +57,7 @@ export const BatBoKimCangSection: FC = () => {
           {BAT_BO_KIM_CANG_DATA.map((item, idx) => (
             <div
               key={item.id || item.code || idx}
+              {...PHIM_BAM}
               onClick={() => setSelectedStatue(item)}
               className="group relative rounded-2xl border border-[#F2C14E]/35 bg-[#25170E] hover:border-[#F2C14E] transition-all duration-300 shadow-xl cursor-pointer overflow-hidden flex flex-col justify-between h-[320px] sm:h-[350px] transform-gpu hover:-translate-y-1.5 hover:shadow-[0_12px_30px_rgba(242,193,78,0.25)]"
             >

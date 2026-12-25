@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Sparkles, UserCheck, Flame, ArrowRight } from 'lucide-react';
 import { fitProps, CARD_WIDTHS } from '@/features/universe/image-props';
 import { BanPhimLopPhu } from '@/components/common/BanPhimLopPhu';
+import { PHIM_BAM } from '@/components/common/phimBam';
 
 export interface DeTuItem {
   id: string;
@@ -155,6 +156,7 @@ export const ThapDaiDeTuCards: FC = () => {
         {THAP_DAI_DE_TU_DATA.map((item, idx) => (
           <div
             key={item.id}
+            {...PHIM_BAM}
             onClick={() => setSelectedDeTu(item)}
             className="group relative rounded-2xl overflow-hidden bg-gradient-to-b from-[#2A180E] via-[#1C1008] to-[#120803] border border-[#F2C14E]/30 p-3 flex flex-col justify-between hover:border-[#F2C14E] hover:shadow-[0_12px_35px_rgba(242,193,78,0.3)] transition-all duration-300 cursor-pointer transform hover:-translate-y-1"
           >

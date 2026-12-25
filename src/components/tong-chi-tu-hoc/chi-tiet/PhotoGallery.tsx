@@ -15,6 +15,7 @@ import {
 import { fitImage, getImageUrl } from '@/utils/image';
 import { fallbackOnError, imageSources } from '@/lib/image-sources';
 import { BanPhimLopPhu } from '@/components/common/BanPhimLopPhu';
+import { PHIM_BAM } from '@/components/common/phimBam';
 
 /** Ảnh thay thế khi cả ảnh thu nhỏ lẫn ảnh gốc đều hỏng. */
 const GALLERY_FALLBACK_IMAGE = '/images/hero/toan-canh-chua-1280.webp';
@@ -230,6 +231,7 @@ export function PhotoGallery({
           return (
             <div
               key={idx}
+              {...PHIM_BAM}
               onClick={() => {
                 setLightboxIndex(idx);
               }}

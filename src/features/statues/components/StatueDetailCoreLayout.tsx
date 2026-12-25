@@ -10,6 +10,7 @@ import { BatBoKimCangSection } from "@/features/universe/components/BatBoKimCang
 import { STATUE_ICON_SRC, LOGO_ROUND_SRC, fitProps, swapOnError, STATUE_ICON_LARGE_SRC } from '@/features/universe/image-props';
 import { fitImage } from '@/utils/image';
 import { BanPhimLopPhu } from '@/components/common/BanPhimLopPhu';
+import { PHIM_BAM } from '@/components/common/phimBam';
 
 export interface StatueArtWork {
   id: string;
@@ -902,6 +903,7 @@ export const StatueDetailCoreLayout: FC<StatueDetailCoreLayoutProps> = ({ statue
               ) : (
                 <div
                   className="relative w-full h-full cursor-pointer"
+                  {...PHIM_BAM}
                   onClick={() => setIsPlayingVideo(true)}
                 >
                   <img loading="lazy" decoding="async" width={640} height={480}
@@ -1116,6 +1118,7 @@ const BentoCard: FC<BentoCardProps> = ({
 }) => {
   return (
     <div
+      {...PHIM_BAM}
       onClick={() => openLightbox(idx)}
       className={`group relative overflow-hidden cursor-pointer rounded-2xl border border-[#f2c14e]/35 hover:border-[#ffde59] transition-all duration-500 shadow-xl bg-[#1c120b] w-full ${heightClass}`}
     >

@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { BanPhimLopPhu, tabTarget } from "@/components/common/BanPhimLopPhu";
+import { PHIM_BAM } from "@/components/common/phimBam";
 import { NoiDung404 } from "@/components/public/NoiDung404";
 
 test("Tab đi vòng trong lớp phủ", () => {
@@ -50,4 +51,17 @@ test("nội dung 404 không tự mang Header hay Footer: bố cục (public) đ�
 	const html = renderToStaticMarkup(createElement(NoiDung404));
 	assert.match(html, /<h1/);
 	assert.doesNotMatch(html, /<header|<footer|<main/);
+});
+
+test("thẻ bấm được: Enter và phím cách bằng một lần bấm; phím bấm trong nút con thì bỏ qua", () => {
+	let clicks = 0;
+	const card = { click: () => void clicks++ };
+	const press = (key: string, target: unknown = card) => {
+		let prevented = false;
+		PHIM_BAM.onKeyDown({ key, target, currentTarget: card, preventDefault: () => void (prevented = true) } as never);
+		return prevented;
+	};
+	assert.deepEqual([press("Enter"), press(" "), press("a"), press("Enter", {})], [true, true, false, false]);
+	assert.equal(clicks, 2);
+	assert.match(renderToStaticMarkup(createElement("div", PHIM_BAM)), /role="button" tabindex="0"/);
 });

@@ -6,6 +6,7 @@ import { X, ArrowRight } from 'lucide-react';
 import { THAP_BAT_LA_HAN_DATA, ThapBatLaHanItem } from '@/data/thapBatLaHanData';
 import { LOGO_ROUND_SRC, swapOnError, TOAN_CANH_SRC, TOAN_CANH_BACKDROP, fitProps, CARD_WIDTHS, MODAL_FIT, STATUE_ICON_LARGE_SRC } from '@/features/universe/image-props';
 import { BanPhimLopPhu } from '@/components/common/BanPhimLopPhu';
+import { PHIM_BAM } from '@/components/common/phimBam';
 
 export const ThapBatLaHanGrid: FC = () => {
   const [selectedItem, setSelectedItem] = useState<ThapBatLaHanItem | null>(null);
@@ -78,6 +79,7 @@ export const ThapBatLaHanGrid: FC = () => {
               {THAP_BAT_LA_HAN_DATA.map((item) => (
                 <div
                   key={item.code}
+                  {...PHIM_BAM}
                   onClick={() => setSelectedItem(item)}
                   className="group relative rounded-2xl border border-[#F2C14E]/35 hover:border-[#ffde59] transition-all duration-300 shadow-xl cursor-pointer overflow-hidden bg-[#1C130D] h-[260px] sm:h-[290px] w-full"
                 >

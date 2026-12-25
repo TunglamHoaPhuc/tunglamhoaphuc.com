@@ -9,6 +9,7 @@ import { MediaPlayModal } from "@/components/public/modals/MediaPlayModal";
 import { CustomDropdown } from "@/components/common/CustomDropdown";
 import { fitImage } from "@/utils/image";
 import { imageSrcSet } from "@/lib/tlhp-content/media";
+import { PHIM_BAM } from '@/components/common/phimBam';
 
 // Thẻ hiển thị 282–380 px (lưới 1/2/3/4 cột): chỉ xin bản vừa khung theo màn hình, không xin ảnh gốc.
 const CARD_WIDTHS = [360, 640, 960] as const;
@@ -22,6 +23,7 @@ interface WisdomCardProps {
 const WisdomCard = React.memo(({ item, onClick }: WisdomCardProps) => {
   return (
     <div
+      {...PHIM_BAM}
       onClick={(e) => onClick(item, e)}
       className="group relative w-full overflow-hidden rounded-2xl border border-[#F2C14E]/30 bg-[#2C1C11] cursor-pointer transition-all duration-300 hover:-translate-y-1.5 hover:border-[#F2C14E] shadow-xl hover:shadow-2xl flex flex-col h-full justify-between transform-gpu"
     >

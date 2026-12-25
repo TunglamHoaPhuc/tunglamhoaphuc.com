@@ -26,6 +26,7 @@ import {
 import type { MapSpot } from '@/lib/v3-areas';
 import { TOAN_CANH_BACKDROP, fitProps, swapOnError } from '@/features/universe/image-props';
 import { BanPhimLopPhu } from '@/components/common/BanPhimLopPhu';
+import { PHIM_BAM } from '@/components/common/phimBam';
 
 function toSentenceCase(str?: string): string {
   if (!str) return '';
@@ -777,6 +778,7 @@ export const InteractiveMap2D: FC<InteractiveMap2DProps> = ({ spots, onExit2DMod
                             background: "rgba(42,29,20,0.5)",
                             borderColor: "rgba(242,193,78,0.2)",
                           }}
+                          {...PHIM_BAM}
                           onClick={() => setVideoModalUrl(st.imgUrl)}
                         >
                           <img

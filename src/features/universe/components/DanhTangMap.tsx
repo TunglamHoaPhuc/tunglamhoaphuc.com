@@ -18,6 +18,7 @@ import { CustomDropdown } from '@/components/common/CustomDropdown';
 import { STATUE_ICON_SRC, LOGO_ROUND_SRC, swapOnError, fitProps, CARD_WIDTHS } from '@/features/universe/image-props';
 import { fitImage } from '@/utils/image';
 import { BanPhimLopPhu } from '@/components/common/BanPhimLopPhu';
+import { PHIM_BAM } from '@/components/common/phimBam';
 
 interface DanhTangMapProps {
   onExitMapMode?: () => void;
@@ -86,6 +87,7 @@ const RegionHubNode = React.memo(({ hub, count, isSelected, onSelect }: RegionHu
     <div
       className="absolute z-20 -translate-x-1/2 -translate-y-1/2 group pointer-events-auto cursor-pointer"
       style={{ top: hub.top, left: hub.left }}
+      {...PHIM_BAM}
       onClick={() => onSelect(hub.id)}
     >
       <div className="relative flex flex-col items-center">
@@ -129,6 +131,7 @@ interface MonkGridCardProps {
 const MonkGridCard = React.memo(({ monk, onSelect }: MonkGridCardProps) => {
   return (
     <div
+      {...PHIM_BAM}
       onClick={() => onSelect(monk)}
       className="group relative w-full overflow-hidden rounded-2xl border border-[#F2C14E]/30 bg-[#25170E] hover:border-[#F2C14E] transition-all duration-300 shadow-xl h-[390px] cursor-pointer flex flex-col justify-between hover:-translate-y-1"
     >
@@ -958,6 +961,7 @@ export const DanhTangMap: FC<DanhTangMapProps> = ({ onExitMapMode }) => {
                         return (
                           <div
                             key={monk.id}
+                            {...PHIM_BAM}
                             onClick={() => handleSelectSidePanelMonk(monk)}
                             className="p-3.5 rounded-2xl border bg-[#25170E]/90 border-[#F2C14E]/30 hover:border-[#F2C14E] hover:bg-[#352215] transition-all duration-300 cursor-pointer flex gap-4 items-center shadow-lg group"
                           >

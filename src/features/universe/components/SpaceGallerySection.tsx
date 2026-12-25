@@ -20,6 +20,7 @@ import type { V3Area } from '@/lib/v3-data';
 import { LOGO_ROUND_SRC, swapOnError, TOAN_CANH_SRC, fitProps, TOAN_CANH_BACKDROP, bentoFit, type FitOptions, STATUE_ICON_LARGE_SRC } from '@/features/universe/image-props';
 import { fitImage } from '@/utils/image';
 import { BanPhimLopPhu } from '@/components/common/BanPhimLopPhu';
+import { PHIM_BAM } from '@/components/common/phimBam';
 
 interface SpaceGallerySectionProps {
   areaTitle?: string;
@@ -284,6 +285,7 @@ const SpaceBentoCard: FC<SpaceBentoCardProps> = ({ item, idx, openLightbox, fit 
 
   return (
     <div
+      {...PHIM_BAM}
       onClick={() => openLightbox(idx)}
       className="group relative overflow-hidden cursor-pointer rounded-2xl border border-[#f2c14e]/35 hover:border-[#ffde59] transition-all duration-500 shadow-xl bg-[#1c120b] w-full h-full"
     >

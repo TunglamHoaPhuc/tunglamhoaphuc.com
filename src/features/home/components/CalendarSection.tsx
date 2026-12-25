@@ -52,6 +52,7 @@ import { AddToCalendar } from "@/components/public/AddToCalendar";
 import { RegisterLink } from "@/components/public/RegisterLink";
 import { entryOfEvent, isRecurring } from "@/lib/calendar/calendar-entry";
 import { BanPhimLopPhu } from '@/components/common/BanPhimLopPhu';
+import { PHIM_BAM } from '@/components/common/phimBam';
 
 function toSlug(str: string): string {
   return str
@@ -662,6 +663,7 @@ export const CalendarSection: FC = () => {
                   {/* Bức ảnh Quote với Feather Mask mờ viền ~14px làm mềm khung, không che chữ */}
                   <div
                     className="relative z-10 h-full w-auto max-w-full flex items-center justify-center cursor-zoom-in group/imgbox"
+                    {...PHIM_BAM}
                     onClick={() => {
                       setSelectedZoomQuote(currentSlide.quote);
                       setIsQuoteZoomOpen(true);
@@ -907,6 +909,7 @@ export const CalendarSection: FC = () => {
                             return (
                               <div
                                 key={i}
+                                {...PHIM_BAM}
                                 className={`relative group/icon cursor-pointer transition-transform hover:scale-125 z-10 hover:z-50 ${
                                   isBoundaryDay ? "p-0.5" : "p-0"
                                 }`}

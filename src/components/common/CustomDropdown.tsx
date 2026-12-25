@@ -2,6 +2,7 @@
 
 import React, { FC, useState, useRef, useEffect } from 'react';
 import { ChevronDown, Check } from 'lucide-react';
+import { PHIM_BAM } from './phimBam';
 
 export interface DropdownOption {
   id: string;
@@ -29,6 +30,7 @@ export const CustomDropdown: FC<CustomDropdownProps> = ({
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
 
   const selectedOption = options.find((opt) => opt.id === value);
   const displayText = selectedOption ? selectedOption.name : placeholder;
@@ -44,10 +46,20 @@ export const CustomDropdown: FC<CustomDropdownProps> = ({
   }, []);
 
   return (
-    <div ref={dropdownRef} className={`relative select-none ${className}`}>
+    <div
+      ref={dropdownRef}
+      className={`relative select-none ${className}`}
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape' || !isOpen) return;
+        setIsOpen(false);
+        trigger.current?.focus();
+      }}
+    >
       {/* Trigger Button with Warm Gradient & Gold Hover */}
       <button
+        ref={trigger}
         type="button"
+        aria-expanded={isOpen}
         onClick={() => setIsOpen(!isOpen)}
         className="max-sm:w-full appearance-none bg-gradient-to-b from-[#3A2718]/90 via-[#2A1D14]/90 to-[#1C130D]/90 border border-[#F2C14E]/35 hover:border-[#F2C14E] rounded-xl px-3.5 py-1.5 pr-8 min-h-11 md:min-h-0 text-xs text-[#FFE5A3] focus:outline-none focus:border-[#F2C14E] cursor-pointer transition-all duration-300 hover:shadow-[0_0_15px_rgba(242,193,78,0.25)] flex items-center justify-between gap-2 shrink-0 group shadow-sm w-full"
         style={{ fontFamily: "'UTM Avo', sans-serif" }}
@@ -73,9 +85,12 @@ export const CustomDropdown: FC<CustomDropdownProps> = ({
             return (
               <div
                 key={opt.id}
+                {...PHIM_BAM}
+                aria-pressed={isSelected}
                 onClick={() => {
                   onChange(opt.id);
                   setIsOpen(false);
+                  trigger.current?.focus({ preventScroll: true });
                 }}
                 className={`px-3 py-2 min-h-11 md:min-h-0 text-xs rounded-lg transition-all duration-200 cursor-pointer flex items-center justify-between border-b border-[#F2C14E]/10 last:border-b-0 ${
                   isSelected

@@ -8,6 +8,7 @@ import { imageSrcSet } from '@/lib/tlhp-content/media';
 import { SourceBookData } from './BookCitationSection';
 import { AnhTuLieu } from './PhotoGallery';
 import { BanPhimLopPhu } from '@/components/common/BanPhimLopPhu';
+import { PHIM_BAM } from '@/components/common/phimBam';
 
 interface PropsTaiNguyenLienQuanCompact {
   videoBlock?: {
@@ -234,6 +235,7 @@ export function TaiNguyenLienQuanCompact({
         <div className="rounded-2xl bg-gradient-to-b from-[#2A180E] to-[#1A0E07] border border-[#F2C14E]/35 hover:border-[#F2C14E] transition-all p-4 flex flex-col justify-between group shadow-lg hover:shadow-[0_8px_30px_rgba(242,193,78,0.18)]">
           <div>
             <div
+              {...PHIM_BAM}
               onClick={() => onSelectPhoto && onSelectPhoto(0)}
               className="relative aspect-video rounded-xl overflow-hidden mb-3.5 border border-[#F2C14E]/30 bg-black/40 grid grid-cols-2 gap-1 p-1 cursor-pointer group-hover:border-[#F2C14E]/60 transition-colors"
             >

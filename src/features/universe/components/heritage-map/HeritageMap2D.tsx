@@ -25,6 +25,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { fitImage } from '@/utils/image';
 import { fitProps } from '@/features/universe/image-props';
 import { BanPhimLopPhu } from '@/components/common/BanPhimLopPhu';
+import { PHIM_BAM } from '@/components/common/phimBam';
 
 interface HeritageMap2DProps {
   onClose: () => void;
@@ -739,6 +740,7 @@ export const HeritageMap2D: FC<HeritageMap2DProps> = ({ onClose }) => {
                   {sidePanelPhotos.map((photo) => (
                     <div
                       key={photo.id}
+                      {...PHIM_BAM}
                       onClick={() => handleSelectSidePanelPhoto(photo)}
                       className="p-3.5 rounded-2xl border bg-[#25170E]/90 border-[#F2C14E]/30 hover:border-[#F2C14E] hover:bg-[#352215] transition-all duration-300 cursor-pointer flex gap-4 items-center shadow-lg group"
                     >

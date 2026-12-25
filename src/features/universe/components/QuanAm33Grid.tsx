@@ -13,6 +13,7 @@ import { QUAN_AM_33_DATA, QuanAm33Item } from '@/data/quan-am-33-data';
 import { swapOnError, fitProps, CARD_WIDTHS } from '@/features/universe/image-props';
 import { fitImage } from '@/utils/image';
 import { BanPhimLopPhu } from '@/components/common/BanPhimLopPhu';
+import { PHIM_BAM } from '@/components/common/phimBam';
 
 // Icon Gieo Thẻ để trong encodeURI(): trình duyệt nhận lệnh tải trước ảnh qua tiêu đề HTTP `Link`; tên tệp có dấu để nguyên thì vỡ chữ và thành 404.
 
@@ -76,6 +77,7 @@ const QuanAmCard = React.memo(({ item, onSelect }: CardProps) => {
   return (
     <div
       className="group relative w-full rounded-2xl overflow-hidden border border-[#F2C14E]/35 bg-[#1C120B] shadow-2xl hover:border-[#FFDE59] transition-all duration-500 flex flex-col justify-between cursor-pointer min-h-[390px] sm:min-h-[420px]"
+      {...PHIM_BAM}
       onClick={() => onSelect(item)}
     >
       {/* 1. TOP ARTWORK IMAGE FRAME */}

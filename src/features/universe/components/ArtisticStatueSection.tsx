@@ -6,6 +6,7 @@ import { normalizeAreaId } from '@/lib/statue-types';
 import { ArtisticStatueModal, NTPGModalItem } from './ArtisticStatueModal';
 import { ThapBatLaHanGrid } from './ThapBatLaHanGrid';
 import { LOGO_ROUND_SRC, swapOnError, TOAN_CANH_SRC, TOAN_CANH_BACKDROP, fitProps, bentoFit, type FitOptions, STATUE_ICON_LARGE_SRC } from '@/features/universe/image-props';
+import { PHIM_BAM } from '@/components/common/phimBam';
 
 export interface ArtisticStatueItem {
   id: string;
@@ -281,6 +282,7 @@ const BentoCard: FC<BentoCardProps> = ({
 }) => {
   return (
     <div
+      {...PHIM_BAM}
       onClick={() => openLightbox(idx)}
       className="group relative overflow-hidden cursor-pointer rounded-2xl border border-[#f2c14e]/35 hover:border-[#ffde59] transition-all duration-500 shadow-xl bg-[#1c120b] w-full h-full"
     >
