@@ -47,6 +47,8 @@ import {
   type SlideItem,
 } from "@/features/home/calendar-slides";
 import { monthEvents, resolveMonthTheme, type CalendarPayload } from "@/lib/v3-calendar";
+import { AddToCalendar } from "@/components/public/AddToCalendar";
+import { entryOfEvent, isRecurring } from "@/lib/calendar/calendar-entry";
 
 function toSlug(str: string): string {
   return str
@@ -236,13 +238,29 @@ export const CalendarSection: FC = () => {
     setActiveDate(new Date(now.getFullYear(), now.getMonth(), 1));
   }, []);
 
-  // Khóa cuộn trang nền khi mở pop-up xem chi tiết thời khóa
+  // Pop-up chi tiết thời khóa: khóa cuộn trang nền, phím Esc đóng, phím Tab đi vòng trong pop-up, tiêu điểm vào pop-up khi mở và về chỗ cũ khi đóng
+  const eventPopup = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (selectedEvent) {
       const originalOverflow = document.body.style.overflow;
+      const cameFrom = document.activeElement;
       document.body.style.overflow = "hidden";
+      eventPopup.current?.focus({ preventScroll: true });
+      const handleKeyDown = (e: KeyboardEvent) => {
+        if (e.key === "Escape") setSelectedEvent(null);
+        if (e.key !== "Tab" || !eventPopup.current) return;
+        const stops = [...eventPopup.current.querySelectorAll<HTMLElement>('a[href], button, [tabindex="0"]')].filter((el) => el.offsetParent !== null);
+        const edge = e.shiftKey ? stops[0] : stops[stops.length - 1];
+        const inside = eventPopup.current.contains(document.activeElement) && document.activeElement !== eventPopup.current;
+        if (inside && document.activeElement !== edge) return;
+        e.preventDefault();
+        (e.shiftKey ? stops[stops.length - 1] : stops[0])?.focus();
+      };
+      window.addEventListener("keydown", handleKeyDown);
       return () => {
         document.body.style.overflow = originalOverflow;
+        window.removeEventListener("keydown", handleKeyDown);
+        if (cameFrom instanceof HTMLElement) cameFrom.focus({ preventScroll: true });
       };
     }
   }, [selectedEvent]);
@@ -447,6 +465,9 @@ export const CalendarSection: FC = () => {
       setSelectedEvent(dayEvents[0]);
     }
   };
+
+  // Buổi lễ đang mở, để thêm vào lịch. Chỉ khi đọc được D1: lịch dự phòng không có tệp lịch ở máy chủ.
+  const selectedEntry = selectedEvent && scheduleState === 'ready' ? entryOfEvent(selectedEvent, isRecurring(selectedEvent, dbData)) : null;
 
   const currentSlide = slides[slideIdx] || slides[0];
 
@@ -1027,11 +1048,16 @@ export const CalendarSection: FC = () => {
         ══════════════════════════════════════════════ */}
         {mounted && selectedEvent && typeof document !== "undefined" && createPortal(
           <div
-            className="fixed inset-0 z-[999999] flex items-center justify-center p-3 sm:p-4 pt-16 sm:pt-20 pb-6 sm:pb-8 bg-black/85 backdrop-blur-md animate-in fade-in duration-300"
+            className="fixed inset-0 z-[999999] flex items-center justify-center p-3 sm:p-4 pt-16 sm:pt-20 pb-6 sm:pb-8 [@media(max-height:560px)]:pt-2! [@media(max-height:560px)]:pb-2! bg-black/85 backdrop-blur-md animate-in fade-in duration-300"
             onClick={() => setSelectedEvent(null)}
           >
             <div
-              className="relative max-w-md w-full max-h-[82dvh] overflow-y-auto rounded-3xl shadow-[0_25px_80px_rgba(0,0,0,0.95)] border bg-[#1E1108] transition-all animate-in zoom-in-95 flex flex-col scrollbar-none my-auto"
+              ref={eventPopup}
+              role="dialog"
+              aria-modal="true"
+              aria-label={cleanEventTitle(selectedEvent.title)}
+              tabIndex={-1}
+              className="relative max-w-md w-full max-h-[82dvh] overflow-hidden rounded-3xl shadow-[0_25px_80px_rgba(0,0,0,0.95)] border bg-[#1E1108] transition-all animate-in zoom-in-95 flex flex-col my-auto outline-none"
               style={{
                 borderColor: "#F2C14E",
                 boxShadow: "0 0 50px rgba(242,193,78,0.4)",
@@ -1048,7 +1074,7 @@ export const CalendarSection: FC = () => {
               </button>
 
               {/* 1. TOP BANNER IMAGE */}
-              <div className="relative w-full h-[160px] sm:h-[185px] bg-black shrink-0 overflow-hidden">
+              <div className="relative w-full h-[160px] sm:h-[185px] [@media(max-height:560px)]:h-[88px] bg-black shrink-0 overflow-hidden">
                 <img loading="lazy" decoding="async"
                   src={fitImage(selectedEvent.imgUrl, 640)}
                   srcSet={imageSrcSet(selectedEvent.imgUrl, [360, 640, 960])}
@@ -1077,8 +1103,13 @@ export const CalendarSection: FC = () => {
                 </div>
               </div>
 
-              {/* 3. POSTER CONTENT BODY */}
-              <div className="p-4 sm:p-5 pt-7 sm:pt-8 pb-6 sm:pb-7 space-y-3.5 text-center bg-[#1E1108] text-white">
+              {/* 3. POSTER CONTENT BODY: chỉ phần chữ này cuộn; ảnh ở trên và hàng nút ở dưới đứng yên */}
+              <div
+                role="region"
+                aria-label="Nội dung buổi lễ"
+                tabIndex={0}
+                className="min-h-0 overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-color:rgba(242,193,78,0.5)_transparent] p-4 sm:p-5 pt-7 sm:pt-8 space-y-3.5 text-center bg-[#1E1108] text-white focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#FFDE59]"
+              >
                 {/* 3.1 & 3.2 KHỐI TIÊU ĐỀ: Sub Tiêu Đề trên, Tiêu Đề dưới - To rõ, uy nghiêm */}
                 <div className="space-y-1">
                   {(() => {
@@ -1270,12 +1301,21 @@ export const CalendarSection: FC = () => {
                     </p>
                   </div>
                 )}
+              </div>
 
+              {/* 4. HÀNG NÚT: ngoài vùng cuộn, luôn thấy ở đáy pop-up */}
+              <div style={{ fontFamily: "'UTM Avo', sans-serif" }} className="shrink-0 px-4 sm:px-5 pt-3 pb-4 border-t border-[#F2C14E]/25 bg-[#1E1108] flex flex-col gap-2">
+                {selectedEntry && (
+                  <AddToCalendar
+                    entry={selectedEntry}
+                    className="w-full min-h-11 py-2.5 px-6 rounded-full bg-[#F2C14E] hover:bg-[#FFDE59] text-[#1A120B] text-sm tracking-wide flex items-center justify-center gap-2 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFDE59]"
+                  />
+                )}
                 {/* 3.6 NÚT XEM CHI TIẾT BÀI VIẾT - FONT UTM AVO KHÔNG BOLD, KHÔNG IN HOA */}
                 <Link prefetch={false}
                   href={`/lich-tu-hoc/${selectedEvent.slug || toSlug(selectedEvent.title)}`}
                   style={{ fontFamily: "'UTM Avo', sans-serif" }}
-                  className="mt-3.5 mb-1 w-full py-2.5 px-6 rounded-full bg-[#2A180E] hover:bg-[#F2C14E] text-[#FFE5A3] hover:text-[#1A120B] border border-[#F2C14E]/60 hover:border-[#FFDE59] font-normal text-xs sm:text-sm tracking-wider flex items-center justify-center gap-2 shadow-lg hover:shadow-[0_0_20px_rgba(242,193,78,0.5)] transition-all duration-300 hover:scale-[1.01] cursor-pointer group/link"
+                  className="w-full py-2.5 px-6 rounded-full bg-[#2A180E] hover:bg-[#F2C14E] text-[#FFE5A3] hover:text-[#1A120B] border border-[#F2C14E]/60 hover:border-[#FFDE59] font-normal text-xs sm:text-sm tracking-wider flex items-center justify-center gap-2 shadow-lg hover:shadow-[0_0_20px_rgba(242,193,78,0.5)] transition-all duration-300 hover:scale-[1.01] cursor-pointer group/link"
                 >
                   <span>Xem chi tiết bài viết</span>
                   <ArrowRight className="w-4 h-4 text-[#F2C14E] group-hover/link:text-[#1A120B] transition-transform duration-300 group-hover/link:translate-x-1" />

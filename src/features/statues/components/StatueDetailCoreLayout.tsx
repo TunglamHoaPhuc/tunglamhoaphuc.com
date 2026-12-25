@@ -197,10 +197,11 @@ export const StatueDetailCoreLayout: FC<StatueDetailCoreLayoutProps> = ({ statue
             }}
           >
             <h1
-              style={{ fontFamily: "var(--font-playfair), 'Playfair Display', serif" }}
-              className="text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-bold text-[#FFE5A3] uppercase tracking-normal drop-shadow-[0_4px_30px_rgba(242,193,78,0.95)] leading-tight py-1"
+              style={{ fontFamily: "'UTM Niagara', serif" }}
+              className="text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-normal text-[#FFE5A3] uppercase tracking-normal drop-shadow-[0_4px_30px_rgba(242,193,78,0.95)] leading-tight py-1"
             >
-              {statue.name}
+              {/* NFC: tên lưu dạng tổ hợp dấu rời thì UTM Niagara thiếu chữ ậ, ệ và trình duyệt chèn phông khác. */}
+              {statue.name.normalize('NFC')}
             </h1>
 
             {/* Dấu gạch ngang vàng phân định có chóp kim cương ◇ ở giữa */}
@@ -259,8 +260,8 @@ export const StatueDetailCoreLayout: FC<StatueDetailCoreLayoutProps> = ({ statue
                     CỤM TƯỢNG
                   </span>
                   <h3
-                    className="text-xl sm:text-2xl font-bold uppercase text-[#FFE5A3] tracking-wide"
-                    style={{ fontFamily: "var(--font-playfair), 'Playfair Display', serif" }}
+                    className="text-xl sm:text-2xl font-normal uppercase text-[#FFE5A3] tracking-wide"
+                    style={{ fontFamily: "'UTM Niagara', serif" }}
                   >
                     {statue.group || statue.clusterName || statue.assemblyName}
                   </h3>
@@ -287,10 +288,10 @@ export const StatueDetailCoreLayout: FC<StatueDetailCoreLayoutProps> = ({ statue
                       {/* Tên tượng hiện ra fade in mềm mại bỏ viền khi hover - Font UTM Niagara */}
                       <div className="sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-300 mt-2 text-center">
                         <span
-                          className="text-xs sm:text-base text-[#FFE5A3] font-bold uppercase tracking-wide drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]"
-                          style={{ fontFamily: "var(--font-playfair), 'Playfair Display', serif" }}
+                          className="text-xs sm:text-base text-[#FFE5A3] font-normal uppercase tracking-wide drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]"
+                          style={{ fontFamily: "'UTM Niagara', serif" }}
                         >
-                          {member.name}
+                          {member.name.normalize('NFC')}
                         </span>
                       </div>
                     </Link>
@@ -447,8 +448,8 @@ export const StatueDetailCoreLayout: FC<StatueDetailCoreLayoutProps> = ({ statue
               {/* Tên Chúng Hội căn chính giữa ô */}
               <div className="flex-1 text-center pr-2">
                 <h3
-                  className="text-xl sm:text-2xl font-bold uppercase text-[#FFE5A3] group-hover:text-white transition-colors leading-tight"
-                  style={{ fontFamily: "var(--font-playfair), 'Playfair Display', serif" }}
+                  className="text-xl sm:text-2xl font-normal uppercase text-[#FFE5A3] group-hover:text-white transition-colors leading-tight"
+                  style={{ fontFamily: "'UTM Niagara', serif" }}
                 >
                   {statue.assemblyName || statue.assembly}
                 </h3>
@@ -491,8 +492,8 @@ export const StatueDetailCoreLayout: FC<StatueDetailCoreLayoutProps> = ({ statue
                     KHU VỰC
                   </span>
                   <span
-                    className="text-xl sm:text-2xl text-[#FFE5A3] font-bold uppercase leading-tight block mt-0.5"
-                    style={{ fontFamily: "var(--font-playfair), 'Playfair Display', serif" }}
+                    className="text-xl sm:text-2xl text-[#FFE5A3] font-normal uppercase leading-tight block mt-0.5"
+                    style={{ fontFamily: "'UTM Niagara', serif" }}
                   >
                     {statue.areaName || "VŨ TRỤ PHẬT GIÁO"}
                   </span>
@@ -562,8 +563,8 @@ export const StatueDetailCoreLayout: FC<StatueDetailCoreLayoutProps> = ({ statue
             </div>
 
             <h2
-              style={{ fontFamily: "var(--font-playfair), 'Playfair Display', serif" }}
-              className="text-2xl sm:text-3xl md:text-4xl font-bold text-[#ffde59] uppercase tracking-wider drop-shadow-[0_0_18px_rgba(255,222,89,0.8)] whitespace-nowrap px-5 sm:px-8"
+              style={{ fontFamily: "'UTM Niagara', serif" }}
+              className="text-2xl sm:text-3xl md:text-4xl font-normal text-[#ffde59] uppercase tracking-wider drop-shadow-[0_0_18px_rgba(255,222,89,0.8)] whitespace-nowrap px-5 sm:px-8"
             >
               NGHỆ THUẬT PHẬT GIÁO
             </h2>

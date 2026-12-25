@@ -352,7 +352,7 @@ function Invite({ invite }: { invite: Extract<TtSection, { id: "invite" }>["invi
 					<form className="tt-search" action="/tim-kiem" method="get" role="search">
 						<label className="tt-search__label" htmlFor="tt-q">Tìm trong kho Trí Tuệ Phật Pháp</label>
 						<SearchIcon />
-						<input id="tt-q" name="q" type="search" placeholder="Gõ tên bài, tên bộ, nội dung…" autoComplete="off" maxLength={120} />
+						<input id="tt-q" name="q" type="search" placeholder="Tên bài, tên bộ…" autoComplete="off" maxLength={120} />
 						<button type="submit">Tìm</button>
 					</form>
 					{invite.ctaLabel && invite.ctaHref ? (

@@ -13,6 +13,8 @@ import { QUAN_AM_33_DATA, QuanAm33Item } from '@/data/quan-am-33-data';
 import { swapOnError, fitProps, CARD_WIDTHS } from '@/features/universe/image-props';
 import { fitImage } from '@/utils/image';
 
+// Icon Gieo Thẻ để trong encodeURI(): trình duyệt nhận lệnh tải trước ảnh qua tiêu đề HTTP `Link`; tên tệp có dấu để nguyên thì vỡ chữ và thành 404.
+
 // ── Web Audio Sound Generator for Authentic Shaking & Card Flip Chime ──
 function playBambooRattleSound() {
   try {
@@ -85,7 +87,7 @@ const QuanAmCard = React.memo(({ item, onSelect }: CardProps) => {
           className="w-full h-full object-cover object-[center_12%] transition-transform duration-700 ease-out group-hover:scale-108 filter drop-shadow-[0_10px_20px_rgba(0,0,0,0.8)]"
           onError={(e) => {
             (e.target as HTMLImageElement).src =
-              '/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp';
+              '/anh-goc/media-tunglamhoaphuc/uploads/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.jpg';
           }}
         />
 
@@ -115,7 +117,7 @@ const QuanAmCard = React.memo(({ item, onSelect }: CardProps) => {
             {/* Center Circle with Logo (Nổi trên bề mặt, tiếp giáp sát đường kẻ) */}
             <div className="w-8 h-8 rounded-full border border-[#F2C14E] bg-[#1C120B] flex items-center justify-center mx-1.5 shadow-[0_0_12px_rgba(242,193,78,0.6)] z-30 shrink-0">
               <img width={128} height={128}
-                src="/images/icon-minh-hoa/GIEO THẺ QUAN ÂM LOGO.svg"
+                src={encodeURI('/images/icon-minh-hoa/GIEO THẺ QUAN ÂM LOGO.svg?v=2')}
                 alt=""
                 className="w-4 h-4 object-contain filter drop-shadow-[0_0_4px_rgba(242,193,78,0.9)]"
               />
@@ -268,7 +270,7 @@ export const QuanAm33Grid: FC = () => {
           {/* Standalone Logo above section title */}
           <div className="w-16 h-16 sm:w-20 sm:h-20 mb-2 flex items-center justify-center transform hover:scale-105 transition-transform duration-300">
             <img width={128} height={128}
-              src="/images/icon-minh-hoa/GIEO THẺ QUAN ÂM LOGO.svg"
+              src={encodeURI('/images/icon-minh-hoa/GIEO THẺ QUAN ÂM LOGO.svg?v=2')}
               alt="Gieo Quẻ Quan Âm"
               className="w-full h-full object-contain filter drop-shadow-[0_0_16px_rgba(242,193,78,0.95)]"
               onError={swapOnError(fitImage('/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/09-icon-minh-hoa/bieu-tuong-bao-tuong-phat-giao.webp', 160))}
@@ -319,7 +321,7 @@ export const QuanAm33Grid: FC = () => {
               {/* Logo icon màu nâu trầm đồng bộ */}
               <span className="w-5 h-5 flex items-center justify-center group-hover:rotate-12 transition-transform duration-300">
                 <img width={128} height={128}
-                  src="/images/icon-minh-hoa/GIEO THẺ QUAN ÂM LOGO.svg"
+                  src={encodeURI('/images/icon-minh-hoa/GIEO THẺ QUAN ÂM LOGO.svg?v=2')}
                   alt=""
                   className="w-full h-full object-contain filter brightness-0 sepia hue-rotate-[320deg] saturate-[600%]"
                 />

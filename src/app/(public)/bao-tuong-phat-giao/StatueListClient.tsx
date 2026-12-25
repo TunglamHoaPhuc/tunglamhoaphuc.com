@@ -391,10 +391,11 @@ function StatueItemCard({ statue, priority = false }: { statue: StatueListItem; 
           {/* TIÊU ĐỀ & KHU VỰC */}
           <div className="w-full flex flex-col items-center mt-1.5 shrink-0 px-1">
             <h3
-              className="text-[#F2C14E] text-base sm:text-lg font-bold tracking-wide uppercase group-hover:text-white transition-colors mb-0.5 line-clamp-2 text-center"
-              style={{ fontFamily: "var(--font-playfair), 'Playfair Display', serif" }}
+              className="text-[#F2C14E] text-base sm:text-lg font-normal tracking-wide uppercase group-hover:text-white transition-colors mb-0.5 line-clamp-2 text-center"
+              style={{ fontFamily: "'UTM Niagara', serif" }}
             >
-              {statue.name}
+              {/* NFC: tên lưu dạng tổ hợp dấu rời thì UTM Niagara thiếu chữ ậ, ệ và trình duyệt chèn phông khác. */}
+              {statue.name.normalize('NFC')}
             </h3>
 
             <p

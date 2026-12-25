@@ -98,7 +98,7 @@
 .tt-section--tint { background: var(--tt-tint); border-block: 1px solid var(--tt-line); }
 .tt-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; margin-bottom: 22px; }
 .tt-head__text { max-width: 680px; }
-.tt-eyebrow { display: inline-flex; align-items: center; margin-bottom: 10px; padding: 3px 10px; border: 1px dashed var(--tt-accent); border-radius: 4px; font-family: var(--tt-serif); font-size: 13px; font-weight: 400; letter-spacing: 0.14em; text-transform: uppercase; color: var(--tt-accent); background: rgba(242, 193, 78, 0.08); }
+.tt-eyebrow { display: inline-flex; align-items: center; margin-bottom: 10px; padding: 4px 11px; border-radius: 4px; font-family: var(--tt-serif); font-size: 13px; font-weight: 400; letter-spacing: 0.14em; text-transform: uppercase; color: var(--tt-accent); background: rgba(242, 193, 78, 0.08); }
 .tt-h2 { font-family: var(--tt-serif); font-size: clamp(24px, 3.4vw, 30px); line-height: 1.25; font-weight: 400; text-transform: uppercase; letter-spacing: 0.02em; color: var(--tt-accent-2); text-wrap: balance; }
 .tt-lead { margin-top: 8px; color: var(--tt-body); }
 

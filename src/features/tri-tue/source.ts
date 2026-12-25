@@ -5,6 +5,7 @@ import type { CategoryCount, ContentRepository, PostSummary, SeriesSummary } fro
 import { TRI_TUE_SECTION } from "@/lib/wisdom";
 import { KINDS, readFeatured, readHeader, readKindBlock, readReading, type Kind, type TriTueBlock } from "@/lib/tlhp-site/triTueSettings";
 import { buildTriTuePage, type TriTueInput, type TtPage } from "./model";
+import { missingBooks } from "./readable-books";
 
 export type SourcePage = { items: PostSummary[]; total: number; pageCount: number };
 
@@ -66,8 +67,10 @@ export async function loadTriTuePageFrom(source: TriTueSource): Promise<TtPage> 
 
 	const byKindEntries = await Promise.all(
 		KINDS.map(async (kind) => {
-			const [shown, all] = await Promise.all([source.posts({ kind, excludeSeriesParts: true, pageSize: MAX_ITEMS }), source.posts({ kind, pageSize: 1 })]);
-			return [kind, { items: shown.items, total: all.total }] as const;
+			// Sách: nạp cả danh sách để biết sách nào có trình đọc mà kho chưa có bài (missingBooks), cho kệ và số đếm khớp với trang con.
+			const [shown, all] = await Promise.all([source.posts({ kind, excludeSeriesParts: true, pageSize: kind === "book" ? PAGE_SIZE : MAX_ITEMS }), source.posts({ kind, pageSize: 1 })]);
+			const extra = kind === "book" ? missingBooks(shown.items) : [];
+			return [kind, { items: [...shown.items, ...extra], total: all.total + extra.length }] as const;
 		}),
 	);
 	const byKind = Object.fromEntries(byKindEntries) as TriTueInput["byKind"];

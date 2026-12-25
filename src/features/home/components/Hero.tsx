@@ -389,7 +389,7 @@ export const Hero: FC<{ hero: HomeHero }> = ({ hero }) => {
 
           {/* 4. ĐĂNG KÝ CỘNG TU */}
           <Link prefetch={false}
-            href="/dong-chay-hoang-phap"
+            href="/lich-tu-hoc"
             className="min-h-11 px-2 md:px-5 py-2 md:py-2.5 rounded-full text-[11px] md:text-xs font-bold uppercase tracking-normal md:tracking-wider flex flex-col md:flex-row items-center justify-center gap-1 md:gap-2 text-center transition-all hover:scale-105 md:whitespace-nowrap flex-shrink-0"
             style={{
               background: "rgba(42,29,20,0.85)",

@@ -44,22 +44,22 @@ export const BaoThapGrid: FC = () => {
             {/* Content Container */}
             <div className="relative z-10 w-full max-w-4xl mx-auto space-y-3 sm:space-y-4 px-4">
               <span
-                style={{ fontFamily: "var(--font-playfair), 'Playfair Display', serif" }}
-                className="text-2xl sm:text-3xl font-normal text-[#e3d2c1] block tracking-wide opacity-90 italic"
+                style={{ fontFamily: "'UTM Niagara', serif" }}
+                className="text-2xl sm:text-3xl font-normal text-[#e3d2c1] block tracking-wide opacity-90"
               >
                 Sơ đồ 2D tương tác
               </span>
 
               <h2
-                style={{ fontFamily: "var(--font-playfair), 'Playfair Display', 'Cinzel', serif" }}
-                className="text-2xl sm:text-4xl lg:text-5xl font-bold text-[#ffde59] uppercase tracking-wide drop-shadow-[0_2px_20px_rgba(255,222,89,0.7)] py-1 leading-tight"
+                style={{ fontFamily: "'UTM Niagara', serif" }}
+                className="text-2xl sm:text-4xl lg:text-5xl font-normal text-[#ffde59] uppercase tracking-wide drop-shadow-[0_2px_20px_rgba(255,222,89,0.7)] py-1 leading-tight"
               >
                 BẢO THÁP VẠN PHẬT XÁ LỢI HÒA BÌNH
               </h2>
 
               <p
-                style={{ fontFamily: "var(--font-playfair), 'Playfair Display', serif" }}
-                className="text-base sm:text-xl font-medium text-[#f2cc8f] tracking-widest uppercase py-1 max-w-3xl mx-auto leading-relaxed drop-shadow-md"
+                style={{ fontFamily: "'UTM Niagara', serif" }}
+                className="text-base sm:text-xl font-normal text-[#f2cc8f] tracking-widest uppercase py-1 max-w-3xl mx-auto leading-relaxed drop-shadow-md"
               >
                 NƠI TINH HOA HỘI TỤ
               </p>

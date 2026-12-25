@@ -6,6 +6,8 @@
 /* Cỡ chữ dễ đọc hơn trang Trí Tuệ cho Phật tử lớn tuổi: nút và dải báo 16px, nhãn phụ không dưới 14px. */
 .kt-root .tt-h2 { font-size: clamp(28px, 3.4vw, 34px); overflow-wrap: anywhere; }
 .kt-root .tt-eyebrow, .kt-root .tt-sub-info, .kt-root .tt-sub-step small { font-size: 14px; }
+/* Trang Trí Tuệ đã bỏ viền nhãn (RV-21.3); nhãn khóa tu giữ viền như cũ. */
+.kt-root .tt-eyebrow { padding: 3px 10px; border: 1px dashed var(--tt-accent); }
 .kt-root .tt-preview, .kt-root .tt-btn, .kt-root .tt-sub-step strong { font-size: 16px; }
 /* Bỏ chữ trượt của nút: bản chữ thứ hai bị trình đọc màn hình đọc lặp, và khung 1.1em cắt mất dấu tiếng Việt. */
 .kt-root .tt-btn__text { height: auto; overflow: visible; }

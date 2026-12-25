@@ -88,8 +88,8 @@ export function TaiNguyenLienQuanCompact({
           <span>Knowledge Hub</span>
         </div>
         <h3
-          style={{ fontFamily: "'UTM Niagara', var(--font-playfair), 'Playfair Display', serif" }}
-          className="text-3xl sm:text-4xl font-bold text-[#FFDE59] uppercase tracking-wide drop-shadow-md"
+          style={{ fontFamily: "'UTM Niagara', serif" }}
+          className="text-3xl sm:text-4xl font-normal text-[#FFDE59] uppercase tracking-wide drop-shadow-md"
         >
           TÀI NGUYÊN LIÊN QUAN
         </h3>

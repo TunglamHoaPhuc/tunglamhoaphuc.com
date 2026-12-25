@@ -36,8 +36,8 @@ export function ReferenceBooksSection({ books = [] }: ReferenceBooksSectionProps
             </div>
             <div>
               <h4
-                style={{ fontFamily: "'UTM Niagara', var(--font-playfair), 'Playfair Display', serif" }}
-                className="text-xl sm:text-2xl font-bold uppercase tracking-wider text-[#FFDE59] drop-shadow-sm"
+                style={{ fontFamily: "'UTM Niagara', serif" }}
+                className="text-xl sm:text-2xl font-normal uppercase tracking-wider text-[#FFDE59] drop-shadow-sm"
               >
                 NGUỒN THAM KHẢO
               </h4>
@@ -74,8 +74,8 @@ export function ReferenceBooksSection({ books = [] }: ReferenceBooksSectionProps
                 {/* Book Info */}
                 <div className="flex-1 min-w-0 pr-2">
                   <h5
-                    style={{ fontFamily: "'UTM Niagara', var(--font-playfair), 'Playfair Display', serif" }}
-                    className="text-base sm:text-lg font-bold text-[#FFDE59] uppercase tracking-wide line-clamp-1 group-hover:text-amber-300 transition-colors"
+                    style={{ fontFamily: "'UTM Niagara', serif" }}
+                    className="text-base sm:text-lg font-normal text-[#FFDE59] uppercase tracking-wide line-clamp-1 group-hover:text-amber-300 transition-colors"
                     title={book.title}
                   >
                     {book.title}

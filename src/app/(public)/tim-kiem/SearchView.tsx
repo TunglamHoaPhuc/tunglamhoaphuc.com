@@ -132,7 +132,7 @@ export default function SearchView({ query, results }: { query: SearchQuery; res
                 name="q"
                 defaultValue={query.q}
                 maxLength={100}
-                placeholder="Ví dụ: niệm Phật, Vu Lan, Quan Âm"
+                placeholder="Ví dụ: niệm Phật"
                 autoComplete="off"
                 enterKeyHint="search"
                 className="flex-1 min-w-0 min-h-12 rounded-full border border-[#F2C14E]/50 bg-[#1A120B] px-5 text-base text-[#e3d2c1] placeholder:text-[#e3d2c1]/50 focus:outline-2 focus:outline-[#F2C14E]"

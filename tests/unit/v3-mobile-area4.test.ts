@@ -76,14 +76,13 @@ test('nút đóng/chuyển ảnh của hộp phóng to có vùng chạm 44 px tr
   }
 });
 
-test('SubNavbar: giữ trên điện thoại, có Mục lục, chừa chỗ cho logo đầu trang, ẩn khi cuộn chỉ từ md', () => {
+test('SubNavbar: giữ trên điện thoại, có Mục lục, chừa chỗ cho logo đầu trang, không hiện từ md', () => {
   const text = read('src/components/tong-chi-tu-hoc/SubNavbar.tsx');
   assert.ok(!/isScrolled \? 'opacity-0/.test(text), 'ẩn khi cuộn trên mọi màn hình');
-  assert.ok(/md:opacity-0 md:-translate-y-full md:pointer-events-none/.test(text));
   assert.ok(/aria-label="Mục lục trang"/.test(text));
   assert.ok(/pl-\[9\.5rem\]/.test(text), 'thiếu chỗ chừa cho logo đầu trang (rộng đến 146 px)');
-  assert.ok(/hidden md:flex flex-1/.test(text), 'dải chấm điều hướng ngang chỉ từ md');
-  assert.ok(/sticky md:static/.test(text));
+  assert.ok(!/hidden md:(flex|block)/.test(text), 'còn phần chỉ dành cho máy tính');
+  assert.ok(/sticky md:hidden/.test(text));
 });
 
 test('trang chi tiết không dịch nội dung 48 px khi cuộn trên điện thoại, và vùng bọc không giữ sticky bằng overflow-x-hidden', () => {

@@ -4,11 +4,12 @@
 import type { Metadata } from 'next';
 import JsonLd from '@/components/public/JsonLd';
 import { HoldingNote } from '@/features/khoa-tu/HoldingNote';
+import { entryEnded } from '@/lib/calendar/calendar-entry';
 import { allArticles } from '@/lib/dong-chay';
 import { holdingOfItem } from '@/lib/event-series/source';
 import { relatedForEvent } from '@/lib/schedule-detail';
 import { eventJsonLdFor } from '@/lib/v3-jsonld';
-import { liveScheduleDetail } from '@/lib/v3-live';
+import { liveCalendarEntry, liveScheduleDetail } from '@/lib/v3-live';
 import { notFoundOrMoved } from '@/lib/v3-redirect';
 import { scheduleMetadataFor } from '@/lib/v3-seo';
 import ScheduleDetailClient from './ScheduleDetailClient';
@@ -32,10 +33,11 @@ export default async function ScheduleDetailPage({ params }: { params: Promise<{
   const event = await liveScheduleDetail(slug);
   if (!event) return notFoundOrMoved(`/lich-tu-hoc/${slug}`);
   const holding = holdingOfItem('event', event.id);
+  const calendarEntry = await liveCalendarEntry(event.id);
   return (
     <>
       <JsonLd data={await eventJsonLdFor(slug)} />
-      <ScheduleDetailClient eventInfo={event} smartRelatedArticles={relatedForEvent(event, await allArticles())} extra={<HoldingNote holding={await holding} />} />
+      <ScheduleDetailClient eventInfo={event} smartRelatedArticles={relatedForEvent(event, await allArticles())} extra={<HoldingNote holding={await holding} />} calendarEntry={calendarEntry} calendarEnded={calendarEntry !== null && entryEnded(calendarEntry)} />
     </>
   );
 }
