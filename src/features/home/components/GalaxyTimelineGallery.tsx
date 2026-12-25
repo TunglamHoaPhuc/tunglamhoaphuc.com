@@ -2,6 +2,8 @@
 
 import { FC, useState } from "react";
 import { X, Volume2, ArrowLeft } from "lucide-react";
+import { BanPhimLopPhu } from "@/components/common/BanPhimLopPhu";
+import { PHIM_BAM } from "@/components/common/phimBam";
 import { C } from "@/config/theme";
 import { fitImage } from "@/utils/image";
 
@@ -156,6 +158,7 @@ const GalaxyTimelineGallery: FC<GalaxyTimelineGalleryProps> = ({ onClose }) => {
       id="kho-anh-tu-lieu"
       className="fixed inset-0 z-[100] w-full h-full min-h-screen overflow-y-auto bg-[#0d0a06] text-[#e3d2c1] flex flex-col justify-start animate-in fade-in duration-300"
     >
+      <BanPhimLopPhu onClose={onClose} />
       {/* ── Thanh Tiêu Đề Dính Đỉnh Có Nút Back ── */}
       <div className="sticky top-0 z-50 bg-[#1a0f08]/95 backdrop-blur-md border-b border-[#f2cc8f]/20 px-6 py-4 flex items-center justify-between shadow-2xl">
         <button
@@ -354,6 +357,7 @@ const GalaxyTimelineGallery: FC<GalaxyTimelineGalleryProps> = ({ onClose }) => {
                       {group.imgs.map((src, pIdx) => !failedImgs.has(src) && (
                         <div
                           key={pIdx}
+                          {...PHIM_BAM}
                           onClick={() => setLightboxImg(src)}
                           className="relative h-24 sm:h-28 rounded-lg overflow-hidden border border-[#f2cc8f]/30 hover:border-[#ffde59] group/img cursor-pointer transition-all duration-300 shadow-md"
                         >
@@ -381,10 +385,12 @@ const GalaxyTimelineGallery: FC<GalaxyTimelineGalleryProps> = ({ onClose }) => {
           onClick={() => setLightboxImg(null)}
           className="fixed inset-0 z-[200] bg-black/90 backdrop-blur-md flex items-center justify-center p-4 cursor-pointer animate-in fade-in duration-200"
         >
+          <BanPhimLopPhu onClose={() => setLightboxImg(null)} />
           <div className="relative max-w-4xl max-h-[85vh] rounded-2xl overflow-hidden border border-[#f2cc8f]/50 shadow-2xl">
             <img src={fitImage(lightboxImg, 1920)} alt="Ảnh Phóng To" onError={() => markFailed(lightboxImg)} className="w-full h-full object-contain" />
             <button
               onClick={() => setLightboxImg(null)}
+              aria-label="Đóng"
               className="absolute top-4 right-4 w-10 h-10 rounded-full bg-black/70 text-[#ffde59] border border-[#f2cc8f]/40 flex items-center justify-center cursor-pointer hover:scale-110 transition-all"
             >
               <X className="w-5 h-5" />

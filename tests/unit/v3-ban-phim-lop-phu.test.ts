@@ -26,7 +26,6 @@ const NOT_POPUPS = new Set([
 	"components/van-hoa-viet-nam/VanHoaScrollytelling.tsx",
 	"components/gioi-thieu/TieuSuSuToOdysseyView.tsx", // dùng <dialog>; bản không phải dialog chỉ có ở chế độ trình chiếu LED
 	"features/universe/components/TuAnFlipbook.tsx", // chế độ toàn màn hình của chính khung sách
-	"features/home/components/GalaxyTimelineGallery.tsx",
 	"components/tong-chi-tu-hoc/TongChiArticleSwitcherModal.tsx",
 	"features/home/components/heritage/HeritageStoryLightbox.tsx",
 	"features/statues/components/BuddhistArtGallery.tsx",
