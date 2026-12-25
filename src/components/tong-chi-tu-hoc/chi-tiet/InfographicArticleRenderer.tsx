@@ -458,8 +458,8 @@ function TamQuyThreeJewelsGrid({ onKeywordClick }: { onKeywordClick: (kw: string
           <span>Infographic • Ba Viên Ngọc Quý Của Thế Gian</span>
         </span>
         <h4
-          style={{ fontFamily: "'UTM Niagara', var(--font-playfair), 'Playfair Display', serif" }}
-          className="text-2xl sm:text-3xl md:text-4xl font-bold text-[#FFE5A3] mt-2 tracking-wider uppercase"
+          style={{ fontFamily: "'UTM Niagara', serif" }}
+          className="text-2xl sm:text-3xl md:text-4xl font-normal text-[#FFE5A3] mt-2 tracking-wider uppercase"
         >
           QUY Y TAM BẢO &amp; BA ÂN ĐỨC NÂNG ĐỠ
         </h4>
@@ -534,8 +534,8 @@ function TamBaoInnerOuterBranch({ onKeywordClick }: { onKeywordClick: (kw: strin
           <span>Infographic • Nhị Thể Tam Bảo</span>
         </span>
         <h4
-          style={{ fontFamily: "'UTM Niagara', var(--font-playfair), 'Playfair Display', serif" }}
-          className="text-2xl sm:text-3xl md:text-4xl font-bold text-[#FFE5A3] mt-2 tracking-wider uppercase"
+          style={{ fontFamily: "'UTM Niagara', serif" }}
+          className="text-2xl sm:text-3xl md:text-4xl font-normal text-[#FFE5A3] mt-2 tracking-wider uppercase"
         >
           TAM BẢO BÊN NGOÀI &amp; TAM BẢO NƠI TỰ THÂN
         </h4>
@@ -715,8 +715,8 @@ function TamBaoInDailyLifeGrid() {
           <span>Thực Tại Hiện Tiền • Tam Bảo Trong Mái Ấm</span>
         </span>
         <h4
-          style={{ fontFamily: "'UTM Niagara', var(--font-playfair), 'Playfair Display', serif" }}
-          className="text-2xl sm:text-3xl md:text-4xl font-bold text-[#FFE5A3] mt-2 tracking-wider uppercase"
+          style={{ fontFamily: "'UTM Niagara', serif" }}
+          className="text-2xl sm:text-3xl md:text-4xl font-normal text-[#FFE5A3] mt-2 tracking-wider uppercase"
         >
           TAM BẢO HIỆN DIỆN TRONG ĐỜI SỐNG GIA ĐÌNH
         </h4>
@@ -821,8 +821,8 @@ function TamQuyDailyPracticesGrid() {
           <span>Hành Trì Hằng Ngày • Nuôi Dưỡng Đức Tin</span>
         </span>
         <h4
-          style={{ fontFamily: "'UTM Niagara', var(--font-playfair), 'Playfair Display', serif" }}
-          className="text-2xl sm:text-3xl md:text-4xl font-bold text-[#FFE5A3] mt-2 tracking-wider uppercase"
+          style={{ fontFamily: "'UTM Niagara', serif" }}
+          className="text-2xl sm:text-3xl md:text-4xl font-normal text-[#FFE5A3] mt-2 tracking-wider uppercase"
         >
           SÁU PHƯƠNG PHÁP THỰC TẬP TAM QUY MỖI NGÀY
         </h4>
@@ -1531,8 +1531,8 @@ export function InfographicArticleRenderer({
           {sec.heading && (
             <div className="text-center pt-2 pb-1">
               <h3
-                style={{ fontFamily: "'UTM Niagara', var(--font-playfair), 'Playfair Display', serif" }}
-                className="text-2xl sm:text-3xl md:text-4xl font-bold text-[#FFDE59] tracking-wider uppercase drop-shadow-md"
+                style={{ fontFamily: "'UTM Niagara', serif" }}
+                className="text-2xl sm:text-3xl md:text-4xl font-normal text-[#FFDE59] tracking-wider uppercase drop-shadow-md"
               >
                 {sec.heading}
               </h3>
@@ -1545,7 +1545,7 @@ export function InfographicArticleRenderer({
           {sec.quote && (
             <div className="my-6 max-w-2xl mx-auto text-center space-y-2.5 p-6 sm:p-7 rounded-3xl bg-gradient-to-br from-[#452D1D]/95 via-[#553621]/90 to-[#321B0E]/95 border-2 border-[#F2C14E]/70 shadow-[0_0_30px_rgba(242,193,78,0.22)]">
               <div 
-                style={{ fontFamily: "var(--font-montserrat), 'Montserrat', 'UTM Avo', sans-serif" }}
+                style={{ fontFamily: "'UTM Avo', 'Montserrat', sans-serif" }}
                 className="text-base sm:text-lg md:text-xl font-semibold italic text-[#FFE5A3] leading-relaxed sm:leading-loose whitespace-pre-line tracking-wide"
               >
                 “{highlightText(sec.quote.replace(/^[“"”\s]+|[“"”\s]+$/g, ''), popups, onKeywordClick)}”
@@ -1565,7 +1565,7 @@ export function InfographicArticleRenderer({
                 return (
                   <div key={elIdx} className="my-6 max-w-2xl mx-auto text-center space-y-2.5 p-6 sm:p-7 rounded-3xl bg-gradient-to-br from-[#452D1D]/95 via-[#553621]/90 to-[#321B0E]/95 border-2 border-[#F2C14E]/70 shadow-[0_0_30px_rgba(242,193,78,0.22)]">
                     <div 
-                      style={{ fontFamily: "var(--font-montserrat), 'Montserrat', 'UTM Avo', sans-serif" }}
+                      style={{ fontFamily: "'UTM Avo', 'Montserrat', sans-serif" }}
                       className="text-base sm:text-lg md:text-xl font-semibold italic text-[#FFE5A3] leading-relaxed sm:leading-loose whitespace-pre-line tracking-wide"
                     >
                       “{highlightText(el.quote.replace(/^[“"”\s]+|[“"”\s]+$/g, ''), popups, onKeywordClick)}”
@@ -1761,7 +1761,7 @@ export function InfographicArticleRenderer({
           {(() => {
             const badge = (
               <span
-                style={{ fontFamily: "var(--font-montserrat), 'Montserrat', 'UTM Avo', sans-serif" }}
+                style={{ fontFamily: "'UTM Avo', 'Montserrat', sans-serif" }}
                 className="text-sm sm:text-base font-bold italic text-[#F2C14E] group-hover:text-[#ffde59] transition-colors tracking-wide"
               >
                 {author.replace(/[—–]/g, '-')}
@@ -1785,7 +1785,7 @@ export function InfographicArticleRenderer({
           <div className="w-full h-[1px] bg-gradient-to-r from-transparent via-[#F2C14E]/30 to-transparent mb-10" />
           <div className="max-w-2xl mx-auto text-center space-y-2.5">
             <p 
-              style={{ fontFamily: "var(--font-montserrat), 'Montserrat', 'UTM Avo', sans-serif" }}
+              style={{ fontFamily: "'UTM Avo', 'Montserrat', sans-serif" }}
               className="text-base sm:text-lg md:text-xl font-semibold italic text-[#FFE5A3] leading-relaxed tracking-wide whitespace-pre-line"
             >
               {highlightText(endQuote.text, popups, onKeywordClick)}

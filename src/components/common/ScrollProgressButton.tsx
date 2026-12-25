@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { ArrowUp } from "lucide-react";
 import { bottomOffsetFor, scrollPercent, shouldShowScrollButton } from "@/lib/scroll-progress";
 
 const SIZE = 40;
@@ -12,17 +13,15 @@ const BASE_BOTTOM = 20; // khớp bottom-5 của các nút nổi khác
 
 /**
  * Nút tròn nhỏ ở góc dưới phải: vòng cung vàng chạy quanh viền theo phần trăm đã cuộn,
- * số % ở giữa, bấm để cuộn mượt lên đầu trang. Gắn một lần ở layout gốc nên có ở mọi trang; chỉ hiện khi trang cuộn được và đã cuộn quá một khoảng nhỏ.
+ * mũi tên lên ở giữa, bấm để cuộn mượt lên đầu trang. Gắn một lần ở layout gốc nên có ở mọi trang; chỉ hiện khi trang cuộn được và đã cuộn quá một khoảng nhỏ.
  * Phần tử cố định khác ở góc dưới (đánh dấu data-fab-avoid) được tránh bằng cách đẩy nút lên cao hơn.
  */
 export default function ScrollProgressButton() {
   const pathname = usePathname();
   const [visible, setVisible] = useState(false);
-  const [percent, setPercent] = useState(0);
   const btnRef = useRef<HTMLButtonElement>(null);
   const arcRef = useRef<SVGCircleElement>(null);
   const frame = useRef(0);
-  const lastPercent = useRef(-1);
   const lastVisible = useRef(false);
 
   const update = useCallback(() => {
@@ -33,10 +32,6 @@ export default function ScrollProgressButton() {
     const show = shouldShowScrollButton(y, doc.scrollHeight, window.innerHeight);
 
     arcRef.current?.style.setProperty("stroke-dashoffset", String(CIRC * (1 - p / 100)));
-    if (p !== lastPercent.current) {
-      lastPercent.current = p;
-      setPercent(p);
-    }
     if (show !== lastVisible.current) {
       lastVisible.current = show;
       setVisible(show);
@@ -86,7 +81,7 @@ export default function ScrollProgressButton() {
       onClick={toTop}
       tabIndex={visible ? 0 : -1}
       aria-hidden={!visible}
-      aria-label={`Cuộn lên đầu trang, đã đọc ${percent}%`}
+      aria-label="Lên đầu trang"
       title="Lên đầu trang"
       className={`fixed right-3 md:right-5 z-40 grid h-11 w-11 place-items-center rounded-full cursor-pointer bottom-[calc(1.25rem+env(safe-area-inset-bottom,0px)+var(--fab-extra,0px))] transition-[opacity,transform] duration-300 motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFDE59] focus-visible:ring-offset-2 focus-visible:ring-offset-[#2A1D14] ${
         visible ? "opacity-100 translate-y-0" : "pointer-events-none opacity-0 translate-y-2"
@@ -111,12 +106,7 @@ export default function ScrollProgressButton() {
             strokeDashoffset={CIRC}
           />
         </svg>
-        <span
-          style={{ fontFamily: "'UTM Avo', sans-serif" }}
-          className="relative text-[11px] font-bold leading-none tabular-nums text-[#ffde59]"
-        >
-          {percent}%
-        </span>
+        <ArrowUp className="relative h-5 w-5 text-[#ffde59]" strokeWidth={2.5} aria-hidden="true" />
       </span>
     </button>
   );

@@ -79,10 +79,11 @@ const StatueCard = React.memo(({ statue }: StatueCardProps) => {
           {/* TIÊU ĐỀ & SUBTITLE */}
           <div className="w-full flex flex-col items-center mt-1.5 shrink-0 px-1">
             <h3
-              className="text-[#F2C14E] text-base sm:text-lg font-bold tracking-wide uppercase group-hover:text-white transition-colors mb-0.5 line-clamp-2 text-center"
-              style={{ fontFamily: "var(--font-playfair), 'Playfair Display', serif" }}
+              className="text-[#F2C14E] text-base sm:text-lg font-normal tracking-wide uppercase group-hover:text-white transition-colors mb-0.5 line-clamp-2 text-center"
+              style={{ fontFamily: "'UTM Niagara', serif" }}
             >
-              {statue.name}
+              {/* NFC: tên lưu dạng tổ hợp dấu rời thì UTM Niagara thiếu chữ ậ, ệ và trình duyệt chèn phông khác. */}
+              {statue.name.normalize('NFC')}
             </h3>
 
             {statue.subtitle && (
@@ -177,8 +178,8 @@ export const StatueCollectionGrid: FC<StatueCollectionGridProps> = ({
             </div>
 
             <h2
-              style={{ fontFamily: "var(--font-playfair), 'Playfair Display', serif" }}
-              className="text-2xl sm:text-3xl md:text-4xl font-bold text-[#ffde59] uppercase tracking-normal drop-shadow-[0_0_18px_rgba(255,222,89,0.8)] whitespace-nowrap px-4 sm:px-6 md:px-8"
+              style={{ fontFamily: "'UTM Niagara', serif" }}
+              className="text-2xl sm:text-3xl md:text-4xl font-normal text-[#ffde59] uppercase tracking-normal drop-shadow-[0_0_18px_rgba(255,222,89,0.8)] whitespace-nowrap px-4 sm:px-6 md:px-8"
             >
               BẢO TƯỢNG PHẬT GIÁO - {areaTitle}
             </h2>

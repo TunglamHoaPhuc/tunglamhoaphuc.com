@@ -106,9 +106,17 @@ export default function DongChayDetailClient({ article, relatedArticlesFormatted
       {/* ── 2. HERO BANNER HOẶC THÔNG BÁO BÀI VIẾT ĐÃ GỠ BỎ ── */}
       <div className={`w-full transition-all duration-500 ${isScrolled ? 'pl-4 md:pl-24' : 'pl-4'} pr-4 md:pr-12`}>
         <>
-            {/* Breadcrumb & Nút Quay Lại Đầu Trang */}
-            <div className="max-w-5xl mx-auto pt-3 pb-2 flex flex-wrap items-center justify-between gap-3 text-sm md:text-sm">
-              <div className="flex flex-wrap items-center gap-x-2 text-[#FFE5A3]/80 min-w-0">
+            <HeroBanner
+              id="overview"
+              bannerUrl={article.bannerUrl || article.thumbnailUrl}
+              bannerPosition={article.bannerPosition || article.thumbnailPosition || 'center 50%'}
+              title={article.title}
+              subtitle={article.subtitle || 'TÙNG LÂM HÒA PHÚC'}
+            />
+
+            {/* Đường dẫn và nút Quay lại: dưới ảnh bìa như trang Trí Tuệ, để logo đầu trang không đè lên. */}
+            <div className="max-w-5xl mx-auto pt-4 pb-2 flex flex-wrap items-center justify-between gap-3 text-sm md:text-sm">
+              <nav aria-label="Đường dẫn" className="flex flex-wrap items-center gap-x-2 text-[#FFE5A3]/80 min-w-0">
                 <Link href="/" className="hover:text-[#F2C14E] transition-colors flex items-center gap-1 py-3 sm:py-0">
                   <span>Trang Chủ</span>
                 </Link>
@@ -118,7 +126,7 @@ export default function DongChayDetailClient({ article, relatedArticlesFormatted
                 </Link>
                 <span className="text-[#F2C14E]/50">/</span>
                 <span className="text-[#F2C14E] font-medium truncate max-w-[40vw] sm:max-w-xs md:max-w-md">{article.title}</span>
-              </div>
+              </nav>
 
               <Link
                 href="/dong-chay-hoang-phap"
@@ -128,14 +136,6 @@ export default function DongChayDetailClient({ article, relatedArticlesFormatted
                 <span className="min-w-0">Quay lại Dòng Chảy Hoằng Pháp</span>
               </Link>
             </div>
-
-            <HeroBanner
-              id="overview"
-              bannerUrl={article.bannerUrl || article.thumbnailUrl}
-              bannerPosition={article.bannerPosition || article.thumbnailPosition || 'center 50%'}
-              title={article.title}
-              subtitle={article.subtitle || 'TÙNG LÂM HÒA PHÚC'}
-            />
 
         {/* ── 3. NỘI DUNG BÀI VIẾT & CÁC KHỐI CHUẨN 100% TỪ TÔNG CHỈ TU HỌC ── */}
         <main className="max-w-5xl mx-auto pt-4 pb-16 space-y-16 w-full">

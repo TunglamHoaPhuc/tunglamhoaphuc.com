@@ -58,7 +58,7 @@ export const VerticalAnchorNav: FC<VerticalAnchorNavProps> = ({
     return () => observer.disconnect();
   }, []);
 
-  // Theo dõi vị trí cuộn và mục đang xem. Thanh này chỉ hiện từ md trở lên (hidden md:flex) nên trên điện thoại không gắn bộ nghe cuộn.
+  // Theo dõi vị trí cuộn và mục đang xem. Thanh này chỉ hiện từ 1536 px (hidden 2xl:flex): hẹp hơn thì lề trái không đủ chỗ và nó đè lên chữ. Trên điện thoại không gắn bộ nghe cuộn.
   // Mỗi khung hình đọc vị trí một lần (requestAnimationFrame); state chỉ đổi khi giá trị đổi, nên cuộn không làm dựng lại thành phần.
   useEffect(() => {
     const wide = window.matchMedia("(min-width: 768px)");
@@ -138,7 +138,7 @@ export const VerticalAnchorNav: FC<VerticalAnchorNavProps> = ({
 
   return (
     <aside
-      className={`fixed top-1/2 -translate-y-1/2 z-50 hidden md:flex flex-col items-center gap-3 transition-opacity duration-300 ${positionClass} ${
+      className={`fixed top-1/2 -translate-y-1/2 z-50 hidden 2xl:flex flex-col items-center gap-3 transition-opacity duration-300 ${positionClass} ${
         isVisible
           ? "opacity-100 translate-x-0"
           : `opacity-0 ${translateOffClass} pointer-events-none`
@@ -190,7 +190,7 @@ export const VerticalAnchorNav: FC<VerticalAnchorNavProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => handleScrollToSection(item.id)}
-                className="group relative flex items-center justify-center p-2 focus:outline-none cursor-pointer z-10"
+                className="group relative flex items-center justify-center p-2 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[#FFDE59] cursor-pointer z-10"
                 aria-label={item.label}
               >
                 {/* Chấm tròn */}
@@ -198,11 +198,11 @@ export const VerticalAnchorNav: FC<VerticalAnchorNavProps> = ({
                   className={`block rounded-full transition-all duration-300 ${
                     isActive
                       ? "w-3.5 h-3.5 bg-[#F2C14E] shadow-[0_0_12px_#F2C14E] scale-110 ring-2 ring-[#F2C14E]/50"
-                      : "w-2 h-2 bg-[#8c6d53]/70 group-hover:bg-[#F2C14E] group-hover:scale-125"
+                      : "w-2 h-2 bg-[#8c6d53]/70 group-hover:bg-[#F2C14E] group-hover:scale-125 group-focus-visible:bg-[#F2C14E]"
                   }`}
                 />
 
-                {/* Thẻ tên Section (Tooltip Badge) */}
+                {/* Thẻ tên Section (Tooltip Badge). Tên mục đang xem chỉ hiện sẵn từ 1760 px; hẹp hơn thì nó đè lên chữ của khối, nên chỉ hiện khi rê chuột hoặc khi chọn bằng bàn phím. */}
                 <span
                   style={{ fontFamily: "'UTM Niagara', sans-serif" }}
                   className={`absolute ${
@@ -211,8 +211,8 @@ export const VerticalAnchorNav: FC<VerticalAnchorNavProps> = ({
                       : "left-full ml-3 origin-left"
                   } px-3 py-1 rounded-md bg-[#21140b]/95 border border-[#F2C14E]/50 text-base sm:text-lg whitespace-nowrap shadow-xl backdrop-blur-md pointer-events-none transition-all duration-300 transform ${
                     isActive
-                      ? "opacity-100 translate-x-0 text-[#F2C14E] drop-shadow-[0_0_6px_rgba(242,193,78,0.4)]"
-                      : `opacity-0 ${tooltipOffset} text-[#c9b896] group-hover:opacity-100 group-hover:translate-x-0 group-hover:text-[#F2C14E]`
+                      ? "opacity-0 min-[1760px]:opacity-100 group-hover:opacity-100 group-focus-visible:opacity-100 translate-x-0 text-[#F2C14E] drop-shadow-[0_0_6px_rgba(242,193,78,0.4)]"
+                      : `opacity-0 ${tooltipOffset} text-[#c9b896] group-hover:opacity-100 group-hover:translate-x-0 group-hover:text-[#F2C14E] group-focus-visible:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:text-[#F2C14E]`
                   }`}
                 >
                   {item.label}
