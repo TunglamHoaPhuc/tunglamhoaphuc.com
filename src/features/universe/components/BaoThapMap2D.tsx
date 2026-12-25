@@ -31,6 +31,7 @@ import {
 } from '@/data/bao-thap-data';
 import { swapOnError, fitProps } from '@/features/universe/image-props';
 import { fitImage } from '@/utils/image';
+import { BanPhimLopPhu } from '@/components/common/BanPhimLopPhu';
 
 interface BaoThapMap2DProps {
   onClose: () => void;
@@ -276,6 +277,7 @@ export const BaoThapMap2D: FC<BaoThapMap2DProps> = ({ onClose }) => {
       onWheel={(e) => e.stopPropagation()}
       className="fixed inset-0 z-[200] w-full h-full bg-[#0D0907] text-[#E3D2C1] flex flex-col justify-start overflow-hidden select-none overscroll-contain animate-in fade-in duration-300"
     >
+      <BanPhimLopPhu />
       {/* ── HIDDEN YOUTUBE BACKGROUND MEDITATION MUSIC PLAYER (ID: V_hkbEVraSA) ── */}
       {isPlayingMusic && (
         <div className="absolute w-0 h-0 opacity-0 overflow-hidden pointer-events-none">
@@ -955,6 +957,7 @@ export const BaoThapMap2D: FC<BaoThapMap2DProps> = ({ onClose }) => {
             }
           }}
         >
+          <BanPhimLopPhu />
           <div
             className="relative max-w-4xl w-full rounded-3xl overflow-hidden border-2 border-[#F2C14E] bg-[#1C120B] p-4 sm:p-6 shadow-[0_0_80px_rgba(242,193,78,0.4)] flex flex-col items-center"
             onClick={(e) => e.stopPropagation()}

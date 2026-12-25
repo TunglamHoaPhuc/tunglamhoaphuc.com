@@ -640,7 +640,7 @@ export function getEventsForMonth(solarYear: number, solarMonth: number): Record
           timeSlot2Label: "Đêm Hoa Đăng Cầu Siêu",
           timeSlot2Time: "07:30 TỐI",
           color: "#DC2626",
-          imgUrl: "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/01-trang-chu/Đại lễ Vu Lan Báo Hiếu.JPG",
+          imgUrl: "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/01-trang-chu/-ai-le-Vu-Lan-Bao-Hieu-JPG.webp",
           isImportant: true,
         });
       }
@@ -664,7 +664,7 @@ export function getEventsForMonth(solarYear: number, solarMonth: number): Record
           timeSlot2Label: "Kinh hành Niệm Phật",
           timeSlot2Time: "02:00 CHIỀU",
           color: "#7C3AED",
-          imgUrl: "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/01-trang-chu/Pháp hội niệm Phật.jpg",
+          imgUrl: "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/01-trang-chu/Phap-hoi-niem-Phat.webp",
           isImportant: true,
         });
       } else if (lunar.day === 25) {
@@ -685,7 +685,7 @@ export function getEventsForMonth(solarYear: number, solarMonth: number): Record
           timeSlot2Label: "Pháp thoại & Hoàn Mãn",
           timeSlot2Time: "02:00 CHIỀU",
           color: "#7C3AED",
-          imgUrl: "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/01-trang-chu/Pháp hội niệm Phật.jpg",
+          imgUrl: "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/01-trang-chu/Phap-hoi-niem-Phat.webp",
           isImportant: true,
         });
       }
@@ -711,7 +711,7 @@ export function getEventsForMonth(solarYear: number, solarMonth: number): Record
         timeSlot2Label: "Đêm hội Hoa Đăng Di Đà",
         timeSlot2Time: "06:30 TỐI",
         color: "#DC2626",
-        imgUrl: "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/01-trang-chu/calendar_webp/month_12 - Vía Phật Di Đà.webp",
+        imgUrl: "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/01-trang-chu/calendar_webp/thang-12-via-phat-di-da.webp",
         isImportant: true,
       });
     }
@@ -735,7 +735,7 @@ export function getEventsForMonth(solarYear: number, solarMonth: number): Record
         timeSlot2Label: "Pháp thoại Ý Nghĩa",
         timeSlot2Time: "07:30 TỐI",
         color: "#DC2626",
-        imgUrl: "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/01-trang-chu/calendar_webp/month_01 - đức Bản Sư Thành Đạo.webp",
+        imgUrl: "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/01-trang-chu/calendar_webp/thang-01-duc-ban-su-thanh-dao.webp",
         isImportant: true,
       });
     }

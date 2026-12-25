@@ -108,3 +108,32 @@ test("lựa chọn đã nhớ: đúng thì dùng, hỏng hoặc lạ thì về m
 	assert.deepEqual(readPrefs('{"paper":"toi","size":20}'), { paper: "toi", size: 20 });
 	for (const raw of [null, "", "{", "null", "[]", '{"paper":"xanh","size":900}']) assert.deepEqual(readPrefs(raw), DEFAULT_PREFS, String(raw));
 });
+
+// ── Lỗi đã gặp khi có sách nhập từ admin ────────────────────────────────────
+
+test("chữ đậm, nghiêng, liên kết nằm giữa một từ không tách từ đó ra khi tìm", () => {
+	assert.equal(htmlText("<p><strong>N</strong>hững lời <em>dạ</em>y</p><p>Từ<a href=\"/x\"> bi</a></p>").replace(/\s+/g, " ").trim(), "Những lời dạy Từ bi");
+	const chapterOf = (html: string) => [chapter("a", htmlText(html))];
+	assert.equal(searchBook(chapterOf("<p><strong>N</strong>hững lời dạy</p>"), "những lời").total, 1);
+	assert.equal(searchBook(chapterOf("<p>Từ</p><p>bi</p>"), "từ bi").total, 1, "hai khối vẫn là hai từ");
+});
+
+test("tên chương của sách nhập cũng tìm được, không chỉ lời văn", () => {
+	const book = [{ href: "a", title: "Phát tâm Bồ đề", volume: "", text: "Lời mở đầu" }, { href: "b", title: "Lời kết", volume: "", text: "phát tâm bồ đề, phát tâm bồ đề" }];
+	const { hits, total } = searchBook(book, "phat tam bo de");
+	assert.equal(total, 2);
+	assert.deepEqual(hits.map((hit) => [hit.href, hit.match, hit.count]), [["a", "Phát tâm Bồ đề", 1], ["b", "phát tâm bồ đề", 2]]);
+	assert.equal(searchBook(book, "Phát Tâm Bồ Đề").total, 2);
+});
+
+test("mã ký tự HTML ngoài bảng Unicode không làm hỏng trang", () => {
+	assert.equal(htmlText("a&#99999999;b&#x110000;c&#55296;d"), "abcd");
+});
+
+test("kho tệp lỗi khi tải cả tệp: báo máy chủ bận để thử lại, không báo sai khoảng", async () => {
+	const down = { get: async () => { throw new Error("R2 lỗi"); }, head: async () => null } as never;
+	const response = await servePdf(PDF, "x", down, null);
+	assert.deepEqual([response.status, response.headers.get("cache-control")], [503, "no-store"]);
+	assert.equal((await servePdf(PDF, "x", down, "bytes=99-")).status, 416);
+	assert.equal((await servePdf(PDF, "x", down, "bytes=0-")).status, 503, "khoảng nằm trong tệp thì không phải lỗi của khoảng");
+});

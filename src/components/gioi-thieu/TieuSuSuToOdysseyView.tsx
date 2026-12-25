@@ -1419,7 +1419,7 @@ export function TieuSuSuToOdysseyView({ detail: topic, others }: Props) {
               <>
                 <Link
                   href="/gioi-thieu"
-                  className="absolute top-[106px] left-4 sm:top-20 sm:left-12 z-20 inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-1.5 min-h-11 sm:min-h-[38px] rounded-full border border-[#F2C14E]/45 bg-[#1C110A]/85 text-[#F2C14E] text-xs sm:text-xs font-bold uppercase tracking-widest hover:bg-[#F2C14E] hover:text-black transition-all shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFDE59]"
+                  className="absolute top-[106px] left-4 sm:top-20 sm:left-12 md:top-[140px] lg:top-[156px] z-20 inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-1.5 min-h-11 sm:min-h-[38px] rounded-full border border-[#F2C14E]/45 bg-[#1C110A]/85 text-[#F2C14E] text-xs sm:text-xs font-bold uppercase tracking-widest hover:bg-[#F2C14E] hover:text-black transition-all shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFDE59]"
                   style={{ opacity: Math.max(0.2, heroOpacity) }}
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />

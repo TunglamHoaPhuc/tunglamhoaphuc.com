@@ -30,7 +30,7 @@ export const THAP_NHI_DUOC_XOA_FULL_DATA: ThapNhiDuocXoaItem[] = [
     meaning: "Nhiếp phục mọi chướng ngại, bảo vệ hành giả chí tâm niệm Phật Dược Sư và ban bình an, hỷ lạc cho muôn dân.",
     source: "Kinh Dược Sư Bổn Nguyện Công Đức - Cổng Thông Tin Phật Giáo Việt Nam",
     fullHistoryHtml: "Cung Tỳ La Đại Tướng (Kumbhīra) đứng đầu trong 12 vị Dược Xoa đại tướng. Ngài là hóa thân của Đức Phật Di Lặc, tay cầm chày Kim Cang uy nghiêm, tượng trưng cho sức mạnh Từ Bi và Hỷ Lạc. Ngài chịu trách nhiệm hộ trì bình an, tai qua nạn khỏi cho những người sinh thuộc tuổi TÝ.",
-    imgUrl: "/images/bao_tuong_phat_giao/ho_phap_than_vuong/TUONG_CHINH/thap_nhi_duoc_xoa/cung_ty_la_dai_tuong.jpg"
+    imgUrl: "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/05-bao-tuong-phat-giao/ho_phap_than_vuong/tuong_chinh/thap_nhi_duoc_xoa/cung_ty_la_dai_tuong.webp"
   },
   {
     code: "DX02",
@@ -46,7 +46,7 @@ export const THAP_NHI_DUOC_XOA_FULL_DATA: ThapNhiDuocXoaItem[] = [
     meaning: "Sức mạnh Trí Tuệ Kim Cang đập tan vô minh, phiền não và nhiếp phục ma chướng.",
     source: "Kinh Dược Sư Bổn Nguyện Công Đức - Cổng Thông Tin Phật Giáo Việt Nam",
     fullHistoryHtml: "Phạt Chiệt La Đại Tướng (Vajra) mang biểu tượng Trí Tuệ Kim Cang bất biến, là hóa thân của Đại Thế Chí Bồ Tát. Ngài tay cầm bảo đao sắc bén bẻ gãy mọi mê lầm chướng duyên, là vị Thần hộ mệnh gia hộ bình an, kiên cường cho những người sinh thuộc tuổi SỬU.",
-    imgUrl: "/images/bao_tuong_phat_giao/ho_phap_than_vuong/TUONG_CHINH/thap_nhi_duoc_xoa/phat_chiet_la_dai_tuong.jpg"
+    imgUrl: "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/05-bao-tuong-phat-giao/ho_phap_than_vuong/tuong_chinh/thap_nhi_duoc_xoa/phat_chiet_la_dai_tuong.webp"
   },
   {
     code: "DX03",
@@ -62,7 +62,7 @@ export const THAP_NHI_DUOC_XOA_FULL_DATA: ThapNhiDuocXoaItem[] = [
     meaning: "Ánh sáng Diệu Trí xua tan bóng tối vô minh, mang dải năng lượng thanh tịnh giúp thân tâm định tĩnh.",
     source: "Kinh Dược Sư Bổn Nguyện Công Đức - Cổng Thông Tin Phật Giáo Việt Nam",
     fullHistoryHtml: "Mê Súy La Đại Tướng (Mihira) là hiện thân từ bi của Văn Thù Bồ Tát. Ngài tay cầm Kim Cang Trượng tỏa ánh sáng trăng rằm xua tan đêm tối mê lầm. Ngài đặc biệt phát nguyện bảo hộ, khai mở trí tuệ và bình an cho những người sinh thuộc tuổi DẦN.",
-    imgUrl: "/images/bao_tuong_phat_giao/ho_phap_than_vuong/TUONG_CHINH/thap_nhi_duoc_xoa/me_suy_la_dai_tuong.jpg"
+    imgUrl: "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/05-bao-tuong-phat-giao/ho_phap_than_vuong/tuong_chinh/thap_nhi_duoc_xoa/me_suy_la_dai_tuong.webp"
   },
   {
     code: "DX04",
@@ -94,7 +94,7 @@ export const THAP_NHI_DUOC_XOA_FULL_DATA: ThapNhiDuocXoaItem[] = [
     meaning: "Ngọn gió lành dẹp trừ dịch bệnh, giúp hành giả tinh tấn, nhanh chóng vượt qua chướng duyên.",
     source: "Kinh Dược Sư Bổn Nguyện Công Đức - Cổng Thông Tin Phật Giáo Việt Nam",
     fullHistoryHtml: "Át Ni La Đại Tướng (Anila) đại diện cho luồng gió biến chuyển diệu kỳ của Như Ý Luân Quán Âm Bồ Tát. Ngài giúp con người xua tan bệnh tật, hanh thông công danh sự nghiệp, là Thủ Hộ Thần che chở cho người sinh thuộc tuổi THÌN.",
-    imgUrl: "/images/bao_tuong_phat_giao/ho_phap_than_vuong/TUONG_CHINH/thap_nhi_duoc_xoa/at_ne_la_dai_tuong.jpg"
+    imgUrl: "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/05-bao-tuong-phat-giao/ho_phap_than_vuong/tuong_chinh/thap_nhi_duoc_xoa/at_ne_la_dai_tuong.webp"
   },
   {
     code: "DX06",
@@ -110,7 +110,7 @@ export const THAP_NHI_DUOC_XOA_FULL_DATA: ThapNhiDuocXoaItem[] = [
     meaning: "Nhiếp phục tâm tham lầm, dẹp trừ độc tố thân tâm, chuyển hóa khổ đau thành năng lượng chữa lành.",
     source: "Kinh Dược Sư Bổn Nguyện Công Đức - Cổng Thông Tin Phật Giáo Việt Nam",
     fullHistoryHtml: "Mã Hổ La Đại Tướng (Mahoraga) mang uy lực chữa lành vĩ đại từ Dược Vương Bồ Tát. Ngài tay cầm rìu Kim Cang dẹp trừ tâm độc và bệnh tật nguy hại, ban báu vật sức khỏe và che chở cho người sinh thuộc tuổi TỲ (Rắn).",
-    imgUrl: "/images/bao_tuong_phat_giao/ho_phap_than_vuong/TUONG_CHINH/thap_nhi_duoc_xoa/ma_ho_la_dai_tuong.jpg"
+    imgUrl: "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/05-bao-tuong-phat-giao/ho_phap_than_vuong/tuong_chinh/thap_nhi_duoc_xoa/ma_ho_la_dai_tuong.webp"
   },
   {
     code: "DX07",
@@ -126,7 +126,7 @@ export const THAP_NHI_DUOC_XOA_FULL_DATA: ThapNhiDuocXoaItem[] = [
     meaning: "Lòng từ bi bao la tựa hư không, ban phát phước thọ ấm no, che chở người hiền trước tai kiếp.",
     source: "Kinh Dược Sư Bổn Nguyện Công Đức - Cổng Thông Tin Phật Giáo Việt Nam",
     fullHistoryHtml: "Bà TỲ La Đại Tướng (Pāṇḍura) mang diệu dụng vô biên của Hư Không Tạng Bồ Tát. Ngài cầm cung tên Kim Cang bắn tan tai họa, giáng phước lành bình an, giúp người sinh thuộc tuổi NGỌ luôn dồi dào tài lộc và phước báu.",
-    imgUrl: "/images/bao_tuong_phat_giao/ho_phap_than_vuong/TUONG_CHINH/thap_nhi_duoc_xoa/ba_di_la_dai_tuong.jpg"
+    imgUrl: "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/05-bao-tuong-phat-giao/ho_phap_than_vuong/tuong_chinh/thap_nhi_duoc_xoa/ba_di_la_dai_tuong.webp"
   },
   {
     code: "DX08",
@@ -142,7 +142,7 @@ export const THAP_NHI_DUOC_XOA_FULL_DATA: ThapNhiDuocXoaItem[] = [
     meaning: "Ánh trăng trí tuệ dịu mát diệt trừ phiền não, soi đường chánh niệm cho người lạc lối.",
     source: "Kinh Dược Sư Bổn Nguyện Công Đức - Cổng Thông Tin Phật Giáo Việt Nam",
     fullHistoryHtml: "Chân Đạt La Đại Tướng (Indra) ví như ánh trăng vắt trong đêm oi bức, đại diện cho Đại Hạnh Phổ Hiền Bồ Tát. Ngài hộ trì cho những ai chí tâm tu tập tìm lại lòng tự tin, là vị Thần bảo hộ cho những người sinh thuộc tuổi MÙI.",
-    imgUrl: "/images/bao_tuong_phat_giao/ho_phap_than_vuong/TUONG_CHINH/thap_nhi_duoc_xoa/chan_dat_la_dai_tuong.jpg"
+    imgUrl: "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/05-bao-tuong-phat-giao/ho_phap_than_vuong/tuong_chinh/thap_nhi_duoc_xoa/chan_dat_la_dai_tuong.webp"
   },
   {
     code: "DX09",
@@ -158,7 +158,7 @@ export const THAP_NHI_DUOC_XOA_FULL_DATA: ThapNhiDuocXoaItem[] = [
     meaning: "Sức mạnh Thiền Định kiên cố tựa núi cao, xua tan dao động và chiến thắng sự lười biếng.",
     source: "Kinh Dược Sư Bổn Nguyện Công Đức - Cổng Thông Tin Phật Giáo Việt Nam",
     fullHistoryHtml: "Chiêu Đỗ La Đại Tướng (Dhyāna) mang uy quang Vô Lượng Thọ của Đức Phật A Di Đà. Ngài cầm thanh kiếm Kim Cang chém đứt xiềng xích tham dục, ban năng lượng định tĩnh kiên cường cho người sinh thuộc tuổi THÂN.",
-    imgUrl: "/images/bao_tuong_phat_giao/ho_phap_than_vuong/TUONG_CHINH/thap_nhi_duoc_xoa/chieu_do_la_dai_tuong.jpg"
+    imgUrl: "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/05-bao-tuong-phat-giao/ho_phap_than_vuong/tuong_chinh/thap_nhi_duoc_xoa/chieu_do_la_dai_tuong.webp"
   },
   {
     code: "DX10",
@@ -174,7 +174,7 @@ export const THAP_NHI_DUOC_XOA_FULL_DATA: ThapNhiDuocXoaItem[] = [
     meaning: "Ứng hiện kịp thời cứu giúp người lâm nạn, bảo vệ ranh giới bình an và xua đuổi tà khí.",
     source: "Kinh Dược Sư Bổn Nguyện Công Đức - Cổng Thông Tin Phật Giáo Việt Nam",
     fullHistoryHtml: "Tỳ Yết La Đại Tướng (Vikala) mang bánh xe Pháp Luân Kim Cang của Đại Thế Chí Bồ Tát. Ngài luôn có mặt tận tụy cứu vớt chúng sinh thoát khỏi nguy nan, bảo vệ điềm lành cho người sinh thuộc tuổi DẬU.",
-    imgUrl: "/images/bao_tuong_phat_giao/ho_phap_than_vuong/TUONG_CHINH/thap_nhi_duoc_xoa/ty_yet_la_dai_tuong.jpg"
+    imgUrl: "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/05-bao-tuong-phat-giao/ho_phap_than_vuong/tuong_chinh/thap_nhi_duoc_xoa/ty_yet_la_dai_tuong.webp"
   },
   {
     code: "DX11",
@@ -190,7 +190,7 @@ export const THAP_NHI_DUOC_XOA_FULL_DATA: ThapNhiDuocXoaItem[] = [
     meaning: "Thiết lập trật tự kỷ cương, uy nghiêm giới luật, gia hộ người tu giữ trọn đạo hạnh.",
     source: "Kinh Dược Sư Bổn Nguyện Công Đức - Cổng Thông Tin Phật Giáo Việt Nam",
     fullHistoryHtml: "Nhân Đạt La Đại Tướng (Chindāla) là hiện thân của Bồ Tát Tịnh Tấn. Ngài giữ gìn sự trang nghiêm thanh tịnh cho đạo tràng, nhắc nhở con người sống kỷ luật đạo đức, là vị Thần hộ trì gia đạo cho người sinh thuộc tuổi TUẤT.",
-    imgUrl: "/images/bao_tuong_phat_giao/ho_phap_than_vuong/TUONG_CHINH/thap_nhi_duoc_xoa/nhan_dat_la_dai_tuong.jpg"
+    imgUrl: "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/05-bao-tuong-phat-giao/ho_phap_than_vuong/tuong_chinh/thap_nhi_duoc_xoa/nhan_dat_la_dai_tuong.webp"
   },
   {
     code: "DX12",
@@ -206,6 +206,6 @@ export const THAP_NHI_DUOC_XOA_FULL_DATA: ThapNhiDuocXoaItem[] = [
     meaning: "Kết tinh 12 đại nguyện viên mãn, gia hộ cho mọi thiện nguyện chân chính đều thành tựu như ý.",
     source: "Kinh Dược Sư Bổn Nguyện Công Đức - Cổng Thông Tin Phật Giáo Việt Nam",
     fullHistoryHtml: "Tân Đầu La Đại Tướng (Cunḍa) đứng ở vị trí khép lại 12 đại nguyện, là hiện thân uy nghiêm của Đức Bản Sư Thích Ca Mâu Ni. Ngài chứng minh và ban phước lành trọn vẹn, quốc thái dân an, hộ trì tài lộc bình an cho người sinh thuộc tuổi HỢI.",
-    imgUrl: "/images/bao_tuong_phat_giao/ho_phap_than_vuong/TUONG_CHINH/thap_nhi_duoc_xoa/san_de_la_dai_tuong.jpg"
+    imgUrl: "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/05-bao-tuong-phat-giao/ho_phap_than_vuong/tuong_chinh/thap_nhi_duoc_xoa/san_de_la_dai_tuong.webp"
   }
 ];

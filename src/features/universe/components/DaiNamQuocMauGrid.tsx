@@ -6,6 +6,8 @@ import { X, Sparkles, ArrowRight } from 'lucide-react';
 import { AN_TRIEU_NGUYEN_LIST, AnTrieuNguyenItem } from '@/data/anTrieuNguyenData';
 import { swapOnError, fitProps, CARD_WIDTHS, MODAL_FIT } from '@/features/universe/image-props';
 import { fitImage } from '@/utils/image';
+import { BanPhimLopPhu } from '@/components/common/BanPhimLopPhu';
+import { PHIM_BAM } from '@/components/common/phimBam';
 
 export const DaiNamQuocMauGrid: FC = () => {
   const [selectedSeal, setSelectedSeal] = useState<AnTrieuNguyenItem | null>(null);
@@ -45,6 +47,7 @@ export const DaiNamQuocMauGrid: FC = () => {
           {sortedSeals.map((seal) => (
             <div
               key={seal.id}
+              {...PHIM_BAM}
               onClick={() => setSelectedSeal(seal)}
               className="group relative rounded-2xl border border-[#F2C14E]/35 bg-[#25170E] hover:border-[#F2C14E] transition-all duration-500 shadow-2xl cursor-pointer overflow-hidden flex flex-col justify-between hover:-translate-y-1.5 transform-gpu h-[340px]"
             >
@@ -54,7 +57,7 @@ export const DaiNamQuocMauGrid: FC = () => {
                   {...fitProps(seal.imgUrl, { width: 960, widths: CARD_WIDTHS, sizes: '(min-width: 1024px) 285px, (min-width: 768px) 30vw, (min-width: 640px) 46vw, calc(100vw - 32px)' })}
                   alt={seal.title}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 filter drop-shadow-[0_10px_20px_rgba(0,0,0,0.8)]"
-                  onError={swapOnError('/images/bao_tuong_phat_giao/linh_vat_phat_giao/cac_an_rong_trieu_dai_nha_nguyen_viet_nam.jpg')}
+                  onError={swapOnError('/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/05-bao-tuong-phat-giao/linh_vat_phat_giao/cac_an_rong_trieu_dai_nha_nguyen_viet_nam.webp')}
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#25170E] via-transparent to-black/40 pointer-events-none" />
 
@@ -128,6 +131,7 @@ export const DaiNamQuocMauGrid: FC = () => {
             className="fixed inset-0 z-[200] bg-black/25 sm:backdrop-blur-md flex items-center justify-center p-4 md:p-6 overflow-y-auto"
             onClick={() => setSelectedSeal(null)}
           >
+            <BanPhimLopPhu onClose={() => setSelectedSeal(null)} />
             <motion.div
               initial={{ scale: 0.92, opacity: 0, y: 15 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
@@ -158,7 +162,7 @@ export const DaiNamQuocMauGrid: FC = () => {
                     {...fitProps(selectedSeal.imgUrl, MODAL_FIT)}
                     alt={selectedSeal.title}
                     className="w-full h-auto max-h-[340px] md:max-h-[420px] object-cover rounded-xl shadow-inner"
-                    onError={swapOnError('/images/bao_tuong_phat_giao/linh_vat_phat_giao/cac_an_rong_trieu_dai_nha_nguyen_viet_nam.jpg')}
+                    onError={swapOnError('/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/05-bao-tuong-phat-giao/linh_vat_phat_giao/cac_an_rong_trieu_dai_nha_nguyen_viet_nam.webp')}
                   />
                   <div className="absolute inset-0 pointer-events-none rounded-xl border border-[#F2C14E]/20" />
                 </div>

@@ -315,3 +315,13 @@ test("khớp với admin: khóa cấu hình, số ngày mặc định và lớn 
 	const dress = /DRESS_NOTE\s*=\s*("[^"]+")/;
 	assert.equal(dress.exec(readFileSync(path.join(WWW, "template.ts"), "utf8"))?.[1], dress.exec(readFileSync("src/lib/calendar/calendar-entry.ts", "utf8"))?.[1]);
 });
+
+test("thẻ mới trao khi trang mở quá lâu gửi lại được ngay, không bắt người dùng đợi như vừa mở trang", async () => {
+	const db = registrationDb();
+	db.event();
+	const the = await tokenFrom(db, later(-3 * 86_400_000));
+	const old = await send(db, { ...PERSON, the });
+	assert.ok(!old.reply.ok && old.reply.ma === "het-han" && old.reply.the);
+	assert.equal((await send(db, { ...PERSON, the: old.reply.the }, { at: later(10_500) })).status, 200);
+	assert.equal(await count(db), 1);
+});

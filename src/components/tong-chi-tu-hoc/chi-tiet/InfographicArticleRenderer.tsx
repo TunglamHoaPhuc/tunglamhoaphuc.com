@@ -26,6 +26,8 @@ import { FourCirclesPortalSection } from './FourCirclesPortalSection';
 import { RichHtmlBody } from '@/components/article/RichHtmlBody';
 import { htmlToRendererText, needsRichHtml, splitLinks } from '@/lib/article-html';
 import { legacyAudioSrc } from '@/lib/tlhp-content/media';
+import { BanPhimLopPhu } from '@/components/common/BanPhimLopPhu';
+import { PHIM_BAM } from '@/components/common/phimBam';
 
 interface PopupKeyword {
   keyword: string;
@@ -1583,6 +1585,7 @@ export function InfographicArticleRenderer({
                 return (
                   <div key={elIdx} className="my-8 text-center w-full max-w-2xl mx-auto select-none">
                     <div 
+                      {...PHIM_BAM}
                       onClick={() => setZoomImage({ src: el.src, caption: el.caption })}
                       className="rounded-2xl overflow-hidden border-2 border-[#F2C14E]/50 shadow-[0_10px_35px_rgba(0,0,0,0.8)] bg-black/40 group p-1 sm:backdrop-blur-sm cursor-zoom-in relative inline-block max-w-full"
                     >
@@ -1805,6 +1808,7 @@ export function InfographicArticleRenderer({
           onClick={() => setZoomImage(null)}
           className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-8 bg-black/90 sm:backdrop-blur-md animate-in fade-in"
         >
+          <BanPhimLopPhu onClose={() => setZoomImage(null)} />
           <div 
             onClick={(e) => e.stopPropagation()} 
             className="relative w-full max-w-4xl max-h-[90svh] flex flex-col items-center"

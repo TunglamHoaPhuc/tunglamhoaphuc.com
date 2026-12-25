@@ -55,8 +55,8 @@ export async function submitRegistration(request: Request, db: D1Like | null, no
 		const form = salt ? await readToken(body.the as string, salt) : null;
 		if (!form || !salt) {
 			if (!day) return answer(400, REFUSED);
-			// Trang mở từ hôm kia: trao thẻ mới, giữ nguyên những gì đã điền.
-			return answer(409, { ok: false, ma: "het-han", thongBao: "Trang đã mở quá lâu. Quý vị bấm Gửi đăng ký một lần nữa.", the: await issueToken(await saltOfToday(db, now), await keepDays(db), now) });
+			// Trang mở từ hôm kia: trao thẻ mới, giữ nguyên những gì đã điền. Người gửi đã điền xong rồi, nên thẻ này tính như đã mở đủ lâu để bấm lại ngay.
+			return answer(409, { ok: false, ma: "het-han", thongBao: "Trang đã mở quá lâu. Quý vị bấm Gửi đăng ký một lần nữa.", the: await issueToken(await saltOfToday(db, now), await keepDays(db), new Date(now.getTime() - MIN_FILL_MS)) });
 		}
 		if (now.getTime() - form.issued < MIN_FILL_MS) return answer(400, { ok: false, ma: "tu-choi", thongBao: "Biểu mẫu vừa mở. Quý vị đợi vài giây rồi bấm gửi lại." });
 

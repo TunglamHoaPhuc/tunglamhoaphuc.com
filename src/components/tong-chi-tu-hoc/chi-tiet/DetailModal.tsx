@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { ArrowRight, ExternalLink, X } from 'lucide-react';
 import { fitImage, getImageUrl } from '@/utils/image';
+import { BanPhimLopPhu } from '@/components/common/BanPhimLopPhu';
 
 interface TuKhoaPopup {
   keyword: string;
@@ -49,6 +50,7 @@ export function DetailModal({
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 sm:bg-black/80 sm:backdrop-blur-sm animate-fadeIn"
           onClick={onCloseKeywordPopup}
         >
+          <BanPhimLopPhu onClose={onCloseKeywordPopup} />
           <div
             className="relative bg-[#3A2718]/95 border-2 border-[#F2C14E]/70 p-6 sm:p-7 rounded-3xl max-w-lg w-full shadow-[0_0_50px_rgba(0,0,0,0.85)] sm:backdrop-blur-md text-left space-y-4 transition-all animate-in zoom-in-95 max-h-[calc(100svh-2rem)] overflow-y-auto overscroll-contain"
             onClick={(e) => e.stopPropagation()}

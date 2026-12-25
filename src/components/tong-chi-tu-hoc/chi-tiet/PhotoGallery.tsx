@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import { fitImage, getImageUrl } from '@/utils/image';
 import { fallbackOnError, imageSources } from '@/lib/image-sources';
+import { BanPhimLopPhu } from '@/components/common/BanPhimLopPhu';
+import { PHIM_BAM } from '@/components/common/phimBam';
 
 /** Ảnh thay thế khi cả ảnh thu nhỏ lẫn ảnh gốc đều hỏng. */
 const GALLERY_FALLBACK_IMAGE = '/images/hero/toan-canh-chua-1280.webp';
@@ -229,6 +231,7 @@ export function PhotoGallery({
           return (
             <div
               key={idx}
+              {...PHIM_BAM}
               onClick={() => {
                 setLightboxIndex(idx);
               }}
@@ -306,6 +309,7 @@ export function PhotoGallery({
           className="fixed inset-0 z-[300] bg-black/85 sm:backdrop-blur-md flex items-center justify-center p-3 sm:p-5 select-none animate-in fade-in duration-200"
           onClick={() => setLightboxIndex(null)}
         >
+          <BanPhimLopPhu />
           {/* MODAL CONTAINER */}
           <div 
             className="relative max-w-4xl w-full rounded-2xl border border-[#F2C14E]/60 bg-[#25170E] p-4 sm:p-6 md:p-7 shadow-[0_0_60px_rgba(0,0,0,0.95)] flex flex-col items-center max-h-[95svh] overflow-y-auto"

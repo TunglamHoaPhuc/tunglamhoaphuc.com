@@ -1,5 +1,5 @@
 "use client";
-import { FC, useState } from "react";
+import { FC, useRef, useState } from "react";
 import { ChevronRight, Menu, Search, X } from "lucide-react";
 import { NAV_LINKS, DROPDOWN } from "@/features/home/data/home-data";
 import { useSiteChrome } from "@/components/public/SiteChrome";
@@ -32,7 +32,7 @@ const Header: FC<HeaderProps> = ({ scrolled }) => {
   // Nhãn của menu có sẵn dài hơn menu do admin lưu: bớt thêm giãn chữ và khoảng cách để nút Tìm kiếm lọt màn 1024 và 1280 px, kể cả khi thanh cuộn chiếm 17 px.
   const trackingClass = nav ? "tracking-[.02em] xl:tracking-[.1em]" : "tracking-normal xl:tracking-[.08em]";
   const navGapClass = nav
-    ? "gap-[clamp(12px,8vw_-_70px,28px)] xl:gap-7 xl:max-[1440px]:gap-[clamp(18px,12.2vw_-_138px,28px)]"
+    ? "gap-[clamp(9px,8vw_-_73px,28px)] xl:gap-7 xl:max-[1440px]:gap-[clamp(18px,12.2vw_-_138px,28px)]"
     : "gap-[clamp(10px,8vw_-_72px,28px)] xl:gap-7 xl:max-[1440px]:gap-[clamp(16px,12.2vw_-_140px,28px)]";
   // Có nút chọn ngôn ngữ (RV-13) thì thanh chật hơn và nhãn của bản dịch dài ngắn khác nhau: menu ngang chỉ từ 1280 px, chữ sít hơn, thừa chữ thì xuống dòng thay vì tràn.
   const compact = !!languages;
@@ -43,6 +43,7 @@ const Header: FC<HeaderProps> = ({ scrolled }) => {
   const burgerClass = compact ? "xl:hidden" : "lg:hidden";
   const [drop, setDrop] = useState<string | null>(null);
   const [mob, setMob] = useState<boolean>(false);
+  const burger = useRef<HTMLButtonElement>(null);
 
   const pathname = usePathname();
   const router = useRouter();
@@ -72,6 +73,11 @@ const Header: FC<HeaderProps> = ({ scrolled }) => {
 
   return (
     <header
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape' || !mob) return;
+        setMob(false);
+        burger.current?.focus();
+      }}
       // backdrop-blur là lớp (không phải style nội tuyến) để globals.css hạ xuống 4 px trên điện thoại: thanh này luôn nằm trên màn hình khi cuộn.
       className="fixed top-0 left-0 right-0 z-[100] transition-all duration-300 border-b overflow-visible py-1.5 md:py-2 bg-[#1A120B] backdrop-blur-[14px]"
       style={{
@@ -128,6 +134,14 @@ const Header: FC<HeaderProps> = ({ scrolled }) => {
                 className="relative flex-shrink-0 py-2"
                 onMouseEnter={() => hasChildren && setDrop(item.label)}
                 onMouseLeave={() => hasChildren && setDrop(null)}
+                // Bàn phím: Tab tới nút thì mở menu con, Tab ra khỏi nhóm thì đóng, Escape đóng và giữ tiêu điểm ở nút.
+                onFocus={(e) => hasChildren && e.target.matches(':focus-visible') && setDrop(item.label)}
+                onBlur={(e) => hasChildren && !e.currentTarget.contains(e.relatedTarget) && setDrop(null)}
+                onKeyDown={(e) => {
+                  if (e.key !== 'Escape' || drop !== item.label) return;
+                  e.currentTarget.querySelector('button')?.focus();
+                  setDrop(null);
+                }}
               >
                 {hasChildren ? (
                   <button
@@ -137,6 +151,7 @@ const Header: FC<HeaderProps> = ({ scrolled }) => {
                         : 'text-[#e3d2c1] hover:text-[#FFDE59] hover:drop-shadow-[0_0_10px_rgba(242,193,78,0.6)] hover:-translate-y-0.5'
                     }`}
                     style={{ fontFamily: "'UTM Avo', sans-serif" }}
+                    aria-expanded={drop === item.label}
                     onClick={() => goTo(item.href, item.newTab)}
                   >
                     <span>{item.label}</span>
@@ -236,6 +251,7 @@ const Header: FC<HeaderProps> = ({ scrolled }) => {
 
         {/* Mobile Hamburger Button */}
         <button
+          ref={burger}
           className={`${burgerClass} inline-flex items-center justify-center w-11 h-11 rounded-lg border border-[#F2C14E]/40 text-[#F2C14E] hover:text-[#FFDE59] hover:border-[#FFDE59] transition-colors`}
           onClick={() => setMob(!mob)}
           aria-label={t("Menu")}

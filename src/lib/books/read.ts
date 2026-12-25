@@ -5,10 +5,13 @@ import { OLD_GROUPS_KEY, readGroups, readOldGroups, readPublished, type BookPdf,
 import type { ReaderBook } from "@/lib/books/view";
 import { isMissing } from "@/lib/event-series/read";
 import { MEDIA_BASE, mediaUrl } from "@/lib/tlhp-content/media";
+import { toIsoDate } from "@/lib/tlhp-content/normalize";
 import type { D1Like } from "@/lib/tlhp-content/sources/d1";
 
 type Row = Record<string, unknown>;
 const text = (value: unknown) => (typeof value === "string" ? value : "");
+/** Ngày theo giờ Việt Nam của một mốc ISO (UTC); rỗng khi không đọc được. */
+const dayOf = (value: unknown) => toIsoDate(text(value)) ?? "";
 const srcOf = (row: Row): string => (text(row.r2_key) ? `${MEDIA_BASE}/${text(row.r2_key)}` : text(row.url) ? (mediaUrl(text(row.url)) ?? "") : "");
 
 async function rows(db: D1Like, sql: string, ...params: unknown[]): Promise<Row[]> {
@@ -73,12 +76,12 @@ export async function readShelf(db: D1Like): Promise<Shelf> {
 		rows(db, "select value from setting where key = ?", OLD_GROUPS_KEY),
 	]);
 	return {
-		books: books.flatMap((row) => (text(row.title).trim() ? [{ slug: text(row.slug), title: text(row.title), author: text(row.author), description: text(row.description), cover: srcOf(row), date: text(row.date).slice(0, 10), audiences: readGroups(parsed(row.audiences)) }] : [])),
+		books: books.flatMap((row) => (text(row.title).trim() ? [{ slug: text(row.slug), title: text(row.title), author: text(row.author), description: text(row.description), cover: srcOf(row), date: dayOf(row.date), audiences: readGroups(parsed(row.audiences)) }] : [])),
 		oldGroups: readOldGroups(groups[0]?.value ?? null),
 	};
 }
 
 /** Địa chỉ mọi sách đang hiện, cho sitemap. */
 export async function readBookSlugs(db: D1Like): Promise<{ slug: string; date: string }[]> {
-	return (await rows(db, `select b.slug, b.published_at as date from book b where ${SHOWING} order by b.position, b.title`)).map((row) => ({ slug: text(row.slug), date: text(row.date).slice(0, 10) }));
+	return (await rows(db, `select b.slug, b.published_at as date from book b where ${SHOWING} order by b.position, b.title`)).map((row) => ({ slug: text(row.slug), date: dayOf(row.date) }));
 }

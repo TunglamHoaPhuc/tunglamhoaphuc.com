@@ -11,7 +11,8 @@ export default function PublicLayout({
 }) {
   const pathname = usePathname();
   // Trang quét mã QR tra cứu bài vị dùng giao diện tối giản độc lập, không kẹp Header/Footer dài
-  const isStandaloneLookup = pathname?.startsWith("/tra-cuu-bai-vi");
+  // Học Tiếng Tạng là ứng dụng phủ kín màn hình: Header/Footer nằm khuất phía sau mà bàn phím vẫn đi vào được
+  const isStandaloneLookup = pathname?.startsWith("/tra-cuu-bai-vi") || pathname === "/tri-tue-phat-phap/hoc-tieng-tang";
 
   if (isStandaloneLookup) {
     return <main className="min-h-svh">{children}</main>;
