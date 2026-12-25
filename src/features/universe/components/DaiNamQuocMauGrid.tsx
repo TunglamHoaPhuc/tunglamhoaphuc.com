@@ -6,6 +6,7 @@ import { X, Sparkles, ArrowRight } from 'lucide-react';
 import { AN_TRIEU_NGUYEN_LIST, AnTrieuNguyenItem } from '@/data/anTrieuNguyenData';
 import { swapOnError, fitProps, CARD_WIDTHS, MODAL_FIT } from '@/features/universe/image-props';
 import { fitImage } from '@/utils/image';
+import { BanPhimLopPhu } from '@/components/common/BanPhimLopPhu';
 
 export const DaiNamQuocMauGrid: FC = () => {
   const [selectedSeal, setSelectedSeal] = useState<AnTrieuNguyenItem | null>(null);
@@ -128,6 +129,7 @@ export const DaiNamQuocMauGrid: FC = () => {
             className="fixed inset-0 z-[200] bg-black/25 sm:backdrop-blur-md flex items-center justify-center p-4 md:p-6 overflow-y-auto"
             onClick={() => setSelectedSeal(null)}
           >
+            <BanPhimLopPhu onClose={() => setSelectedSeal(null)} />
             <motion.div
               initial={{ scale: 0.92, opacity: 0, y: 15 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}

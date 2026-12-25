@@ -7,6 +7,7 @@ import { THU_VIEN_BOOKS, BOOK_CATEGORIES, BookItem } from '@/data/thu-vien-data'
 import { CustomDropdown } from '@/components/common/CustomDropdown';
 import { swapOnError, fitProps } from '@/features/universe/image-props';
 import { fitImage } from '@/utils/image';
+import { BanPhimLopPhu } from '@/components/common/BanPhimLopPhu';
 
 interface BookCardProps {
   book: BookItem;
@@ -338,6 +339,7 @@ export const ThuVienGrid: FC = () => {
             style={{ background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(8px)' }}
             onClick={() => setSelectedBook(null)}
           >
+            <BanPhimLopPhu onClose={() => setSelectedBook(null)} />
             <motion.div
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}

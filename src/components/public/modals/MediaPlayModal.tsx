@@ -5,6 +5,7 @@ import { X, Play, Volume2, Sparkles } from "lucide-react";
 import { WisdomItem } from "@/types/wisdom-tags";
 import { fitImage } from "@/utils/image";
 import { imageSrcSet } from "@/lib/tlhp-content/media";
+import { BanPhimLopPhu } from '@/components/common/BanPhimLopPhu';
 
 interface MediaPlayModalProps {
   item: WisdomItem | null;
@@ -22,6 +23,7 @@ export const MediaPlayModal: FC<MediaPlayModalProps> = ({ item, onClose }) => {
       }}
       onClick={onClose}
     >
+      <BanPhimLopPhu onClose={onClose} />
       <div
         className="relative max-w-4xl w-full max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-2xl border shadow-2xl animate-in zoom-in-95 flex flex-col"
         style={{

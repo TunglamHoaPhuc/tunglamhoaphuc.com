@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Shield } from 'lucide-react';
 import { BAT_BO_KIM_CANG_DATA, BatBoKimCangItem } from '@/data/batBoKimCangData';
 import { STATUE_ICON_SRC, LOGO_ROUND_SRC, swapOnError, TOAN_CANH_SRC, fitProps, CARD_WIDTHS, MODAL_FIT, STATUE_ICON_LARGE_SRC } from '@/features/universe/image-props';
+import { BanPhimLopPhu } from '@/components/common/BanPhimLopPhu';
 
 export const BatBoKimCangSection: FC = () => {
   const [selectedStatue, setSelectedStatue] = useState<BatBoKimCangItem | null>(null);
@@ -143,6 +144,7 @@ export const BatBoKimCangSection: FC = () => {
             className="fixed inset-0 z-[200] bg-black/25 sm:backdrop-blur-md flex items-center justify-center p-4 md:p-6 overflow-y-auto"
             onClick={() => setSelectedStatue(null)}
           >
+            <BanPhimLopPhu onClose={() => setSelectedStatue(null)} />
             <motion.div
               initial={{ scale: 0.92, opacity: 0, y: 15 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}

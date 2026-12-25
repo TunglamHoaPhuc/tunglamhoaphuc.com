@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { SourceBookData } from './BookCitationSection';
 import { fitImage } from '@/utils/image';
+import { BanPhimLopPhu } from '@/components/common/BanPhimLopPhu';
 
 interface BookFlipModalProps {
   isOpen: boolean;
@@ -224,6 +225,7 @@ export const BookFlipModal: FC<BookFlipModalProps> = ({
       className="fixed inset-0 z-[400] bg-black/90 sm:backdrop-blur-md flex items-center justify-center p-2 sm:p-4 md:p-6 select-none animate-in fade-in duration-200"
       onClick={onClose}
     >
+      <BanPhimLopPhu />
       <div
         ref={containerRef}
         onClick={(e) => e.stopPropagation()}

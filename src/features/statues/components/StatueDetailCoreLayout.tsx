@@ -9,6 +9,7 @@ import { artGallerySlots } from "@/lib/statue-list";
 import { BatBoKimCangSection } from "@/features/universe/components/BatBoKimCangSection";
 import { STATUE_ICON_SRC, LOGO_ROUND_SRC, fitProps, swapOnError, STATUE_ICON_LARGE_SRC } from '@/features/universe/image-props';
 import { fitImage } from '@/utils/image';
+import { BanPhimLopPhu } from '@/components/common/BanPhimLopPhu';
 
 export interface StatueArtWork {
   id: string;
@@ -645,6 +646,7 @@ export const StatueDetailCoreLayout: FC<StatueDetailCoreLayoutProps> = ({ statue
             e.stopPropagation();
           }}
         >
+          <BanPhimLopPhu onClose={() => setLightboxIndex(null)} />
           {/* Modal Container */}
           <div
             className="relative max-w-3xl w-full rounded-2xl border border-[#F2C14E]/60 bg-[#25170E] p-4 sm:p-6 md:p-8 shadow-[0_0_60px_rgba(0,0,0,0.95)] flex flex-col items-center max-h-[95svh] overflow-y-auto"

@@ -26,6 +26,7 @@ import { FourCirclesPortalSection } from './FourCirclesPortalSection';
 import { RichHtmlBody } from '@/components/article/RichHtmlBody';
 import { htmlToRendererText, needsRichHtml, splitLinks } from '@/lib/article-html';
 import { legacyAudioSrc } from '@/lib/tlhp-content/media';
+import { BanPhimLopPhu } from '@/components/common/BanPhimLopPhu';
 
 interface PopupKeyword {
   keyword: string;
@@ -1805,6 +1806,7 @@ export function InfographicArticleRenderer({
           onClick={() => setZoomImage(null)}
           className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-8 bg-black/90 sm:backdrop-blur-md animate-in fade-in"
         >
+          <BanPhimLopPhu onClose={() => setZoomImage(null)} />
           <div 
             onClick={(e) => e.stopPropagation()} 
             className="relative w-full max-w-4xl max-h-[90svh] flex flex-col items-center"

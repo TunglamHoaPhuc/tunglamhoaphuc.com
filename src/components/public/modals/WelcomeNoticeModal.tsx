@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { X, Check, HeartHandshake, ExternalLink } from 'lucide-react';
 import { useSiteChrome } from '@/components/public/SiteChrome';
 import { noticeIsCurrent } from '@/lib/v3-menu';
+import { BanPhimLopPhu } from '@/components/common/BanPhimLopPhu';
 
 // Khóa của chữ có sẵn (khi admin chưa lưu thông báo nào). Thông báo do admin lưu có khóa riêng theo mã của nó,
 // nên đổi nội dung thì người đã đóng bản cũ sẽ thấy bản mới.
@@ -61,6 +62,7 @@ export function WelcomeNoticeModal() {
         className="relative w-full max-w-2xl max-h-[calc(100dvh-2rem)] sm:max-h-[calc(100dvh-3rem)] rounded-2xl overflow-hidden border border-[#F2C14E]/60 bg-gradient-to-b from-[#2A1D14] via-[#20140D] to-[#160D08] text-[#e3d2c1] shadow-[0_0_50px_rgba(242,193,78,0.25)] flex flex-col transform transition-all duration-300 scale-100"
         style={{ fontFamily: "'UTM Avo', sans-serif" }}
       >
+        <BanPhimLopPhu onClose={handleClose} />
         {/* Decorative corner ornaments */}
         <div className="absolute top-0 left-0 w-8 h-8 border-t-2 border-l-2 border-[#F2C14E] pointer-events-none" />
         <div className="absolute top-0 right-0 w-8 h-8 border-t-2 border-r-2 border-[#F2C14E] pointer-events-none" />

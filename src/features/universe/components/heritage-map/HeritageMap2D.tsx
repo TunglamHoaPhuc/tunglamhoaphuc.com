@@ -24,6 +24,7 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import { fitImage } from '@/utils/image';
 import { fitProps } from '@/features/universe/image-props';
+import { BanPhimLopPhu } from '@/components/common/BanPhimLopPhu';
 
 interface HeritageMap2DProps {
   onClose: () => void;
@@ -285,6 +286,7 @@ export const HeritageMap2D: FC<HeritageMap2DProps> = ({ onClose }) => {
       onWheel={(e) => e.stopPropagation()}
       className="fixed inset-0 z-[120] w-full h-full bg-[#0D0907] text-[#E3D2C1] flex flex-col justify-start overflow-hidden select-none overscroll-contain animate-in fade-in duration-300"
     >
+      <BanPhimLopPhu onClose={() => (selectedPhoto ? handleResetMap() : onClose())} />
       {/* ── HIDDEN YOUTUBE BACKGROUND MEDITATION MUSIC PLAYER (ID: V_hkbEVraSA) ── */}
       {isPlayingMusic && (
         <div className="absolute w-0 h-0 opacity-0 overflow-hidden pointer-events-none">

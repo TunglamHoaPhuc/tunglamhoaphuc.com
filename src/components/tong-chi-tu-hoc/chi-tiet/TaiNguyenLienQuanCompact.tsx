@@ -7,6 +7,7 @@ import { fitImage, getImageUrl } from '@/utils/image';
 import { imageSrcSet } from '@/lib/tlhp-content/media';
 import { SourceBookData } from './BookCitationSection';
 import { AnhTuLieu } from './PhotoGallery';
+import { BanPhimLopPhu } from '@/components/common/BanPhimLopPhu';
 
 interface PropsTaiNguyenLienQuanCompact {
   videoBlock?: {
@@ -302,6 +303,7 @@ export function TaiNguyenLienQuanCompact({
           onClick={() => setIsVideoModalOpen(false)}
           className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-8 bg-black/90 sm:backdrop-blur-md animate-in fade-in"
         >
+          <BanPhimLopPhu onClose={() => setIsVideoModalOpen(false)} />
           <div
             onClick={(e) => e.stopPropagation()}
             className="relative w-full max-w-4xl bg-[#1A120B] rounded-2xl border-2 border-[#F2C14E]/70 overflow-hidden shadow-[0_0_50px_rgba(242,193,78,0.3)]"

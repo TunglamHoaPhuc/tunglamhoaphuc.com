@@ -19,6 +19,7 @@ import { OtherAreasSection } from './OtherAreasSection';
 import type { V3Area } from '@/lib/v3-data';
 import { LOGO_ROUND_SRC, swapOnError, TOAN_CANH_SRC, fitProps, TOAN_CANH_BACKDROP, bentoFit, type FitOptions, STATUE_ICON_LARGE_SRC } from '@/features/universe/image-props';
 import { fitImage } from '@/utils/image';
+import { BanPhimLopPhu } from '@/components/common/BanPhimLopPhu';
 
 interface SpaceGallerySectionProps {
   areaTitle?: string;
@@ -462,6 +463,7 @@ const SpaceGalleryModal: FC<SpaceGalleryModalProps> = ({
         e.stopPropagation();
       }}
     >
+      <BanPhimLopPhu />
       {/* ── MODAL CONTAINER ── */}
       <div
         className="relative max-w-4xl w-full rounded-2xl border border-[#F2C14E]/60 bg-[#25170E] p-4 sm:p-6 md:p-8 shadow-[0_0_60px_rgba(0,0,0,0.95)] flex flex-col items-center max-h-[95svh] overflow-y-auto select-none"

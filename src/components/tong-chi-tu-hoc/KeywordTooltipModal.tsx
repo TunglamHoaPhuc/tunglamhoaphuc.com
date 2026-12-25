@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { fitImage, getImageUrl } from '@/utils/image';
 import { imageSrcSet } from '@/lib/tlhp-content/media';
 import { X, ArrowRight, ExternalLink } from 'lucide-react';
+import { BanPhimLopPhu } from '@/components/common/BanPhimLopPhu';
 
 interface KeywordPopup {
   keyword: string;
@@ -51,6 +52,7 @@ export const KeywordTooltipModal: FC<KeywordTooltipModalProps> = ({ popup, onClo
       aria-modal="true"
       aria-label={popup.title}
     >
+      <BanPhimLopPhu />
       {/* Modal container — Glassmorphism vàng */}
       <div
         className="relative max-w-md w-full rounded-3xl overflow-hidden shadow-2xl transition-all duration-300 animate-in fade-in zoom-in-95 border border-[#F2C14E]/60"

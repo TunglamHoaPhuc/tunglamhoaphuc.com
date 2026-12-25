@@ -4,6 +4,7 @@ import React, { FC, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Sparkles, UserCheck, Flame, ArrowRight } from 'lucide-react';
 import { fitProps, CARD_WIDTHS } from '@/features/universe/image-props';
+import { BanPhimLopPhu } from '@/components/common/BanPhimLopPhu';
 
 export interface DeTuItem {
   id: string;
@@ -213,6 +214,7 @@ export const ThapDaiDeTuCards: FC = () => {
             className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/90 sm:backdrop-blur-xl animate-in fade-in"
             onClick={() => setSelectedDeTu(null)}
           >
+            <BanPhimLopPhu onClose={() => setSelectedDeTu(null)} />
             <motion.div
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}

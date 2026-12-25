@@ -25,6 +25,7 @@ import {
 // Các điểm trên sơ đồ do máy chủ dựng từ khu vực đang hiển thị ở D1 (lib/v3-areas.ts): khu vực ẩn hay đã xóa không có điểm.
 import type { MapSpot } from '@/lib/v3-areas';
 import { TOAN_CANH_BACKDROP, fitProps, swapOnError } from '@/features/universe/image-props';
+import { BanPhimLopPhu } from '@/components/common/BanPhimLopPhu';
 
 function toSentenceCase(str?: string): string {
   if (!str) return '';
@@ -847,6 +848,7 @@ export const InteractiveMap2D: FC<InteractiveMap2DProps> = ({ spots, onExit2DMod
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 sm:backdrop-blur-md"
           onClick={() => setVideoModalUrl(null)}
         >
+          <BanPhimLopPhu onClose={() => setVideoModalUrl(null)} />
           <div
             className="relative max-w-2xl w-full rounded-2xl overflow-hidden border shadow-2xl p-6 bg-[#2A1D14]"
             style={{ borderColor: "#F2C14E" }}

@@ -12,6 +12,7 @@ import {
 import { QUAN_AM_33_DATA, QuanAm33Item } from '@/data/quan-am-33-data';
 import { swapOnError, fitProps, CARD_WIDTHS } from '@/features/universe/image-props';
 import { fitImage } from '@/utils/image';
+import { BanPhimLopPhu } from '@/components/common/BanPhimLopPhu';
 
 // Icon Gieo Thẻ để trong encodeURI(): trình duyệt nhận lệnh tải trước ảnh qua tiêu đề HTTP `Link`; tên tệp có dấu để nguyên thì vỡ chữ và thành 404.
 
@@ -410,6 +411,7 @@ export const QuanAm33Grid: FC = () => {
               }
             }}
           >
+            <BanPhimLopPhu onClose={() => setSelectedItem(null)} />
             {/* Ambient Sparkles Aura */}
             <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
               <div className="w-[500px] h-[500px] bg-radial from-[#F2C14E]/25 via-[#F2C14E]/5 to-transparent rounded-full blur-3xl animate-pulse" />

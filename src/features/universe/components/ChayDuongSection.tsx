@@ -4,6 +4,7 @@ import React, { FC, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles, Utensils, Heart, BookOpen, ShieldCheck, ChevronRight, X, Clock, Eye } from 'lucide-react';
 import { fitProps, CARD_WIDTHS } from '@/features/universe/image-props';
+import { BanPhimLopPhu } from '@/components/common/BanPhimLopPhu';
 
 interface ChayArticle {
   id: string;
@@ -156,6 +157,7 @@ export const ChayDuongSection: FC = () => {
             className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/90 sm:backdrop-blur-xl animate-in fade-in"
             onClick={() => setSelectedArticle(null)}
           >
+            <BanPhimLopPhu onClose={() => setSelectedArticle(null)} />
             <motion.div
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}

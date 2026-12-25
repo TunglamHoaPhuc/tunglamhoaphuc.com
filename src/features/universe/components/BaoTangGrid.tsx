@@ -5,6 +5,7 @@ import { HeritageMap2D } from './heritage-map/HeritageMap2D';
 import { Compass, Sparkles, ArrowRight } from 'lucide-react';
 import { fitProps, swapOnError, TOAN_CANH_SRC } from '@/features/universe/image-props';
 import { BAO_TANG_BACKGROUND_IMAGE } from '@/data/bao-tang-space-data';
+import { BanPhimLopPhu } from '@/components/common/BanPhimLopPhu';
 
 /** Bảo tháp Phước Duyên, chùa Thiên Mụ (Huế): nền khối "Hoài Niệm Dấu Xưa", cùng ảnh trong bộ di sản. */
 const HOAI_NIEM_BANNER =
@@ -142,6 +143,7 @@ export const BaoTangGrid: FC = () => {
           onClick={() => setComingSoonModal(null)}
           className="fixed inset-0 z-[150] bg-black/80 sm:backdrop-blur-md flex items-center justify-center p-4"
         >
+          <BanPhimLopPhu onClose={() => setComingSoonModal(null)} />
           <div
             onClick={(e) => e.stopPropagation()}
             className="relative max-w-md w-full p-8 rounded-3xl bg-[#1A1009] border-2 border-[#F2C14E]/60 text-center space-y-4 shadow-2xl"
