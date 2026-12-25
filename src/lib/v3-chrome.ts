@@ -5,8 +5,9 @@
 //  - D1 cannot be read → empty (`[]`), logged: an empty state, never a bundled copy.
 import type { ChromeState } from "@/components/public/SiteChrome";
 import { getMenu, getSettings, siteDataFailed, type MenuNode } from "@/lib/tlhp-site/siteData";
-import { contactsFromInfo, infoFromSetting, menuToNav, noticeFromSetting } from "@/lib/v3-menu";
+import { contactsFromInfo, infoFromSetting, menuToNav, noticeFromSetting, quynhNhaiFromSetting } from "@/lib/v3-menu";
 import { liveAreas } from "@/lib/v3-live";
+import { siteLanguages } from "@/lib/ngon-ngu/khung";
 
 /**
  * The frame's state from what was read; a failed read is an empty frame (no menu, no phones, no address, no social links, no notice),
@@ -20,6 +21,7 @@ export function buildChrome(read: { areas: ChromeState["areas"]; failed: boolean
 		contacts: contactsFromInfo(read.settings["site.info"]),
 		info: infoFromSetting(read.settings["site.info"]),
 		notice: noticeFromSetting(read.settings["site.announcement"], now),
+		quynhNhai: quynhNhaiFromSetting(read.settings["site.quynh-nhai"]),
 	};
 }
 
@@ -31,5 +33,7 @@ export async function loadSiteChrome(): Promise<ChromeState> {
 		console.error("v3-chrome: cannot read the areas", error);
 	}
 	const failed = await siteDataFailed();
-	return buildChrome({ areas, failed, nodes: failed ? null : await getMenu("header"), settings: failed ? {} : await getSettings() });
+	const chrome = buildChrome({ areas, failed, nodes: failed ? null : await getMenu("header"), settings: failed ? {} : await getSettings() });
+	const languages = await siteLanguages().catch(() => undefined);
+	return languages ? { ...chrome, languages } : chrome;
 }

@@ -4,6 +4,7 @@
 import { GioiThieuDetailLayout } from '@/components/gioi-thieu/GioiThieuDetailLayout';
 import { TieuSuSuToOdysseyView } from '@/components/gioi-thieu/TieuSuSuToOdysseyView';
 import JsonLd from '@/components/public/JsonLd';
+import { Hreflang } from '@/lib/ngon-ngu/seo';
 import { breadcrumbJsonLd } from '@/lib/v3-jsonld';
 import { liveAbout } from '@/lib/v3-live';
 import { notFoundOrMoved } from '@/lib/v3-redirect';
@@ -19,6 +20,7 @@ export async function AboutTopicPage({ slug }: { slug: string }) {
   return (
     <>
       <JsonLd data={breadcrumbJsonLd([{ name: 'Giới thiệu', path: '/gioi-thieu' }, { name: topic.title, path: `/gioi-thieu/${topic.slug}` }])} />
+      <Hreflang path={`/gioi-thieu/${topic.slug}`} item={{ kind: 'page', id: topic.id }} />
       {slug === SU_TO_SLUG ? (
         <TieuSuSuToOdysseyView detail={topic} others={others} slug={slug} />
       ) : (

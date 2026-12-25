@@ -4,6 +4,7 @@
 // Không tự mở cửa sổ, không xin quyền thông báo: lời nhắc nằm trong tệp lịch.
 import { useId, useState, useSyncExternalStore } from 'react';
 import { CalendarPlus, ChevronDown } from 'lucide-react';
+import { useT } from '@/components/public/ngon-ngu/NgonNgu';
 import { useSiteChrome } from '@/components/public/SiteChrome';
 import { entryEnded, googleCalendarUrl, hotlineOf, icsPath, type CalendarEntry } from '@/lib/calendar/calendar-entry';
 
@@ -19,6 +20,7 @@ const everyMinute = (check: () => void) => {
  * Buổi lễ đã kết thúc thì không có nút. `ended` là câu trả lời lúc máy chủ dựng trang: trang nằm trong bộ nhớ đệm nên lúc hydrat dùng lại đúng
  * câu đó, rồi mới theo đồng hồ của người xem. */
 export function AddToCalendar({ entry, className, ended = false }: { entry: CalendarEntry; className: string; ended?: boolean }) {
+  const t = useT();
   const { info, contacts } = useSiteChrome();
   const [open, setOpen] = useState(false);
   const panel = useId();
@@ -29,12 +31,12 @@ export function AddToCalendar({ entry, className, ended = false }: { entry: Cale
     <>
       <button type="button" aria-expanded={open} aria-controls={panel} onClick={() => setOpen(!open)} className={className}>
         <CalendarPlus aria-hidden="true" className="w-4 h-4 shrink-0" />
-        <span>Thêm vào lịch</span>
+        <span>{t("Thêm vào lịch")}</span>
         <ChevronDown aria-hidden="true" className={`w-4 h-4 shrink-0 transition-transform motion-reduce:transition-none ${open ? 'rotate-180' : ''}`} />
       </button>
       <div id={panel} hidden={!open} className={open ? 'w-0 min-w-full grid grid-cols-2 gap-2' : undefined}>
         {/* Thẻ <a> thường, không có `download`: iPhone mở thẳng khung thêm sự kiện thay vì cất tệp vào Files. */}
-        <a href={icsPath(entry)} className={OPTION}>Tệp lịch (iPhone, Outlook)</a>
+        <a href={icsPath(entry)} className={OPTION}>{t("Tệp lịch (iPhone, Outlook)")}</a>
         <a href={googleCalendarUrl(entry, { address: info?.address ?? '', hotline: hotlineOf(contacts) })} target="_blank" rel="noopener noreferrer" className={OPTION}>Google Calendar</a>
       </div>
     </>

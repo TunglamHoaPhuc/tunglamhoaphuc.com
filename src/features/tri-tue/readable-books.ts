@@ -1,5 +1,6 @@
 // Sách đang có trình đọc (src/data/sach-an-pham-data.json, dựng bởi [slug]/page.tsx). Kệ sách dẫn thẳng tới trình đọc thay vì bài giới thiệu (RV-24.1).
 // Không nạp tệp JSON ở đây: tệp nặng 2,3 MB vì chứa cả nội dung. tests/unit/v3-tri-tue-readable-books.test.ts giữ hai bên khớp nhau.
+import type { ShelfBook } from "@/lib/books/read";
 import type { PostSummary } from "@/lib/tlhp-content/types";
 
 /** id bài trong kho → slug sách đóng gói. Ghép bằng id, không so tên. */
@@ -35,39 +36,49 @@ const titleKey = (title: string) => title.normalize("NFD").replace(/[\u0300-\u03
 
 const READER_BY_TITLE = new Map<string, string>(SHELF_ONLY_BOOKS.map((book) => [titleKey(book.title), book.slug]));
 
+/** Tên → slug của các sách nhập ở màn "Sách" của admin: bài giới thiệu trùng tên với một sách như vậy cũng dẫn tới trình đọc. */
+export type Readers = ReadonlyMap<string, string>;
+export const readersOf = (books: readonly ShelfBook[]): Readers => new Map(books.map((book) => [titleKey(book.title), book.slug]));
+const NO_READERS: Readers = new Map();
+
 /** Đường dẫn của một sách: trình đọc khi có, không thì `fallback` (bài viết như cũ). */
-export function bookHref(postId: string, title: string, fallback: string): string {
-	const slug = Object.hasOwn(READER_BY_POST_ID, postId) ? READER_BY_POST_ID[postId] : READER_BY_TITLE.get(titleKey(title));
+export function bookHref(postId: string, title: string, fallback: string, readers: Readers = NO_READERS): string {
+	const slug = Object.hasOwn(READER_BY_POST_ID, postId) ? READER_BY_POST_ID[postId] : (readers.get(titleKey(title)) ?? READER_BY_TITLE.get(titleKey(title)));
 	return slug ? `/tri-tue-phat-phap/${slug}` : fallback;
 }
 
 const shelfOnlyId = (slug: string) => `sach:${slug}`;
-const SHELF_ONLY_IDS = new Set(SHELF_ONLY_BOOKS.map((book) => shelfOnlyId(book.slug)));
-export const isShelfOnlyId = (id: string) => SHELF_ONLY_IDS.has(id);
+/** Mã của kho không bao giờ mở đầu bằng "sach:". */
+export const isShelfOnlyId = (id: string) => id.startsWith("sach:");
+const SHELF_CATEGORY = { slug: "an-pham-sach", name: "Ấn Phẩm & Sách" };
 
 /**
  * Sách nối thêm mà kho chưa có bài, ở dạng một bài để đi chung đường với các sách của kho (kệ, số đếm, tìm, phân trang của trang con).
- * `books` là các sách của kho: rỗng thì không nối gì (khối sách không dựng); sách đã có bài cùng slug hoặc cùng tên thì bỏ qua.
+ * `books` là các sách của kho: rỗng thì không nối sách đóng gói nào; sách đã có bài cùng slug hoặc cùng tên thì bỏ qua.
+ * `added` là sách đã xuất bản ở màn "Sách" của admin: luôn lên kệ, và thay cho sách đóng gói cùng slug hoặc cùng tên.
  */
-export function missingBooks(books: readonly PostSummary[]): PostSummary[] {
-	if (!books.length) return [];
-	const slugs = new Set(books.map((post) => post.slug));
-	const titles = new Set(books.map((post) => titleKey(post.title)));
-	return SHELF_ONLY_BOOKS.filter((book) => !slugs.has(book.slug) && !titles.has(titleKey(book.title))).map((book) => ({
+export function missingBooks(books: readonly PostSummary[], added: readonly ShelfBook[] = []): PostSummary[] {
+	const readers = readersOf(added);
+	const shown = new Set(books.flatMap((post) => [post.slug, bookHref(post.id, post.title, "", readers).split("/").pop()]));
+	const titles = new Set([...books, ...added].map((post) => titleKey(post.title)));
+	const addedSlugs = new Set(added.map((book) => book.slug));
+	const packaged = books.length ? SHELF_ONLY_BOOKS.filter((book) => !shown.has(book.slug) && !addedSlugs.has(book.slug) && !titles.has(titleKey(book.title))) : [];
+	return [...added.filter((book) => !shown.has(book.slug)), ...packaged].map((book) => ({
 		id: shelfOnlyId(book.slug),
 		slug: book.slug,
 		title: book.title,
 		subtitle: "",
-		section: books[0].section,
-		category: books[0].category,
+		section: books[0]?.section ?? "tri-tue-phat-phap",
+		category: books[0]?.category ?? SHELF_CATEGORY,
 		author: book.author,
-		publishedDate: "",
+		publishedDate: "date" in book ? book.date : "",
 		views: 0,
-		thumbnail: { src: book.cover, position: "center center" },
+		thumbnail: book.cover ? { src: book.cover, position: "center center" } : null,
 		banner: null,
-		summary: "",
+		summary: "description" in book ? book.description : "",
 		galleryCount: 0,
 		pinned: false,
 		kind: "book",
+		...("date" in book && book.author ? { media: { bookAuthor: book.author } } : {}),
 	}));
 }

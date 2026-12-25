@@ -1,0 +1,92 @@
+/* RV-24.6: ba nền của trang đọc sách. Mặc định là nền ngà (màu có từ trước); nền đã chọn nằm ở <html data-sach-nen>. Chỉ trang giấy đổi màu,
+   khung nâu quanh nó giữ nguyên. Mọi màu chữ đạt tối thiểu 4.5:1 trên --s-bg và --s-soft (tests/unit/v3-sach-tim-pdf.test.ts đo lại). */
+.sach-giay {
+	--s-bg: #f9f5ec;
+	--s-soft: #f1e9d8;
+	--s-ink: #2c1c11;
+	--s-head: #8b4513;
+	--s-accent: #7a5610;
+	--s-muted: #665241;
+	--s-line: #d8c7a0;
+}
+html[data-sach-nen="sang"] .sach-giay {
+	--s-bg: #ffffff;
+	--s-soft: #f5f1e9;
+	--s-ink: #1f1711;
+	--s-head: #7a3b10;
+	--s-accent: #755210;
+	--s-muted: #5e4c3d;
+	--s-line: #ddd2bc;
+}
+html[data-sach-nen="toi"] .sach-giay {
+	--s-bg: #15100c;
+	--s-soft: #251a12;
+	--s-ink: #e8dac4;
+	--s-head: #f2c14e;
+	--s-accent: #dcb458;
+	--s-muted: #c2ae94;
+	--s-line: #4a3520;
+}
+html[data-sach-nen="toi"] .sach-giay img {
+	filter: brightness(0.9);
+}
+
+.sach-giay {
+	background: var(--s-bg);
+	color: var(--s-ink);
+	border-color: var(--s-line);
+}
+.sach-chu {
+	font-size: var(--sach-co, 17px);
+	line-height: 1.9;
+}
+
+/* Lời văn nhập ở admin (.tlhp-rich trong globals.css vốn cho nền tối): lấy màu và cỡ chữ của trang giấy. */
+.sach-chu .tlhp-rich {
+	color: inherit;
+	font-size: inherit;
+	line-height: inherit;
+}
+.sach-chu .tlhp-rich :is(h2, h3, h4, strong, a) {
+	color: var(--s-head);
+}
+.sach-chu .tlhp-rich a:hover {
+	color: var(--s-ink);
+}
+.sach-chu .tlhp-rich li::marker {
+	color: var(--s-accent);
+}
+.sach-chu .tlhp-rich :is(blockquote, th) {
+	background: var(--s-soft);
+}
+.sach-chu .tlhp-rich th {
+	color: var(--s-head);
+}
+.sach-chu .tlhp-rich :is(blockquote, th, td, hr, img) {
+	border-color: var(--s-line);
+}
+.sach-chu .tlhp-rich blockquote:not(.tho, .kinh) {
+	border-left-color: var(--s-accent);
+}
+@media (max-width: 639px) {
+	.sach-chu .tlhp-rich p {
+		text-align: left;
+	}
+	.sach-chu .tlhp-rich h2 {
+		font-size: 1.875rem;
+	}
+	.sach-chu .tlhp-rich h3 {
+		font-size: 1.625rem;
+	}
+	.sach-chu .tlhp-rich h4 {
+		font-size: 1.375rem;
+	}
+}
+
+/* Khung tìm trong sách */
+.sach-tim mark {
+	background: #f2c14e;
+	color: #140d07;
+	border-radius: 3px;
+	padding: 0 2px;
+}

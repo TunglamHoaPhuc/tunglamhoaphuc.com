@@ -22,10 +22,11 @@ function pageWindow(page: number, count: number): (number | "…")[] {
 	return out;
 }
 
-export default function SubList({ initial, kind, muc }: { initial: SubPageData; kind: SubKind | "all"; muc: string }) {
+export default function SubList({ initial, kind, muc, groups = [] }: { initial: SubPageData; kind: SubKind | "all"; muc: string; /** Nhóm độc giả có sách; rỗng thì không hiện bộ lọc. */ groups?: { key: string; name: string }[] }) {
 	const [sort, setSort] = useState<Sort>("moi-nhat");
 	const [typed, setTyped] = useState("");
 	const [q, setQ] = useState("");
+	const [group, setGroup] = useState("");
 	const [page, setPage] = useState(1);
 	const [retry, setRetry] = useState(0);
 	// Kết quả của lần hỏi gần nhất, kèm khóa của lần hỏi đó: khóa khác khóa hiện tại nghĩa là đang chờ.
@@ -45,8 +46,8 @@ export default function SubList({ initial, kind, muc }: { initial: SubPageData; 
 	}, [typed, q]);
 
 	// Trang 1, mới nhất, không tìm: đúng thứ máy chủ đã dựng, khỏi hỏi API.
-	const isInitial = sort === "moi-nhat" && !q && page === 1;
-	const key = `${sort}|${q}|${page}|${retry}`;
+	const isInitial = sort === "moi-nhat" && !q && !group && page === 1;
+	const key = `${sort}|${q}|${group}|${page}|${retry}`;
 
 	useEffect(() => {
 		if (isInitial) return;
@@ -54,6 +55,7 @@ export default function SubList({ initial, kind, muc }: { initial: SubPageData; 
 		const params = new URLSearchParams({ kind, "sap-xep": sort, trang: String(page) });
 		if (q) params.set("q", q);
 		if (muc) params.set("muc", muc);
+		if (group) params.set("nhom", group);
 		fetch(`/api/public/tri-tue?${params}`, { signal: ctrl.signal })
 			.then((r) => (r.ok ? (r.json() as Promise<SubPageData>) : Promise.reject(new Error(String(r.status)))))
 			.then((d) => {
@@ -64,7 +66,7 @@ export default function SubList({ initial, kind, muc }: { initial: SubPageData; 
 				if (e?.name !== "AbortError") setGot({ key, error: true });
 			});
 		return () => ctrl.abort();
-	}, [isInitial, key, sort, q, page, kind, muc]);
+	}, [isInitial, key, sort, q, group, page, kind, muc]);
 
 	const answered = got.key === key;
 	const failed = !isInitial && answered && got.error === true;
@@ -105,6 +107,24 @@ export default function SubList({ initial, kind, muc }: { initial: SubPageData; 
 					<option value="xem-nhieu">Xem nhiều nhất</option>
 				</select>
 			</div>
+			{groups.length > 0 && (
+				<div className="tt-sub-groups" role="group" aria-label="Chọn sách theo nhóm độc giả">
+					{[{ key: "", name: "Tất cả" }, ...groups].map((item) => (
+						<button
+							key={item.key}
+							type="button"
+							className="tt-sub-group"
+							aria-pressed={group === item.key}
+							onClick={() => {
+								setGroup(item.key);
+								setPage(1);
+							}}
+						>
+							{item.name}
+						</button>
+					))}
+				</div>
+			)}
 			<p className="tt-sub-count" role="status" aria-live="polite">
 				{failed ? "" : data.total ? `${data.total.toLocaleString("vi-VN")} ${noun[kind]}${q ? ` khớp “${q}”` : ""}` : ""}
 			</p>

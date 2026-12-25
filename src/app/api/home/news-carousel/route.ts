@@ -2,6 +2,7 @@
 // cards on the server). Only what is live there is read: a post the admin hid, left as a draft, scheduled for later or deleted is
 // not a card, so no card leads to a page that answers 404.
 import { NextResponse } from 'next/server';
+import { markTemples, templeMarks } from '@/lib/topics/source';
 import { loadHomeNews, type HomeNewsItem } from '@/lib/v3-home-news';
 
 export const dynamic = 'force-dynamic';
@@ -18,7 +19,8 @@ const NO_STORE = {
 
 export async function GET() {
   try {
-    const data = await loadHomeNews();
+    const [news, temples] = await Promise.all([loadHomeNews(), templeMarks()]);
+    const data = markTemples(news, temples);
     return NextResponse.json({ success: true, data, total: data.length }, { headers: NO_STORE });
   } catch (error) {
     console.error('[API /api/home/news-carousel] Lỗi:', error);

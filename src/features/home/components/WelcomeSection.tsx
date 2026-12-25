@@ -4,6 +4,7 @@ import { FC, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Play } from "lucide-react";
 import { C } from "@/config/theme";
+import { useHref, useT } from '@/components/public/ngon-ngu/NgonNgu';
 import type { HomeWelcome } from "@/lib/v3-home-welcome";
 import { fitImage } from "@/utils/image";
 import { imageSrcSet } from "@/lib/tlhp-content/media";
@@ -74,6 +75,7 @@ export const CountUp: FC<{ value: number; year?: boolean }> = ({ value, year = f
 /** Ảnh bìa + nút phát; iframe YouTube chỉ được dựng khi bấm (không tải gì của YouTube lúc mở trang, ngoài ảnh bìa lười). */
 const WelcomeVideo: FC<{ video: HomeWelcome["video"]; image: HomeWelcome["image"] }> = ({ video, image }) => {
   const [playing, setPlaying] = useState(false);
+  const t = useT();
   const frame = useRef<HTMLIFrameElement>(null);
   // Ảnh bìa của D1 (hoặc ảnh YouTube, giữ nguyên) trong khung 16:9 rộng khoảng 477 px (di động ~380 px).
   const cover = image?.src ?? `https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`;
@@ -92,7 +94,7 @@ const WelcomeVideo: FC<{ video: HomeWelcome["video"]; image: HomeWelcome["image"
           ref={frame}
           className="absolute inset-0 h-full w-full"
           src={`https://www.youtube-nocookie.com/embed/${video.id}?autoplay=1&rel=0&playsinline=1`}
-          title={video.label}
+          title={t(video.label)}
           allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
           allowFullScreen
           referrerPolicy="strict-origin-when-cross-origin"
@@ -101,7 +103,7 @@ const WelcomeVideo: FC<{ video: HomeWelcome["video"]; image: HomeWelcome["image"
         <button
           type="button"
           onClick={() => setPlaying(true)}
-          aria-label={`Xem video: ${video.label}`}
+          aria-label={t("Xem video: {label}", { label: t(video.label) })}
           className="group absolute inset-0 block h-full w-full cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[#F2C14E]"
         >
           <img
@@ -131,13 +133,15 @@ const WelcomeVideo: FC<{ video: HomeWelcome["video"]; image: HomeWelcome["image"
 };
 
 export const WelcomeSection: FC<{ welcome: HomeWelcome | null }> = ({ welcome }) => {
+  const t = useT();
+  const href = useHref();
   if (!welcome) return null;
   const { title, author, text, link, image, video, stats } = welcome;
   return (
     <section
       id="loi-chao"
       aria-labelledby={title ? "loi-chao-tieu-de" : undefined}
-      aria-label={title ? undefined : "Lời chào"}
+      aria-label={title ? undefined : t("Lời chào")}
       className="relative px-4 py-14 md:px-10 md:py-28"
       style={{ background: `linear-gradient(180deg,#1A120B 0%,${C.dark} 50%,#1A120B 100%)` }}
     >
@@ -145,7 +149,7 @@ export const WelcomeSection: FC<{ welcome: HomeWelcome | null }> = ({ welcome })
         <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-14">
           <div className="lg:col-span-7">
             <p className="mb-4 text-xs uppercase tracking-[0.22em] md:text-sm" style={{ color: C.accent, fontFamily: "'UTM Avo', sans-serif" }}>
-              Lời chào
+              {t("Lời chào")}
             </p>
             {title ? (
               <h2
@@ -167,11 +171,11 @@ export const WelcomeSection: FC<{ welcome: HomeWelcome | null }> = ({ welcome })
               </p>
             ) : null}
             <Link prefetch={false}
-              href={link.href}
+              href={href(link.href)}
               className="mt-8 inline-flex min-h-11 items-center gap-2 rounded-lg border px-6 py-3 text-xs uppercase tracking-[0.15em] transition-colors hover:bg-[rgba(242,193,78,0.12)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2C14E] motion-reduce:transition-none"
               style={{ borderColor: "rgba(242,193,78,.5)", color: C.accent, fontFamily: "'UTM Avo', sans-serif" }}
             >
-              {link.label}
+              {t(link.label)}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
@@ -189,7 +193,7 @@ export const WelcomeSection: FC<{ welcome: HomeWelcome | null }> = ({ welcome })
                 style={{ borderColor: C.border, background: `linear-gradient(145deg,${C.secondary}55,${C.bg}99)`, boxShadow: "0 4px 20px rgba(0,0,0,.3)" }}
               >
                 <dt className="mt-3 text-sm leading-6 md:text-base" style={{ color: C.muted, fontFamily: "'UTM Avo', sans-serif" }}>
-                  {stat.label}
+                  {t(stat.label)}
                 </dt>
                 <dd className="m-0 text-5xl leading-none md:text-6xl" style={{ color: C.accent, fontFamily: "'UTM Niagara', 'UTM_Niagara', serif", textShadow: "0 0 20px rgba(242,193,78,0.4)" }}>
                   <CountUp value={stat.value} year={stat.year} />

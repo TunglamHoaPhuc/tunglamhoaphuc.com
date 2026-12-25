@@ -106,7 +106,7 @@ function toDetailData(article: V3TongChi, related: TongChiRelatedCard[]): DuLieu
   };
 }
 
-export default function TongChiDetailClient({ article, related }: { article: V3TongChi; related: TongChiRelatedCard[] }) {
+export default function TongChiDetailClient({ article, related, after }: { article: V3TongChi; related: TongChiRelatedCard[]; after?: React.ReactNode }) {
   const slug = article.slug;
 
   const isBoDeTam = slug === 'bo-de-tam-coi-nguon-thien-phap' || slug === 'bo-de-tam';
@@ -263,7 +263,8 @@ export default function TongChiDetailClient({ article, related }: { article: V3T
   };
 
   return (
-    <div className="w-full min-h-screen bg-[#2c1c11] text-[#FFE5A3] font-sans relative selection:bg-[#f2cc8f] selection:text-black overflow-x-clip md:overflow-x-hidden">
+    // Điện thoại: pt-16 chừa đúng chiều cao đầu trang cố định, để thanh phụ đứng ngay dưới nó chứ không đè lên ảnh bìa.
+    <div className="w-full min-h-screen pt-16 md:pt-0 bg-[#2c1c11] text-[#FFE5A3] font-sans relative selection:bg-[#f2cc8f] selection:text-black overflow-x-clip md:overflow-x-hidden">
       <SubNavbar
         activeSection={activeSection}
         isScrolled={isScrolled}
@@ -373,6 +374,7 @@ export default function TongChiDetailClient({ article, related }: { article: V3T
               <DiscoverMore relatedArticles={data?.relatedArticles} />
             </>
           )}
+          {after}
         </main>
 
         <DetailModal

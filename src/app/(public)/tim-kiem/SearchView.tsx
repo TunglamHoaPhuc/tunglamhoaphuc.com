@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { Search } from "lucide-react";
 import PlainHero from "@/components/public/PlainHero";
+import AskAssistant from "./AskAssistant";
 import {
   groupResults,
   SEARCH_GROUP_SIZE,
@@ -14,6 +15,7 @@ import {
   type SearchQuery,
   searchHref,
 } from "@/lib/v3-search";
+import { excerptOf, isBodyHit } from "@/lib/v3-search-text";
 
 const AVO = { fontFamily: "'UTM Avo', sans-serif" } as const;
 const NIAGARA = { fontFamily: "'UTM Niagara', serif" } as const;
@@ -25,7 +27,9 @@ const PILL = "inline-flex items-center gap-2 min-h-11 px-4 rounded-full border t
 const PILL_OFF = "border-[#F2C14E]/35 bg-[#25170E] text-[#e3d2c1] hover:border-[#F2C14E] hover:text-[#F2C14E]";
 const PILL_ON = "border-[#F2C14E] bg-[#F2C14E] text-[#1A120B]";
 
-function Result({ item }: { item: SearchItem }) {
+function Result({ item, q }: { item: SearchItem; q: string }) {
+  // Kết quả chỉ khớp trong thân bài: thay tóm tắt bằng đoạn có từ khóa, từ khớp được đánh dấu.
+  const excerpt = isBodyHit(item) ? excerptOf(item.body, q) : [];
   return (
     <li className="rounded-xl border border-[#F2C14E]/20 bg-[#25170E] p-4 flex flex-col gap-1 relative active:bg-[#2E1D10]">
       <p className="text-lg leading-snug" style={AVO}>
@@ -33,7 +37,11 @@ function Result({ item }: { item: SearchItem }) {
           {item.title}
         </Link>
       </p>
-      {item.text ? <p className="text-[15px] md:text-sm text-[#e3d2c1]/85 leading-relaxed line-clamp-3" style={AVO}>{item.text}</p> : null}
+      {excerpt.length ? (
+        <p className="text-[15px] md:text-sm text-[#e3d2c1]/85 leading-relaxed" style={AVO}>
+          {excerpt.map((part, i) => (part.mark ? <mark key={i} className="bg-[#F2C14E]/20 text-[#FFE9B8] font-bold rounded-sm px-0.5">{part.text}</mark> : part.text))}
+        </p>
+      ) : item.text ? <p className="text-[15px] md:text-sm text-[#e3d2c1]/85 leading-relaxed line-clamp-3" style={AVO}>{item.text}</p> : null}
       {item.date ? (
         <p className="text-sm md:text-xs text-[#E2C89B]" style={AVO}>
           <time dateTime={item.date}>{dateText(item.date)}</time>
@@ -103,7 +111,8 @@ function Pager({ page, pageCount, hrefFor }: { page: number; pageCount: number; 
   );
 }
 
-export default function SearchView({ query, results }: { query: SearchQuery; results: SearchItem[] }) {
+/** `assistant`: trợ lý hỏi đáp đang bật (admin); `auto` là khách đã bấm "Hỏi trợ lý" ở trang chủ. */
+export default function SearchView({ query, results, assistant = null }: { query: SearchQuery; results: SearchItem[]; assistant?: { auto: boolean } | null }) {
   const groups = groupResults(results);
   const group = query.section ? groups.find((item) => item.section.slug === query.section) : undefined;
   const shown = query.section ? (group?.items ?? []) : results;
@@ -147,8 +156,10 @@ export default function SearchView({ query, results }: { query: SearchQuery; res
                 Tìm
               </button>
             </div>
-            <p className="text-sm md:text-xs text-[#e3d2c1]/75" style={AVO}>Gõ có dấu hay không dấu đều được.</p>
+            <p className="text-sm md:text-xs text-[#e3d2c1]/75" style={AVO}>{assistant ? "Gõ từ khóa, hoặc gõ cả câu để hỏi trợ lý. Có dấu hay không dấu đều được." : "Gõ có dấu hay không dấu đều được."}</p>
           </form>
+
+          {assistant && query.q ? <AskAssistant key={query.q} question={query.q} auto={assistant.auto} /> : null}
 
           <h2 id="ket-qua" tabIndex={-1} className="sr-only">
             Kết quả tìm kiếm
@@ -205,7 +216,7 @@ export default function SearchView({ query, results }: { query: SearchQuery; res
             <>
               <ol className="flex flex-col gap-3 list-none p-0 m-0">
                 {shown.slice((query.page - 1) * SEARCH_PAGE_SIZE, query.page * SEARCH_PAGE_SIZE).map((item) => (
-                  <Result key={item.href} item={item} />
+                  <Result key={item.href} item={item} q={query.q} />
                 ))}
               </ol>
               <Pager page={query.page} pageCount={pageCount} hrefFor={(page) => href({ page })} />
@@ -218,7 +229,7 @@ export default function SearchView({ query, results }: { query: SearchQuery; res
                 </h3>
                 <ol className="flex flex-col gap-3 list-none p-0 m-0">
                   {item.items.slice(0, SEARCH_GROUP_SIZE).map((result) => (
-                    <Result key={result.href} item={result} />
+                    <Result key={result.href} item={result} q={query.q} />
                   ))}
                 </ol>
                 {item.items.length > SEARCH_GROUP_SIZE ? (

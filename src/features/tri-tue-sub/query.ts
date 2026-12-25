@@ -5,7 +5,10 @@ import type { CategoryCount, ContentRepository, PostSummary, SeriesSummary } fro
 import { toPostRecord } from "@/lib/v3-data";
 import { dmy, TRI_TUE_SECTION } from "@/lib/wisdom";
 import { fitImage, getImageUrl } from "@/utils/image";
-import { bookHref, missingBooks } from "../tri-tue/readable-books";
+import { READER_GROUPS, readGroups, type ReaderGroup } from "@/lib/books/document";
+import type { Shelf } from "@/lib/books/read";
+import { loadShelf } from "@/lib/books/shelf";
+import { bookHref, missingBooks, readersOf, type Readers } from "../tri-tue/readable-books";
 import { IMAGE_BOX } from "./image-box";
 import { kindOfPost } from "./kind";
 import { seriesList } from "./source";
@@ -17,7 +20,7 @@ export type SubSort = (typeof SUB_SORTS)[number];
 export const MAX_PAGE = 500;
 export const MAX_Q = 80;
 
-export type SubQuery = { kind?: string | null; muc?: string | null; sort?: string | null; q?: string | null; page?: number | null };
+export type SubQuery = { kind?: string | null; muc?: string | null; sort?: string | null; q?: string | null; page?: number | null; /** Nhóm độc giả (RV-24.8), chỉ lọc sách. */ nhom?: string | null };
 export type SubFilter = { kind: SubKind | "all"; muc: string; sort: SubSort; q: string; page: number };
 
 /** Loại của một slug chuyên mục, theo đúng quy tắc mediaTypeOf của hợp đồng. */
@@ -52,13 +55,13 @@ function toImage(url: string, position: string, kind: SubKind): SubItem["image"]
 const tagOf = (p: PostSummary) => p.subtitle || p.category.name || "Trí Tuệ Phật Pháp";
 const excerptOf = (p: PostSummary) => p.summary || p.subtitle || "";
 
-export function postToItem(p: PostSummary, kind: SubKind, order?: number): SubItem {
+export function postToItem(p: PostSummary, kind: SubKind, order?: number, readers?: Readers): SubItem {
 	const rec = toPostRecord(p);
 	const cover = kind === "book" ? p.media?.cover : null;
 	return {
 		key: `p-${p.id}`,
 		title: p.title,
-		href: kind === "book" ? bookHref(p.id, p.title, `/tri-tue-phat-phap/${p.slug}`) : `/tri-tue-phat-phap/${p.slug}`,
+		href: kind === "book" ? bookHref(p.id, p.title, `/tri-tue-phat-phap/${p.slug}`, readers) : `/tri-tue-phat-phap/${p.slug}`,
 		kind,
 		tag: tagOf(p),
 		date: dmy(p.publishedDate || ""),
@@ -88,7 +91,7 @@ export function seriesToItem(s: SeriesSummary): SubItem {
 }
 
 /** Một dòng để lọc và sắp xếp: chỉ giữ thứ cần cho việc đó; thẻ (SubItem, có ảnh srcset) chỉ dựng cho 12 mục của trang được chọn. */
-type Entry = { title: string; date: string; views: number; text: string; build: () => SubItem };
+type Entry = { title: string; date: string; views: number; text: string; /** Nhóm độc giả của sách; loại khác không có. */ groups?: readonly ReaderGroup[]; build: () => SubItem };
 
 const collator = new Intl.Collator("vi", { sensitivity: "base", numeric: true });
 
@@ -100,18 +103,22 @@ async function allSummaries(repo: ContentRepository, kind: SubKind | "all"): Pro
 	return items;
 }
 
-export async function subEntries(repo: ContentRepository, kind: SubKind | "all", muc: string): Promise<Entry[]> {
-	const posts = await allSummaries(repo, kind);
+export async function subEntries(repo: ContentRepository, kind: SubKind | "all", muc: string, shelfOf: () => Promise<Shelf> = loadShelf): Promise<Entry[]> {
+	const withBooks = !muc && (kind === "all" || kind === "book");
+	const [posts, shelf] = await Promise.all([allSummaries(repo, kind), withBooks ? shelfOf() : null]);
+	const readers = readersOf(shelf?.books ?? []);
+	const groups: Record<string, readonly ReaderGroup[]> = { ...shelf?.oldGroups, ...Object.fromEntries((shelf?.books ?? []).map((book) => [book.slug, book.audiences])) };
+	const groupsOf = (p: PostSummary) => groups[bookHref(p.id, p.title, p.slug, readers).split("/").pop() ?? ""];
 	const kindOf = (p: PostSummary) => p.kind ?? kindOfPost(p.category.slug, p.title);
 	const entries: Entry[] = [];
 	// Sách có trình đọc mà kho chưa có bài đi cùng các sách của kho, trước khi lọc, tìm và cắt trang.
-	for (const p of [...posts, ...missingBooks(posts.filter((p) => !p.series && kindOf(p) === "book"))]) {
+	for (const p of [...posts, ...missingBooks(posts.filter((p) => !p.series && kindOf(p) === "book"), shelf?.books)]) {
 		const k = kindOf(p);
 		// Phần của một bộ hiện trong bộ, không hiện lẻ.
 		if (p.series) continue;
 		if (kind !== "all" && k !== kind) continue;
 		if (muc && k === "article" && p.category.slug !== muc) continue;
-		entries.push({ title: p.title, date: p.publishedDate || "", views: p.views, text: searchable(`${p.title} ${tagOf(p)} ${excerptOf(p)}`), build: () => postToItem(p, k) });
+		entries.push({ title: p.title, date: p.publishedDate || "", views: p.views, text: searchable(`${p.title} ${tagOf(p)} ${excerptOf(p)}`), ...(k === "book" ? { groups: groupsOf(p) } : {}), build: () => postToItem(p, k, undefined, readers) });
 	}
 	// Bộ hiện thành một mục; trang của một chuyên mục bài viết cụ thể (muc) không kèm bộ.
 	if (!muc) {
@@ -126,9 +133,17 @@ export async function subEntries(repo: ContentRepository, kind: SubKind | "all",
 const byDate = (a: Entry, b: Entry) => b.date.localeCompare(a.date) || collator.compare(a.title, b.title);
 const byViews = (a: Entry, b: Entry) => b.views - a.views || byDate(a, b);
 
-export async function subPage(input: SubQuery, repo: ContentRepository): Promise<SubPageData> {
+/** Nhóm độc giả còn ít nhất một sách ở trang Ấn Phẩm & Sách, theo thứ tự của READER_GROUPS. Rỗng thì trang không hiện bộ lọc. */
+export async function subGroups(repo: ContentRepository, shelfOf?: () => Promise<Shelf>): Promise<{ key: ReaderGroup; name: string }[]> {
+	const used = new Set((await subEntries(repo, "book", "", shelfOf)).flatMap((entry) => entry.groups ?? []));
+	return READER_GROUPS.filter((group) => used.has(group.key));
+}
+
+export async function subPage(input: SubQuery, repo: ContentRepository, shelfOf?: () => Promise<Shelf>): Promise<SubPageData> {
 	const f = normalizeSubQuery(input);
-	let list = await subEntries(repo, f.kind, f.muc);
+	let list = await subEntries(repo, f.kind, f.muc, shelfOf);
+	const [group] = f.kind === "book" ? readGroups([input.nhom]) : [];
+	if (group) list = list.filter((entry) => entry.groups?.includes(group));
 	if (f.q) {
 		// Mỗi từ khóa phải là đầu của một từ ("vu" khớp "vu lan", không khớp "nhu").
 		const terms = fold(f.q).replace(/[^a-z0-9]+/g, " ").split(" ").filter(Boolean);

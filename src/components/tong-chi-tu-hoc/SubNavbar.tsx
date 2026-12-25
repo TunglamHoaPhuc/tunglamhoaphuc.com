@@ -91,7 +91,7 @@ export function SubNavbar({
   }, [anyOpen]);
 
   return (
-    <nav className="sticky md:hidden top-[64px] z-30 bg-[#2c1c11]/95 w-full py-1.5 flex items-center min-h-[56px] border-t border-[#F2C14E]/20 sm:backdrop-blur-md border-b border-[#f2cc8f]/20 shadow-xl transition-all duration-300 transform-gpu ease-out">
+    <nav className="thanh-phu sticky md:hidden top-[64px] z-30 bg-[#2c1c11] w-full py-1.5 flex items-center min-h-[56px] border-t border-[#F2C14E]/20 border-b border-[#f2cc8f]/20 shadow-xl transition-all duration-300 transform-gpu ease-out">
       <div className="max-w-7xl mx-auto px-3 pl-[9.5rem] h-full flex items-center justify-between gap-4 py-0 w-full my-auto">
         {/* Tiêu đề (bấm để mở danh mục) và nút Mục lục chiếm cả hàng: tiêu đề co lại và cắt bớt chữ, các nút cao 44 px; danh mục trải theo chiều ngang thanh. */}
         <div ref={dropdownRef} className="flex items-center justify-center my-auto gap-1 flex-1 min-w-0">

@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { SectionHeader } from "@/components/common/SectionHeader";
+import { useLang, useT } from "@/components/public/ngon-ngu/NgonNgu";
 import { SectionTransitionOverlay } from "@/components/common/SectionTransitionOverlay";
 import {
   getDaysInMonth,
@@ -48,6 +49,7 @@ import {
 } from "@/features/home/calendar-slides";
 import { monthEvents, resolveMonthTheme, type CalendarPayload } from "@/lib/v3-calendar";
 import { AddToCalendar } from "@/components/public/AddToCalendar";
+import { RegisterLink } from "@/components/public/RegisterLink";
 import { entryOfEvent, isRecurring } from "@/lib/calendar/calendar-entry";
 
 function toSlug(str: string): string {
@@ -214,6 +216,9 @@ export function getDisplaySubtitle(event?: { subtitle?: string; subTitle1?: stri
 }
 
 export const CalendarSection: FC = () => {
+  const t = useT();
+  // Tên buổi lễ, lời dạy và bài thơ của tháng là nội dung tiếng Việt, kể cả ở bản dịch.
+  const vi = useLang() ? "vi" : undefined;
   // Ngày thực tế trên thiết bị người dùng (Đồng bộ thời gian thực khi Hydration)
   const [clientRealToday, setClientRealToday] = useState<{ day: number; month: number; year: number } | null>(null);
 
@@ -300,6 +305,8 @@ export const CalendarSection: FC = () => {
 
   const [dbData, setDbData] = useState<(CalendarPayload & {
     quoteGallery?: Array<{ id: string; url: string; title?: string }>;
+    /** Mã các buổi đang nhận đăng ký (CK-01.1). */
+    dangKyMo?: string[];
   }) | null>(null);
   const [scheduleState, setScheduleState] = useState<'loading' | 'ready' | 'failed'>('loading');
 
@@ -470,6 +477,9 @@ export const CalendarSection: FC = () => {
   const selectedEntry = selectedEvent && scheduleState === 'ready' ? entryOfEvent(selectedEvent, isRecurring(selectedEvent, dbData)) : null;
 
   const currentSlide = slides[slideIdx] || slides[0];
+  const lunarMonths = firstDayLunar.month === lastDayLunar.month ? `${firstDayLunar.month}` : `${firstDayLunar.month}-${lastDayLunar.month}`;
+  // Tên can chi của năm chỉ có trong tiếng Việt.
+  const lunarYear = vi ? "" : ` ${firstDayLunar.canChiYear || 'Bính Ngọ'}`;
 
   return (
     <section id="lich-tu-hoc" className="w-full py-14 md:py-20 relative overflow-hidden bg-[#1A120B]">
@@ -480,7 +490,7 @@ export const CalendarSection: FC = () => {
       <div className="absolute inset-0 pointer-events-none">
         <img
           src={fitImage(monthTheme.bannerImg, 640)}
-          alt="Bối cảnh Lịch tu học"
+          alt={t("Bối cảnh Lịch tu học")}
           className="w-full h-full object-cover opacity-15 blur-sm"
           loading="lazy"
           onError={(e) => {
@@ -492,7 +502,7 @@ export const CalendarSection: FC = () => {
 
       {/* ── 1. Top Section Header ── */}
       <SectionHeader
-        title={`LỊCH TU HỌC PHẬT LỊCH ${buddhistEra}`}
+        title={t("LỊCH TU HỌC PHẬT LỊCH {n}", { n: `${buddhistEra}` })}
         iconUrl="/images/icons/icon-lich-tu-hoc-160.webp"
       />
 
@@ -506,6 +516,7 @@ export const CalendarSection: FC = () => {
 
           {/* ── 1. CỘT TRÁI: SLIDE POSTER TƯƠNG TÁC ĐA NĂNG (TỐI ƯU GỌN GÀNG TRÊN MOBILE, ĐỒNG BỘ CHIỀU CAO VỚI LỊCH TRÊN DESKTOP) ── */}
           <div
+            lang={vi}
             onMouseEnter={() => setIsSlidePaused(true)}
             onMouseLeave={() => setIsSlidePaused(false)}
             onTouchStart={handleTouchStart}
@@ -520,7 +531,7 @@ export const CalendarSection: FC = () => {
                   type="button"
                   onClick={handlePrevSlide}
                   className="absolute left-2.5 top-1/2 -translate-y-1/2 z-20 w-11 h-11 md:w-8 md:h-8 rounded-full bg-black/65 border border-[#F2C14E]/60 text-[#FFDE59] hover:bg-[#FFDE59] hover:text-[#1C0F08] transition-all flex items-center justify-center cursor-pointer opacity-70 group-hover/leftcol:opacity-100 shadow-lg backdrop-blur-sm"
-                  aria-label="Slide trước"
+                  aria-label={t("Slide trước")}
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
@@ -528,7 +539,7 @@ export const CalendarSection: FC = () => {
                   type="button"
                   onClick={handleNextSlide}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 z-20 w-11 h-11 md:w-8 md:h-8 rounded-full bg-black/65 border border-[#F2C14E]/60 text-[#FFDE59] hover:bg-[#FFDE59] hover:text-[#1C0F08] transition-all flex items-center justify-center cursor-pointer opacity-70 group-hover/leftcol:opacity-100 shadow-lg backdrop-blur-sm"
-                  aria-label="Slide tiếp theo"
+                  aria-label={t("Slide tiếp theo")}
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
@@ -661,7 +672,7 @@ export const CalendarSection: FC = () => {
                         alt={currentSlide.quote.title || 'Quote tu học'}
                         className="h-full w-auto max-w-full object-contain mx-auto transition-transform duration-500 group-hover/imgbox:scale-[1.01]"
                         onError={(e) => handleQuoteImageError(e.currentTarget, currentSlide.quote)}
-                        title="Bấm để xem ảnh rõ nét"
+                        title={t("Bấm để xem ảnh rõ nét")}
                       />
                       {/* Lớp viền mờ mềm mại (Feather Mask 14px) quanh mép khung ảnh */}
                       <div className="absolute inset-0 pointer-events-none rounded-xl shadow-[inset_0_0_14px_rgba(26,18,11,0.92)]" />
@@ -681,7 +692,7 @@ export const CalendarSection: FC = () => {
                     type="button"
                     onClick={() => setActiveSlideIdx(idx)}
                     className="group inline-flex h-11 shrink-0 cursor-pointer items-center justify-center px-1.5 md:h-6 md:px-0.5"
-                    aria-label={`Chuyển sang trang ${idx + 1}`}
+                    aria-label={t("Chuyển sang trang {n}", { n: idx + 1 })}
                     aria-current={isActive ? 'true' : undefined}
                   >
                     <span
@@ -709,7 +720,7 @@ export const CalendarSection: FC = () => {
                 type="button"
                 onClick={handlePrevMonth}
                 className="w-11 h-11 sm:w-9 sm:h-9 shrink-0 rounded-full bg-[#3D2210] border border-[#F2C14E]/60 text-[#FFDE59] hover:bg-[#F2C14E] hover:text-[#1C0F08] transition-all flex items-center justify-center cursor-pointer shadow-md active:scale-95"
-                aria-label="Tháng trước"
+                aria-label={t("Tháng trước")}
               >
                 <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
@@ -722,7 +733,7 @@ export const CalendarSection: FC = () => {
                     style={{ fontFamily: "'UTM Avo', sans-serif" }}
                     className="text-xs md:text-sm font-bold uppercase tracking-wider text-[#FFDE59] whitespace-nowrap"
                   >
-                    THÁNG {String(currentMonth + 1).padStart(2, '0')} / {currentYear}
+                    {t("THÁNG {month} / {year}", { month: String(currentMonth + 1).padStart(2, '0'), year: `${currentYear}` })}
                   </span>
                 </div>
 
@@ -732,15 +743,15 @@ export const CalendarSection: FC = () => {
                     style={{ fontFamily: "'UTM Avo', sans-serif" }}
                     className="text-[11px] sm:text-xs font-bold text-[#FFDE59] tracking-wide shrink-0"
                   >
-                    PL. {buddhistEra}
+                    {t("PL. {n}", { n: `${buddhistEra}` })}
                   </span>
                   <span className="text-[#F2C14E]/60 text-[11px] sm:text-xs">•</span>
                   <span
                     style={{ fontFamily: "'UTM Avo', sans-serif" }}
                     className="text-[11px] sm:text-xs font-medium text-amber-200/90 whitespace-nowrap"
                   >
-                    <span className="sm:hidden">ÂL {firstDayLunar.month === lastDayLunar.month ? firstDayLunar.month : `${firstDayLunar.month}-${lastDayLunar.month}`} {firstDayLunar.canChiYear || 'Bính Ngọ'}</span>
-                    <span className="hidden sm:inline">Tháng {firstDayLunar.month === lastDayLunar.month ? firstDayLunar.month : `${firstDayLunar.month}-${lastDayLunar.month}`} ÂL {firstDayLunar.canChiYear || 'Bính Ngọ'}</span>
+                    <span className="sm:hidden">{t("ÂL {months}", { months: lunarMonths })}{lunarYear}</span>
+                    <span className="hidden sm:inline">{t("Tháng {months} ÂL", { months: lunarMonths })}{lunarYear}</span>
                   </span>
                 </div>
               </div>
@@ -750,7 +761,7 @@ export const CalendarSection: FC = () => {
                 type="button"
                 onClick={handleNextMonth}
                 className="w-11 h-11 sm:w-9 sm:h-9 shrink-0 rounded-full bg-[#3D2210] border border-[#F2C14E]/60 text-[#FFDE59] hover:bg-[#F2C14E] hover:text-[#1C0F08] transition-all flex items-center justify-center cursor-pointer shadow-md active:scale-95"
-                aria-label="Tháng sau"
+                aria-label={t("Tháng sau")}
               >
                 <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
@@ -765,14 +776,14 @@ export const CalendarSection: FC = () => {
                 border: "1px solid rgba(242,193,78,0.3)",
               }}
             >
-              <div className="text-[#FFE5A3]">T2</div>
-              <div className="text-[#FFE5A3]">T3</div>
-              <div className="text-[#FFE5A3]">T4</div>
-              <div className="text-[#FFE5A3]">T5</div>
-              <div className="text-[#FFE5A3]">T6</div>
-              <div className="text-[#FFE5A3]">T7</div>
+              <div className="text-[#FFE5A3]">{t("T2")}</div>
+              <div className="text-[#FFE5A3]">{t("T3")}</div>
+              <div className="text-[#FFE5A3]">{t("T4")}</div>
+              <div className="text-[#FFE5A3]">{t("T5")}</div>
+              <div className="text-[#FFE5A3]">{t("T6")}</div>
+              <div className="text-[#FFE5A3]">{t("T7")}</div>
               <div className="text-[#1C0F08] font-black bg-gradient-to-r from-[#F2C14E] to-[#FFDE59] rounded-lg shadow-sm">
-                CN
+                {t("CN")}
               </div>
             </div>
 
@@ -915,7 +926,7 @@ export const CalendarSection: FC = () => {
                                 />
 
                                 {/* Tooltip Gọn Gàng 2 Dòng: Sub-tiêu đề ở trên, Tiêu đề chính ở dưới */}
-                                <div className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-max max-w-[220px] sm:max-w-[250px] px-2.5 py-1.5 rounded-xl bg-[#1C0F08]/98 border border-[#FFDE59] shadow-[0_10px_25px_rgba(0,0,0,0.95)] backdrop-blur-xl opacity-0 group-hover/icon:opacity-100 transition-all duration-200 z-[100] text-center transform scale-95 group-hover/icon:scale-100">
+                                <div lang={vi} className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-max max-w-[220px] sm:max-w-[250px] px-2.5 py-1.5 rounded-xl bg-[#1C0F08]/98 border border-[#FFDE59] shadow-[0_10px_25px_rgba(0,0,0,0.95)] backdrop-blur-xl opacity-0 group-hover/icon:opacity-100 transition-all duration-200 z-[100] text-center transform scale-95 group-hover/icon:scale-100">
                                   {/* Dòng 1 (Ở TRÊN): Sub-tiêu đề (Lấy từ edit + bổ sung tiến trình ngày, tự động Tạ đàn / Kết khóa) */}
                                   <div
                                     style={{ fontFamily: "'UTM Avo', sans-serif" }}
@@ -1004,37 +1015,37 @@ export const CalendarSection: FC = () => {
                 className="py-3.5 sm:py-4 flex flex-nowrap sm:flex-wrap items-center justify-between sm:justify-end gap-2 sm:gap-4 text-xs whitespace-nowrap overflow-x-auto sm:overflow-visible [scrollbar-width:none]"
               >
                 <span className="text-[#F2C14E] font-bold uppercase tracking-wider flex items-center gap-1">
-                  ❖ Chú thích:
+                  {t("❖ Chú thích:")}
                 </span>
 
                 {/* Logo 1: Cộng Tu (Bỏ khung, để trên nền, chữ nghiêng) */}
                 <div className="flex items-center gap-1.5">
                   <img loading="lazy" decoding="async"
                     src="/images/icons/icon-cong-tu-128.webp"
-                    alt="Cộng Tu"
+                    alt={t("Cộng Tu")}
                     className="w-4 h-4 object-contain"
                   />
-                  <span className="font-normal italic text-[#FFE5A3]/95">Cộng Tu</span>
+                  <span className="font-normal italic text-[#FFE5A3]/95">{t("Cộng Tu")}</span>
                 </div>
 
                 {/* Logo 2: Khóa Lễ Truyền Thống (Bỏ khung, để trên nền, chữ nghiêng) */}
                 <div className="flex items-center gap-1.5">
                   <img loading="lazy" decoding="async"
                     src="/images/icons/icon-khoa-le-truyen-thong-128.webp"
-                    alt="Khóa Lễ Truyền Thống"
+                    alt={t("Khóa Lễ Truyền Thống")}
                     className="w-4 h-4 object-contain"
                   />
-                  <span className="font-normal italic text-[#FFE5A3]/95"><span className="sm:hidden" aria-hidden="true">Khóa lễ</span><span className="hidden sm:inline">Khóa Lễ Truyền Thống</span></span>
+                  <span className="font-normal italic text-[#FFE5A3]/95"><span className="sm:hidden" aria-hidden="true">{t("Khóa lễ")}</span><span className="hidden sm:inline">{t("Khóa Lễ Truyền Thống")}</span></span>
                 </div>
 
                 {/* Logo 3: Đại Lễ Sự Kiện (Bỏ khung, để trên nền, chữ nghiêng) */}
                 <div className="flex items-center gap-1.5">
                   <img loading="lazy" decoding="async"
                     src="/images/icons/icon-dai-le-su-kien-128.webp"
-                    alt="Đại Lễ Sự Kiện"
+                    alt={t("Đại Lễ Sự Kiện")}
                     className="w-4 h-4 object-contain"
                   />
-                  <span className="font-normal italic text-[#FFE5A3]/95"><span className="sm:hidden" aria-hidden="true">Đại lễ</span><span className="hidden sm:inline">Đại Lễ Sự Kiện</span></span>
+                  <span className="font-normal italic text-[#FFE5A3]/95"><span className="sm:hidden" aria-hidden="true">{t("Đại lễ")}</span><span className="hidden sm:inline">{t("Đại Lễ Sự Kiện")}</span></span>
                 </div>
               </div>
             </div>
@@ -1068,7 +1079,7 @@ export const CalendarSection: FC = () => {
               <button
                 onClick={() => setSelectedEvent(null)}
                 className="absolute top-3 right-3 z-30 w-11 h-11 sm:w-8 sm:h-8 rounded-full bg-[#1A120B]/90 text-[#FFE5A3] hover:bg-[#F2C14E] hover:text-black border border-[#F2C14E]/60 flex items-center justify-center shadow-2xl transition-all cursor-pointer backdrop-blur-md"
-                aria-label="Đóng Pop-up"
+                aria-label={t("Đóng Pop-up")}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1106,7 +1117,8 @@ export const CalendarSection: FC = () => {
               {/* 3. POSTER CONTENT BODY: chỉ phần chữ này cuộn; ảnh ở trên và hàng nút ở dưới đứng yên */}
               <div
                 role="region"
-                aria-label="Nội dung buổi lễ"
+                lang={vi}
+                aria-label={t("Nội dung buổi lễ")}
                 tabIndex={0}
                 className="min-h-0 overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-color:rgba(242,193,78,0.5)_transparent] p-4 sm:p-5 pt-7 sm:pt-8 space-y-3.5 text-center bg-[#1E1108] text-white focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#FFDE59]"
               >
@@ -1216,7 +1228,7 @@ export const CalendarSection: FC = () => {
                             rawLabel.toLowerCase() === 'buổi sáng' ||
                             rawLabel.toLowerCase() === 'thời khóa' ||
                             rawLabel.toLowerCase() === 'buoi sang';
-                          const displayLabel = isDefaultOrEmpty ? 'Thời Gian Bắt Đầu' : rawLabel;
+                          const displayLabel = isDefaultOrEmpty ? t('Thời Gian Bắt Đầu') : rawLabel;
                           return (
                             <span
                               style={{ fontFamily: "'UTM Avo', sans-serif" }}
@@ -1245,8 +1257,8 @@ export const CalendarSection: FC = () => {
                             (selectedEvent.timeSlot2Time.toLowerCase().includes('phút') ||
                             selectedEvent.timeSlot2Time.toLowerCase().includes('giờ') ||
                             selectedEvent.timeSlot2Time.toLowerCase().includes('ngày')
-                              ? 'Thời Lượng'
-                              : 'Thời Khóa Tiếp')}
+                              ? t('Thời Lượng')
+                              : t('Thời Khóa Tiếp'))}
                         </span>
                         <span
                           style={{ fontFamily: "'UTM Avo', sans-serif" }}
@@ -1276,7 +1288,7 @@ export const CalendarSection: FC = () => {
                     >
                       <img loading="lazy" decoding="async"
                         src="/images/icons/icon-cac-khu-vuc-noi-bat-160.webp"
-                        alt="Địa điểm"
+                        alt={t("Địa điểm")}
                         className="w-4 h-4 object-contain shrink-0 drop-shadow-[0_0_6px_rgba(242,193,78,0.5)]"
                       />
                       <span>{selectedEvent.location}</span>
@@ -1291,7 +1303,7 @@ export const CalendarSection: FC = () => {
                       style={{ fontFamily: "'UTM Avo', sans-serif" }}
                       className="font-bold text-xs text-[#FFDE59] flex items-center gap-1.5 uppercase tracking-wide"
                     >
-                      <Sparkles className="w-3.5 h-3.5 text-[#F2C14E]" /> Lưu ý hành trì:
+                      <Sparkles className="w-3.5 h-3.5 text-[#F2C14E]" /> {t("Lưu ý hành trì:")}
                     </span>
                     <p
                       style={{ fontFamily: "'UTM Avo', sans-serif" }}
@@ -1305,6 +1317,12 @@ export const CalendarSection: FC = () => {
 
               {/* 4. HÀNG NÚT: ngoài vùng cuộn, luôn thấy ở đáy pop-up */}
               <div style={{ fontFamily: "'UTM Avo', sans-serif" }} className="shrink-0 px-4 sm:px-5 pt-3 pb-4 border-t border-[#F2C14E]/25 bg-[#1E1108] flex flex-col gap-2">
+                {selectedEntry && dbData?.dangKyMo?.includes(selectedEntry.id) && (
+                  <RegisterLink
+                    entry={selectedEntry}
+                    className="w-full min-h-11 py-2.5 px-6 rounded-full bg-[#F2C14E] hover:bg-[#FFDE59] text-[#1A120B] text-sm tracking-wide flex items-center justify-center gap-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFDE59]"
+                  />
+                )}
                 {selectedEntry && (
                   <AddToCalendar
                     entry={selectedEntry}
@@ -1317,7 +1335,7 @@ export const CalendarSection: FC = () => {
                   style={{ fontFamily: "'UTM Avo', sans-serif" }}
                   className="w-full py-2.5 px-6 rounded-full bg-[#2A180E] hover:bg-[#F2C14E] text-[#FFE5A3] hover:text-[#1A120B] border border-[#F2C14E]/60 hover:border-[#FFDE59] font-normal text-xs sm:text-sm tracking-wider flex items-center justify-center gap-2 shadow-lg hover:shadow-[0_0_20px_rgba(242,193,78,0.5)] transition-all duration-300 hover:scale-[1.01] cursor-pointer group/link"
                 >
-                  <span>Xem chi tiết bài viết</span>
+                  <span>{t("Xem chi tiết bài viết")}</span>
                   <ArrowRight className="w-4 h-4 text-[#F2C14E] group-hover/link:text-[#1A120B] transition-transform duration-300 group-hover/link:translate-x-1" />
                 </Link>
               </div>
@@ -1337,8 +1355,8 @@ export const CalendarSection: FC = () => {
               type="button"
               onClick={() => setIsQuoteZoomOpen(false)}
               className="fixed top-4 right-4 sm:top-6 sm:right-6 z-50 w-11 h-11 sm:w-10 sm:h-10 rounded-full bg-black/75 border border-[#F2C14E]/60 text-[#FFDE59] hover:bg-[#FFDE59] hover:text-[#1A120B] transition-all flex items-center justify-center cursor-pointer shadow-2xl backdrop-blur-sm group"
-              title="Đóng (ESC hoặc click ra ngoài)"
-              aria-label="Đóng xem ảnh"
+              title={t("Đóng (ESC hoặc click ra ngoài)")}
+              aria-label={t("Đóng xem ảnh")}
             >
               <X className="w-5 h-5 transition-transform duration-200 group-hover:rotate-90" />
             </button>

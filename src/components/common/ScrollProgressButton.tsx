@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { ArrowUp } from "lucide-react";
+import type { SiteLanguage } from "@/components/public/SiteChrome";
+import { splitLang } from "@/lib/ngon-ngu/dia-chi";
 import { bottomOffsetFor, scrollPercent, shouldShowScrollButton } from "@/lib/scroll-progress";
 
 const SIZE = 40;
@@ -16,8 +18,9 @@ const BASE_BOTTOM = 20; // khớp bottom-5 của các nút nổi khác
  * mũi tên lên ở giữa, bấm để cuộn mượt lên đầu trang. Gắn một lần ở layout gốc nên có ở mọi trang; chỉ hiện khi trang cuộn được và đã cuộn quá một khoảng nhỏ.
  * Phần tử cố định khác ở góc dưới (đánh dấu data-fab-avoid) được tránh bằng cách đẩy nút lên cao hơn.
  */
-export default function ScrollProgressButton() {
+export default function ScrollProgressButton({ languages }: { languages?: SiteLanguage[] }) {
   const pathname = usePathname();
+  const label = languages?.find(({ code }) => code === splitLang(pathname ?? "/").lang)?.toTop ?? "Lên đầu trang";
   const [visible, setVisible] = useState(false);
   const btnRef = useRef<HTMLButtonElement>(null);
   const arcRef = useRef<SVGCircleElement>(null);
@@ -81,8 +84,8 @@ export default function ScrollProgressButton() {
       onClick={toTop}
       tabIndex={visible ? 0 : -1}
       aria-hidden={!visible}
-      aria-label="Lên đầu trang"
-      title="Lên đầu trang"
+      aria-label={label}
+      title={label}
       className={`fixed right-3 md:right-5 z-40 grid h-11 w-11 place-items-center rounded-full cursor-pointer bottom-[calc(1.25rem+env(safe-area-inset-bottom,0px)+var(--fab-extra,0px))] transition-[opacity,transform] duration-300 motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFDE59] focus-visible:ring-offset-2 focus-visible:ring-offset-[#2A1D14] ${
         visible ? "opacity-100 translate-y-0" : "pointer-events-none opacity-0 translate-y-2"
       }`}

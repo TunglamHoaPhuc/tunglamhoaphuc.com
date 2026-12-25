@@ -1,6 +1,6 @@
 'use client';
 
-import { FC, useState, useMemo, useEffect, useRef } from "react";
+import { FC, type ReactNode, useState, useMemo, useEffect, useRef } from "react";
 import Link from "next/link";
 import { Play, ArrowRight, Video, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut, RotateCcw } from "lucide-react";
 import type { StatueItem } from "@/lib/statue-types";
@@ -27,6 +27,8 @@ interface StatueDetailCoreLayoutProps {
   clusterMembers: Array<{ name: string; slug: string; imgUrl: string }>;
   artisticWorks: StatueArtWork[];
   relatedStatues: StatueItem[];
+  /** Vẽ sau mọi khối của tượng, trước hoa văn chân trang. */
+  after?: ReactNode;
 }
 
 function formatAreaTitleCase(str?: string): string {
@@ -38,7 +40,7 @@ function formatAreaTitleCase(str?: string): string {
     .join(' ');
 }
 
-export const StatueDetailCoreLayout: FC<StatueDetailCoreLayoutProps> = ({ statue, clusterMembers, artisticWorks, relatedStatues }) => {
+export const StatueDetailCoreLayout: FC<StatueDetailCoreLayoutProps> = ({ statue, clusterMembers, artisticWorks, relatedStatues, after }) => {
   const [expandedSummary, setExpandedSummary] = useState(false);
   const [isPlayingVideo, setIsPlayingVideo] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
@@ -1063,6 +1065,8 @@ export const StatueDetailCoreLayout: FC<StatueDetailCoreLayoutProps> = ({ statue
           <BatBoKimCangSection />
         </div>
       )}
+
+      {after ? <div className="max-w-[1000px] mx-auto px-4 sm:px-6 md:px-10">{after}</div> : null}
 
       {/* ══════════════════════════════════════════════════════════════
           9. BOTTOM ORNAMENT EMBLEM

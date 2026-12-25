@@ -1,24 +1,27 @@
 // Một bài Trí Tuệ Phật Pháp, đọc ở máy chủ từ D1 của www. Bài nháp, hẹn giờ chưa tới, trong thùng rác, của chuyên
 // mục khác hay không có: 404 (không còn rơi về bài đóng gói thứ 6). D1 được hỏi trước; chỉ khi D1 không có bài mới
-// xét năm ấn phẩm đóng gói (đọc song ngữ), vì ấn phẩm chưa nằm trong D1.
+// xét sách có trình đọc: sách nhập ở màn "Sách" của admin, rồi năm ấn phẩm đóng gói (src/lib/books/source.ts). Địa chỉ này
+// mở chương đầu; mỗi chương khác có địa chỉ riêng ([chuong]/page.tsx).
 import type { Metadata } from 'next';
 import { permanentRedirect } from 'next/navigation';
 import JsonLd from '@/components/public/JsonLd';
-import sachAnPhamData from '@/data/sach-an-pham-data.json';
 import { subCategoryMetadata } from '@/features/tri-tue-sub/meta';
+import { EndBlock } from '@/features/chu-de/EndBlock';
 import { HoldingNote } from '@/features/khoa-tu/HoldingNote';
 import { SeriesNav } from '@/features/tri-tue-sub/SeriesNav';
 import { findSubCategory } from '@/features/tri-tue-sub/query';
 import { seriesOfPost, subRepo } from '@/features/tri-tue-sub/source';
-import { BookDualReader } from '@/components/tri-tue-phat-phap/BookDualReader';
 import { holdingOfItem } from '@/lib/event-series/source';
+import { endOfItem } from '@/lib/topics/source';
 import { legacyIdTarget } from '@/lib/v3-canonical';
 import { postJsonLdFor } from '@/lib/v3-jsonld';
 import { livePost, livePosts } from '@/lib/v3-live';
+import { Hreflang } from '@/lib/ngon-ngu/seo';
 import { notFoundOrMoved } from '@/lib/v3-redirect';
-import { bookMetadata, postMetadataFor } from '@/lib/v3-seo';
+import { postMetadataFor } from '@/lib/v3-seo';
 import { relatedWisdom, TRI_TUE_SECTION } from '@/lib/wisdom';
 import TriTueDetailClient from './TriTueDetailClient';
+import "@/features/sach/book-reader.css"; // ở đây chứ không ở ReaderPage: CSS của tệp nạp động không được gắn vào trang
 
 // Làm mới tối đa mỗi 30 giây. V3 không có chỗ nào để admin xóa cache, còn bản đọc D1 trong bộ nhớ làm mới mỗi 15 giây
 // (D1_RENEW_MS): bài sửa hay gỡ ở /quan-tri của www hiện ở đây sau khoảng 30 giây, chậm nhất khoảng 45 giây.
@@ -37,9 +40,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (category) return subCategoryMetadata(category);
   const fromPost = await postMetadataFor(slug, TRI_TUE_SECTION);
   if (fromPost.title) return fromPost;
-  // Năm ấn phẩm đóng gói (đọc song ngữ) chưa nằm trong D1: lấy tên sách, mô tả và bìa của chúng.
-  const book = sachAnPhamData.find((b) => b.slug === slug);
-  return book ? bookMetadata(book, `/tri-tue-phat-phap/${book.slug}`) : {};
+  const { readerMetadata } = await import('@/features/sach/ReaderPage');
+  return (await readerMetadata(slug)) ?? {};
 }
 
 export default async function WisdomDetailPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -60,15 +62,18 @@ export default async function WisdomDetailPage({ params }: { params: Promise<{ s
     if (moved && !(await findSubCategory(repo, post.slug))) permanentRedirect(moved);
     const holding = holdingOfItem('post', post.id);
     const series = await seriesOfPost(repo, post);
+    const related = relatedWisdom(post, await livePosts(TRI_TUE_SECTION));
+    const end = await endOfItem('post', post.id, related.map((card) => card.link));
     const item = { ...post, primaryCategoryTag: post.subtitle || post.categoryName || 'Trí Tuệ Phật Pháp', publishDate: post.publishedDate };
     return (
       <>
         <JsonLd data={await postJsonLdFor(slug, TRI_TUE_SECTION, 'Trí Tuệ Phật Pháp', '/tri-tue-phat-phap')} />
-        <TriTueDetailClient item={item} relatedFormatted={relatedWisdom(post, await livePosts(TRI_TUE_SECTION))} extra={<>{series ? <SeriesNav series={series} currentId={post.id} /> : null}<HoldingNote holding={await holding} /></>} />
+        <Hreflang path={`/tri-tue-phat-phap/${post.slug}`} item={{ kind: 'post', id: post.id }} />
+        <TriTueDetailClient item={item} relatedFormatted={related} extra={<>{series ? <SeriesNav series={series} currentId={post.id} /> : null}<HoldingNote holding={await holding} /></>} after={<EndBlock {...end} current="/tri-tue-phat-phap" />} />
       </>
     );
   }
-  const book = sachAnPhamData.find((b) => b.slug === slug);
-  if (book) return <BookDualReader book={book as never} />;
-  return notFoundOrMoved(`/tri-tue-phat-phap/${slug}`);
+  // Nạp động: trình đọc và CSS của nó không theo trang bài.
+  const { readerPage } = await import('@/features/sach/ReaderPage');
+  return (await readerPage(slug)) ?? notFoundOrMoved(`/tri-tue-phat-phap/${slug}`);
 }

@@ -65,6 +65,9 @@ const nextConfig: NextConfig = {
       // noindex của trang xem thử do metadata của chính trang đó (không thêm X-Robots-Tag ở đây: v3-next-config.test.ts đòi đúng một luật đặt nó).
       { source: '/tri-tue-phat-phap/xem-thu', headers: [{ key: 'Cache-Control', value: 'private, no-store' }] },
       { source: '/tri-tue-phat-phap', has: [{ type: 'query', key: 'xem-thu' }], headers: [{ key: 'Cache-Control', value: 'private, no-store' }] },
+      // Đăng ký khóa tu (CK-01.1): thẻ biểu mẫu và mã xác nhận là của riêng một người, không nơi nào được giữ lại; địa chỉ trang xác nhận không gửi đi đâu.
+      { source: '/dang-ky', headers: [{ key: 'Cache-Control', value: 'private, no-store' }] },
+      { source: '/dang-ky/xac-nhan/:ma', headers: [{ key: 'Cache-Control', value: 'private, no-store' }, { key: 'Referrer-Policy', value: 'no-referrer' }] },
       { source: '/khoa-tu/xem-thu', headers: [{ key: 'Cache-Control', value: 'private, no-store' }, { key: 'Referrer-Policy', value: 'no-referrer' }] },
       {
         // Cho phép các file tĩnh trong tibetan-study được nhúng qua iframe

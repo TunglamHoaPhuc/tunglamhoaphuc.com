@@ -18,20 +18,21 @@ export function largeSources({ src, width }: Pick<AlbumPhoto, "src" | "width">):
 	return { src: fitImage(address, 1280), ...(srcSet ? { srcSet, sizes: `min(100vw, ${width}px)` } : {}) };
 }
 
-export function Album({ photos }: { photos: AlbumPhoto[] }) {
+/** `first`: số ảnh hiện lúc đầu; `more={false}`: không có nút xem thêm (nơi gọi tự dẫn tới chỗ xem đủ), hộp xem ảnh vẫn đi hết album. */
+export function Album({ photos, first = FIRST_PHOTOS, more = true }: { photos: AlbumPhoto[]; first?: number; more?: boolean }) {
 	const grid = useRef<HTMLUListElement>(null);
 	const dialog = useRef<HTMLDialogElement>(null);
 	const [all, setAll] = useState(false);
 	const [at, setAt] = useState<number | null>(null);
 	/** Ảnh lớn đã tải xong (hoặc lỗi, khi đó trình duyệt hiện chữ thay ảnh). */
 	const [settled, setSettled] = useState("");
-	const shown = all ? photos : photos.slice(0, FIRST_PHOTOS);
+	const shown = all ? photos : photos.slice(0, first);
 	const photo = at === null ? null : photos[at];
 
 	const showAll = () => {
 		// Nút vừa bấm biến mất: tiêu điểm sang ảnh đầu tiên mới hiện, không rơi về đầu trang.
 		flushSync(() => setAll(true));
-		grid.current?.querySelectorAll("button")[FIRST_PHOTOS]?.focus();
+		grid.current?.querySelectorAll("button")[first]?.focus();
 	};
 	const step = (by: number) => setAt((now) => (now === null ? now : (now + by + photos.length) % photos.length));
 	const onKeyDown = (event: KeyboardEvent) => {
@@ -58,7 +59,7 @@ export function Album({ photos }: { photos: AlbumPhoto[] }) {
 					</li>
 				))}
 			</ul>
-			{shown.length < photos.length ? (
+			{more && shown.length < photos.length ? (
 				<p className="kt-album__more">
 					<button type="button" className="tt-sub-page-btn" onClick={showAll}>Xem thêm {photos.length - shown.length} ảnh</button>
 				</p>

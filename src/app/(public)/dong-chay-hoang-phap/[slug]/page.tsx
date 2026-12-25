@@ -5,13 +5,16 @@ import { permanentRedirect } from 'next/navigation';
 import JsonLd from '@/components/public/JsonLd';
 import { NavPanelProvider } from '@/components/tong-chi-tu-hoc/NavPanelData';
 import { buildDongChayNavList } from '@/data/dong-chay-hoang-phap-data';
+import { EndBlock } from '@/features/chu-de/EndBlock';
 import { HoldingNote } from '@/features/khoa-tu/HoldingNote';
 import { allArticles, DONG_CHAY_SECTION, relatedArticles } from '@/lib/dong-chay';
 import { holdingOfItem } from '@/lib/event-series/source';
+import { endOfItem } from '@/lib/topics/source';
 import { legacyIdTarget } from '@/lib/v3-canonical';
 import { postJsonLdFor } from '@/lib/v3-jsonld';
 import { livePost } from '@/lib/v3-live';
 import { postMetadataFor } from '@/lib/v3-seo';
+import { Hreflang } from '@/lib/ngon-ngu/seo';
 import { notFoundOrMoved } from '@/lib/v3-redirect';
 import DongChayDetailClient from './DongChayDetailClient';
 
@@ -39,10 +42,12 @@ export default async function DongChayHoangPhapDetailPage({ params }: { params: 
   const holding = holdingOfItem('post', article.id);
   const all = await allArticles();
   const related = relatedArticles(article, all);
+  const end = await endOfItem('post', article.id, related.map((card) => card.link));
   return (
     <NavPanelProvider data={{ dongChay: buildDongChayNavList(all) }}>
       <JsonLd data={await postJsonLdFor(slug, DONG_CHAY_SECTION, 'Dòng Chảy Hoằng Pháp', '/dong-chay-hoang-phap')} />
-      <DongChayDetailClient article={article} relatedArticlesFormatted={related} extra={<HoldingNote holding={await holding} />} />
+      <Hreflang path={`/dong-chay-hoang-phap/${article.slug}`} item={{ kind: 'post', id: article.id }} />
+      <DongChayDetailClient article={article} relatedArticlesFormatted={related} extra={<HoldingNote holding={await holding} />} after={<EndBlock {...end} current="/dong-chay-hoang-phap" />} />
     </NavPanelProvider>
   );
 }

@@ -287,7 +287,7 @@ function decodeHtmlEntities(text: string): string {
     .normalize('NFC');
 }
 
-function mapArticleToPostItem(art: HoangPhapArticle, categories: DongChayCategoryInfo[]): PostItem {
+function mapArticleToPostItem(art: HoangPhapArticle & { templeMark?: string }, categories: DongChayCategoryInfo[]): PostItem {
   // Tên và icon của chuyên mục: của admin khi có, không thì thiết kế của bốn chuyên mục cũ (data/dong-chay-hoang-phap-data.ts).
   const { name: categoryName, iconSrc: categoryIconUrl } = dongChayBadge(art.category, categories);
 
@@ -306,5 +306,6 @@ function mapArticleToPostItem(art: HoangPhapArticle, categories: DongChayCategor
     large: true,
     thumbnailPosition: art.thumbnailPosition || 'center 20%',
     imagePosition: art.thumbnailPosition || 'center 20%',
+    templeMark: art.templeMark,
   };
 }

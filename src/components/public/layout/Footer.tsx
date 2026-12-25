@@ -6,6 +6,7 @@ import { FaFacebook, FaYoutube, FaInstagram, FaTiktok, FaGlobe, FaUsers } from "
 import type { ComponentType } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useSiteChrome } from "@/components/public/SiteChrome";
+import { useHref, useT } from "@/components/public/ngon-ngu/NgonNgu";
 import { contactGroups, formatPhone, type ContactLine } from "@/lib/contact-format";
 import type { SocialNetwork } from "@/lib/v3-menu";
 
@@ -46,13 +47,15 @@ const SOCIAL_LOOK: Record<SocialNetwork, { Icon: ComponentType<{ className?: str
 export const Footer: FC = () => {
   const pathname = usePathname();
   const router = useRouter();
-  const { contacts, info } = useSiteChrome();
+  const t = useT();
+  const home = useHref()('/');
+  const { contacts, info, quynhNhai = [] } = useSiteChrome();
   // Địa chỉ, giờ mở cửa, khẩu hiệu: của admin (D1) khi đã lưu thông tin trang, không thì chữ có sẵn; admin để trống thì không hiện.
-  const address = info?.address ?? 'THÔN HOÀ TRÚC - XÃ PHÚ CÁT - THÀNH PHỐ HÀ NỘI';
-  const openingHours = info?.openingHours ?? 'Sáng 7:30 – 10:30 | Chiều 13:30 – 17:30 (Ngày thường)';
-  const slogan = info?.slogan ?? 'Nơi để trở về – Chốn thiêng bình yên';
+  const address = info?.address ?? t('THÔN HOÀ TRÚC - XÃ PHÚ CÁT - THÀNH PHỐ HÀ NỘI');
+  const openingHours = info?.openingHours ?? t('Sáng 7:30 – 10:30 | Chiều 13:30 – 17:30 (Ngày thường)');
+  const slogan = info?.slogan ?? t('Nơi để trở về – Chốn thiêng bình yên');
   // Tên chùa do admin đặt; chưa có hay để trống thì giữ tên có sẵn.
-  const name = info?.name || 'Tùng Lâm Hòa Phúc';
+  const name = info?.name || t('Tùng Lâm Hòa Phúc');
   const mapsUrl = info?.mapsUrl ?? '';
   const social = info?.social ?? [];
   const contactRows = contactGroups(contacts ?? BUILT_IN_CONTACTS).flatMap(({ role, people }) =>
@@ -61,12 +64,12 @@ export const Footer: FC = () => {
 
   const handleLogoClick = (e: React.MouseEvent) => {
     e.preventDefault();
-    if (pathname === '/') {
+    if (pathname === home) {
       // Nếu đang ở trang chủ: Cuộn mượt lên đầu trang
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
       // Nếu đang ở trang con: Chuyển hướng về trang chủ
-      router.push('/');
+      router.push(home);
     }
   };
 
@@ -114,14 +117,14 @@ export const Footer: FC = () => {
           <button
             onClick={handleLogoClick}
             type="button"
-            title="Tùng Lâm Hòa Phúc"
+            title={t('Tùng Lâm Hòa Phúc')}
             className="mx-auto flex justify-center items-center mb-4 md:mb-6 p-[2px] bg-gradient-to-tr from-[#F2C14E] via-[#FFE5A3] to-[#B8860B] rounded-full shadow-[0_0_25px_rgba(242,193,78,0.55)] hover:shadow-[0_0_35px_rgba(242,193,78,0.85)] hover:scale-105 transition-all duration-300 cursor-pointer group"
           >
             <img loading="lazy" decoding="async"
               src="/brand/logo-tung-lam-hoa-phuc-tron-192.webp"
               width={192}
               height={192}
-              alt="Logo Tùng Lâm Hòa Phúc"
+              alt={t("Logo Tùng Lâm Hòa Phúc")}
               className="w-20 h-20 md:w-24 md:h-24 rounded-full object-cover bg-white/95 p-[1px] group-hover:scale-105 transition-transform duration-300"
               onError={(e) => {
                 (e.currentTarget as HTMLImageElement).src = '/brand/logo-moc-an.webp';
@@ -158,12 +161,12 @@ export const Footer: FC = () => {
               href={mapsUrl}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="Xem bản đồ chỉ đường đến chùa (mở trong tab mới)"
+              aria-label={t("Xem bản đồ chỉ đường đến chùa (mở trong tab mới)")}
               className="mt-1 md:mt-3 inline-flex items-center gap-1.5 min-h-11 md:min-h-0 text-sm text-[#F2C14E] hover:underline"
               style={{ fontFamily: "'UTM Avo', sans-serif", fontWeight: 'bold' }}
             >
               <MapPin className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>Xem bản đồ chỉ đường</span>
+              <span>{t("Xem bản đồ chỉ đường")}</span>
             </a>
           )}
         </div>
@@ -186,7 +189,7 @@ export const Footer: FC = () => {
                     fontWeight: "bold",
                   }}
                 >
-                  Theo dõi {name}
+                  {t("Theo dõi {name}", { name })}
                 </h4>
                 <ul className="flex flex-wrap items-center gap-3 mb-6 list-none p-0 m-0">
                   {social.map(({ label, url, network }) => {
@@ -197,7 +200,7 @@ export const Footer: FC = () => {
                           href={url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          aria-label={`${label} (mở trong tab mới)`}
+                          aria-label={t("{label} (mở trong tab mới)", { label })}
                           title={label}
                           className="w-11 h-11 md:w-9 md:h-9 rounded-full flex items-center justify-center text-white shadow-md transition-all hover:scale-110 cursor-pointer"
                           style={{ background: bg }}
@@ -211,6 +214,35 @@ export const Footer: FC = () => {
               </>
             )}
 
+            {/* Quỳnh Nhai Cam Lộ Tự (RV-11.3): nhóm riêng, liên kết ở site.quynh-nhai; admin chưa nhập thì không có gì. */}
+            {quynhNhai.length > 0 && (
+              <div className="mb-6 border-t border-[#F2C14E]/30 pt-5" style={{ fontFamily: "'UTM Avo', sans-serif" }}>
+                <h4 id="footer-quynh-nhai" className="text-xs uppercase tracking-widest mb-3 text-[#F2C14E]" style={{ fontWeight: 'bold' }}>
+                  Quỳnh Nhai Cam Lộ Tự
+                </h4>
+                <ul aria-labelledby="footer-quynh-nhai" className="flex flex-wrap items-center gap-3 list-none p-0 m-0">
+                  {quynhNhai.map(({ label, url, network }) => {
+                    const { Icon, bg } = SOCIAL_LOOK[network];
+                    return (
+                      <li key={network}>
+                        <a
+                          href={url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`${label} Quỳnh Nhai Cam Lộ Tự (mở trong tab mới)`}
+                          title={`${label} Quỳnh Nhai Cam Lộ Tự`}
+                          className="w-11 h-11 md:w-9 md:h-9 rounded-full flex items-center justify-center text-white shadow-md transition-all hover:scale-110 cursor-pointer"
+                          style={{ background: bg }}
+                        >
+                          <Icon className="w-4 h-4" />
+                        </a>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+
             {/* Thông tin mở cửa (Tách 2 dòng thoáng mắt & Không ngắt cụm (Ngày thường)) */}
             {openingHours && (
               <div
@@ -222,7 +254,7 @@ export const Footer: FC = () => {
               >
                 <p className="flex items-center gap-2 font-semibold text-[#F2C14E]">
                   <Clock className="w-4 h-4 text-[#F2C14E] shrink-0" />
-                  <span>Giờ mở cửa đón Phật tử:</span>
+                  <span>{t("Giờ mở cửa đón Phật tử:")}</span>
                 </p>
                 <p className="pl-6 text-sm text-[#e3d2c1]">{openingHours}</p>
               </div>
@@ -242,7 +274,7 @@ export const Footer: FC = () => {
                 fontWeight: "bold",
               }}
             >
-              THÔNG TIN LIÊN HỆ
+              {t("THÔNG TIN LIÊN HỆ")}
             </h4>
 
             <div className="space-y-3.5" style={{ fontFamily: "'UTM Avo', sans-serif" }}>
@@ -282,7 +314,7 @@ export const Footer: FC = () => {
             fontWeight: "normal",
           }}
         >
-          <p>© 2026 {name}. Bảo lưu mọi quyền.</p>
+          <p>{t("© 2026 {name}. Bảo lưu mọi quyền.", { name })}</p>
           {slogan && (
             <p className="italic" style={{ fontFamily: "'UTM Avo', sans-serif", fontStyle: "italic" }}>
               &quot;{slogan}&quot; 🪷

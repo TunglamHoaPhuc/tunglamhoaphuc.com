@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import ScrollProgressButton from "@/components/common/ScrollProgressButton";
+import { HtmlLang } from "@/components/public/ngon-ngu/NgonNgu";
 import { SiteChromeProvider } from "@/components/public/SiteChrome";
 import { loadSiteChrome } from "@/lib/v3-chrome";
 import { PUBLIC_ORIGIN } from "@/lib/site-url";
@@ -49,8 +50,10 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const chrome = await loadSiteChrome();
+  // Chưa có ngôn ngữ nào được duyệt: thẻ html thường, y như trước.
+  const Html = chrome.languages ? HtmlLang : "html";
   return (
-    <html lang="vi" className="h-full antialiased" suppressHydrationWarning>
+    <Html lang="vi" className="h-full antialiased" suppressHydrationWarning>
       <head>
         {/* Phông tiêu đề (chữ lớn đầu trang): tải sớm. */}
         <link rel="preload" href="/fonts/UTMNiagara.ttf" as="font" type="font/ttf" crossOrigin="anonymous" />
@@ -71,9 +74,9 @@ export default async function RootLayout({
       <body className="min-h-full flex flex-col m-0 p-0 font-sans relative" suppressHydrationWarning>
         <SiteChromeProvider value={chrome}>{children}</SiteChromeProvider>
         {/* Nút phần trăm cuộn: gắn một lần cho mọi trang; tự ẩn khi trang không cuộn được (vd. /van-hoa-viet-nam) */}
-        <ScrollProgressButton />
+        <ScrollProgressButton languages={chrome.languages} />
         {/* <ZenAudioPlayer /> - Tắt tạm thời */}
       </body>
-    </html>
+    </Html>
   );
 }

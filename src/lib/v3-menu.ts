@@ -16,7 +16,7 @@ export type ChromeLink = { label: string; href: string; newTab: boolean };
 export type ChromeNavItem = ChromeLink & { children: ChromeLink[] };
 
 /** The first path segments V3 has a page for (src/app/(public) and the home page); kept in step by a test. No longer used to send a link to www: V3 is the public site. */
-export const V3_ROUTES = ["bao-tuong", "bao-tuong-phat-giao", "dong-chay-hoang-phap", "gioi-thieu", "khoa-tu", "kiem-tra-anh", "lich-tu-hoc", "lien-he", "tim-kiem", "tong-chi-tu-hoc", "tra-cuu-bai-vi", "tri-tue-phat-phap", "vu-tru-phat-giao"];
+export const V3_ROUTES = ["bao-tuong", "bao-tuong-phat-giao", "chu-de", "dang-ky", "dong-chay-hoang-phap", "gioi-thieu", "kho-anh", "khoa-tu", "kiem-tra-anh", "lich-tu-hoc", "lien-he", "tim-kiem", "tong-chi-tu-hoc", "tra-cuu-bai-vi", "tri-tue-phat-phap", "vu-tru-phat-giao"];
 
 /**
  * Where a menu address leads: a path of this site as it is (V3 is the public site, so an address it has no page for ends in its own
@@ -118,6 +118,15 @@ export function socialFromInfo(info: unknown): ChromeSocial[] {
 		const label = typeof item.label === "string" ? item.label.trim() : "";
 		const url = safeHttpsUrl(item.url);
 		return label && label.length <= 40 && url ? [{ label, url, network: socialNetwork(label, url) }] : [];
+	});
+}
+
+/** The links of Quỳnh Nhai Cam Lộ Tự (`site.quynh-nhai`, RV-11.3), a group of their own in the footer. A missing or unsafe address is left out. */
+export function quynhNhaiFromSetting(raw: unknown): ChromeSocial[] {
+	if (!isObject(raw)) return [];
+	return (["facebook", "website"] as const).flatMap((network) => {
+		const url = safeHttpsUrl(raw[network]);
+		return url ? [{ label: network === "facebook" ? "Facebook" : "Trang web", url, network }] : [];
 	});
 }
 

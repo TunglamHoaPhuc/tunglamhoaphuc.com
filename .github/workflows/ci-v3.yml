@@ -1,0 +1,69 @@
+# PT-11: mọi pull request vào nhánh v3 (và mọi lần đẩy vào v3) được kiểm trước khi gộp.
+# Không có bí mật nào ở đây và không deploy gì. Muốn "đỏ thì không gộp được" thành thật, chủ kho phải bật
+# bảo vệ nhánh v3 và bắt buộc hai job dưới đây: xem docs/huong-dan-gui-ma.md, mục 5.
+name: CI V3
+
+on:
+  pull_request:
+    branches: [v3]
+  push:
+    branches: [v3]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-v3-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CF_SEND_TELEMETRY: "false"
+
+jobs:
+  check:
+    name: V3 - kiểu, lint, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run type-check
+      - run: npm run lint
+      - uses: ./.github/actions/snapshot
+      # Không đăng nhập Cloudflare trên máy chạy: build với các ràng buộc giả lập (vite.e2e.config.ts).
+      - run: npx vite build --config vite.e2e.config.ts
+
+  test:
+    name: V3 - kiểm thử đơn vị
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      # Các kiểm thử đối chiếu với admin cần mã của nhánh main (kèm thư viện của nó) đặt cạnh.
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          path: admin-main
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            admin-main/package-lock.json
+      - run: npm ci
+      - run: npm ci
+        working-directory: admin-main
+      - uses: ./.github/actions/snapshot
+      - run: npm test
+      # Đối chiếu với admin chỉ báo, không chặn: hai nhánh gộp lệch nhau vài phút là chuyện thường, và danh sách tệp đã lệch một tệp
+      # có sẵn (legacyAudio.ts chỉ có ở v3). Dấu đỏ ở bước này là việc cần xem, không phải lý do dừng gộp.
+      - name: Đối chiếu với mã admin (nhánh main)
+        continue-on-error: true
+        run: npm test
+        env:
+          TLHP_WWW_SRC: ${{ github.workspace }}/admin-main/src

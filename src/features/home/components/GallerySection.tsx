@@ -6,6 +6,7 @@ import { FC, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, ArrowRight, MapPin, Landmark, Scroll, BookOpen, Sun, HandHeart } from "lucide-react";
 import { SectionHeader } from "@/components/common/SectionHeader";
+import { useLang, useT } from "@/components/public/ngon-ngu/NgonNgu";
 import { CategoryIcon } from "@/components/common/CategoryIcon";
 import { SectionTransitionOverlay } from "@/components/common/SectionTransitionOverlay";
 
@@ -38,6 +39,10 @@ interface GallerySectionProps {
 }
 
 export const GallerySection: FC<GallerySectionProps> = ({ areas: FEATURED_AREAS, statues: FEATURED_STATUES }) => {
+  const t = useT();
+  const lang = useLang();
+  // Tên khu vực và bảo tượng chưa có bản dịch: ở bản dịch vẫn là tiếng Việt.
+  const vi = useLang() ? "vi" : undefined;
   const [areaIdx, setAreaIdx] = useState(0);
   const [statueIdx, setStatueIdx] = useState(0);
 
@@ -68,8 +73,8 @@ export const GallerySection: FC<GallerySectionProps> = ({ areas: FEATURED_AREAS,
 
         {/* ── 1. Header Section ── */}
         <SectionHeader
-          title="CÁC KHU VỰC NỔI BẬT"
-          subtitle="Sơ đồ kiến trúc & Không gian tâm linh Tùng Lâm Hòa Phúc"
+          title={t("CÁC KHU VỰC NỔI BẬT")}
+          subtitle={t("Sơ đồ kiến trúc & Không gian tâm linh Tùng Lâm Hòa Phúc")}
           iconUrl="/images/icons/icon-cac-khu-vuc-noi-bat-160.webp"
         />
 
@@ -80,7 +85,7 @@ export const GallerySection: FC<GallerySectionProps> = ({ areas: FEATURED_AREAS,
           <div
             onClick={() => setAreaIdx(prevAreaIdx)}
             className="hidden xl:block absolute -left-10 md:-left-8 top-1/2 -translate-y-1/2 w-16 md:w-20 h-[80%] rounded-r-2xl overflow-hidden opacity-30 grayscale brightness-50 hover:opacity-65 transition-all duration-300 cursor-pointer z-0 border-y border-r border-[#F2C14E]/30 shadow-2xl"
-            title={`Xem khu vực: ${prevArea.name}`}
+            title={t("Xem khu vực: {name}", { name: prevArea.name })}
           >
             <img width={640} height={480} loading="lazy" decoding="async"
               src={fitImage(prevArea.imgUrl, 360)}
@@ -106,7 +111,7 @@ export const GallerySection: FC<GallerySectionProps> = ({ areas: FEATURED_AREAS,
             <button
               onClick={() => setAreaIdx(prevAreaIdx)}
               className="absolute left-3 md:left-5 top-1/2 -translate-y-1/2 z-40 w-11 h-11 md:w-12 md:h-12 rounded-full bg-[#2A1D14]/90 text-[#F2C14E] border border-[#F2C14E]/70 flex items-center justify-center hover:scale-110 hover:bg-[#F2C14E] hover:text-black transition-all shadow-xl cursor-pointer"
-              aria-label="Khu vực trước"
+              aria-label={t("Khu vực trước")}
             >
               <ChevronLeft className="w-6 h-6" />
             </button>
@@ -115,7 +120,7 @@ export const GallerySection: FC<GallerySectionProps> = ({ areas: FEATURED_AREAS,
             <button
               onClick={() => setAreaIdx(nextAreaIdx)}
               className="absolute right-3 md:right-5 top-1/2 -translate-y-1/2 z-40 w-11 h-11 md:w-12 md:h-12 rounded-full bg-[#2A1D14]/90 text-[#F2C14E] border border-[#F2C14E]/70 flex items-center justify-center hover:scale-110 hover:bg-[#F2C14E] hover:text-black transition-all shadow-xl cursor-pointer"
-              aria-label="Khu vực sau"
+              aria-label={t("Khu vực sau")}
             >
               <ChevronRight className="w-6 h-6" />
             </button>
@@ -142,6 +147,7 @@ export const GallerySection: FC<GallerySectionProps> = ({ areas: FEATURED_AREAS,
               {/* Ô 2: Nội dung Tên & Mô Tả (Căn chính giữa tâm tuyệt đối) */}
               <div className="flex-1 flex flex-col items-center justify-center text-center px-2 md:px-4 min-w-0 overflow-visible">
                 <h3
+                  lang={vi}
                   className="text-lg sm:text-2xl md:text-3xl font-normal uppercase tracking-wider text-[#F2C14E] leading-tight sm:leading-normal py-1 sm:py-1.5 w-full whitespace-normal sm:whitespace-nowrap overflow-visible"
                   style={{
                     fontFamily: "'UTM Niagara', 'Playfair Display', serif",
@@ -151,6 +157,7 @@ export const GallerySection: FC<GallerySectionProps> = ({ areas: FEATURED_AREAS,
                   {currentArea.name}
                 </h3>
                 <p
+                  lang={vi}
                   className="text-xs md:text-sm text-[#E2C89B]/90 truncate w-full mt-0.5"
                   style={{ fontFamily: "'UTM Avo', sans-serif" }}
                 >
@@ -168,7 +175,7 @@ export const GallerySection: FC<GallerySectionProps> = ({ areas: FEATURED_AREAS,
                   className="border border-[#F2C14E] text-[#F2C14E] hover:bg-[#F2C14E] hover:text-black transition-all px-3 md:px-4 min-h-11 md:min-h-0 py-1.5 md:py-2 text-xs md:text-sm font-semibold whitespace-nowrap flex items-center gap-1.5 rounded-full shadow-md uppercase"
                   style={{ fontFamily: "'UTM Avo', sans-serif" }}
                 >
-                  <span>KHÁM PHÁ</span>
+                  <span>{t("KHÁM PHÁ")}</span>
                   <ArrowRight className="w-3.5 h-3.5 md:w-4 md:h-4" />
                 </Link>
               </div>
@@ -180,7 +187,7 @@ export const GallerySection: FC<GallerySectionProps> = ({ areas: FEATURED_AREAS,
           <div
             onClick={() => setAreaIdx(nextAreaIdx)}
             className="hidden xl:block absolute -right-10 md:-right-8 top-1/2 -translate-y-1/2 w-16 md:w-20 h-[80%] rounded-l-2xl overflow-hidden opacity-30 grayscale brightness-50 hover:opacity-65 transition-all duration-500 cursor-pointer z-0 border-y border-l border-[#F2C14E]/30 shadow-2xl"
-            title={`Xem khu vực: ${nextArea.name}`}
+            title={t("Xem khu vực: {name}", { name: nextArea.name })}
           >
             <img width={640} height={480} loading="lazy" decoding="async"
               src={fitImage(nextArea.imgUrl, 360)}
@@ -199,7 +206,7 @@ export const GallerySection: FC<GallerySectionProps> = ({ areas: FEATURED_AREAS,
             className="inline-flex items-center gap-2 min-h-11 text-xs uppercase font-bold text-[#F2C14E] tracking-widest hover:underline"
             style={{ fontFamily: "'UTM Avo', sans-serif" }}
           >
-            <span>XEM TẤT CẢ KHU VỰC (BẢN ĐỒ 2D) ➔</span>
+            <span>{t("XEM TẤT CẢ KHU VỰC (BẢN ĐỒ 2D) ➔")}</span>
           </Link>
         </div>
       </section>
@@ -211,7 +218,7 @@ export const GallerySection: FC<GallerySectionProps> = ({ areas: FEATURED_AREAS,
       {FEATURED_STATUES.length > 0 && (
       <section className="relative overflow-visible w-full pt-2">
         <SectionHeader
-          title="CÁC BẢO TƯỢNG NỔI BẬT"
+          title={t("CÁC BẢO TƯỢNG NỔI BẬT")}
           iconUrl="/images/icons/icon-cac-bao-tuong-noi-bat-224.webp?v=2"
           iconClassName="h-16 sm:h-20 md:h-24 lg:h-28 w-auto max-w-[160px] object-contain drop-shadow-[0_0_20px_rgba(242,193,78,0.75)] transition-all duration-300 hover:scale-110"
         />
@@ -222,7 +229,7 @@ export const GallerySection: FC<GallerySectionProps> = ({ areas: FEATURED_AREAS,
           <div
             onClick={() => setStatueIdx(prevStatueIdx)}
             className="hidden xl:block absolute -left-10 md:-left-8 top-1/2 -translate-y-1/2 w-16 md:w-20 h-[80%] rounded-r-2xl overflow-hidden opacity-30 grayscale brightness-50 hover:opacity-65 transition-all duration-300 cursor-pointer z-0 border-y border-r border-[#F2C14E]/30 shadow-2xl"
-            title={`Xem tượng: ${prevStatue.name}`}
+            title={t("Xem tượng: {name}", { name: prevStatue.name })}
           >
             <img width={640} height={480} loading="lazy" decoding="async"
               src={fitImage(prevStatue.imgUrl, 360)}
@@ -274,6 +281,7 @@ export const GallerySection: FC<GallerySectionProps> = ({ areas: FEATURED_AREAS,
               {/* Khoang 2 (Tên Bảo Tượng - UTM Niagara): flex-1 px-2 md:px-4 text-center min-w-0 */}
               <div className="flex-1 px-2 md:px-4 flex flex-col items-center justify-center text-center min-w-0 overflow-visible">
                 <h3
+                  lang={vi}
                   className="text-lg sm:text-2xl md:text-3xl font-normal uppercase tracking-wider text-[#F2C14E] leading-tight sm:leading-normal py-1 sm:py-1.5 w-full whitespace-normal sm:whitespace-nowrap overflow-visible"
                   style={{
                     fontFamily: "'UTM Niagara', 'Playfair Display', serif",
@@ -291,8 +299,8 @@ export const GallerySection: FC<GallerySectionProps> = ({ areas: FEATURED_AREAS,
               <div className="flex-none sm:flex-1 w-full sm:w-auto order-last sm:order-none px-2 md:px-4 flex flex-col items-center justify-center text-center shrink-0 min-w-0 py-0.5">
                 {/* Tầng trên: CỤM TƯỢNG */}
                 <div className="text-xs text-[#E2C89B]/90 truncate w-full flex items-center justify-center gap-1" style={{ fontFamily: "'UTM Avo', sans-serif" }}>
-                  <span className="text-[#F2C14E] font-bold">CỤM TƯỢNG:</span>
-                  <span className="uppercase text-amber-100 font-semibold">{currentStatue.cluster || "SA-BÀ THẾ GIỚI"}</span>
+                  <span className="text-[#F2C14E] font-bold">{t("CỤM TƯỢNG:")}</span>
+                  <span lang={vi} className="uppercase text-amber-100 font-semibold">{currentStatue.cluster || "SA-BÀ THẾ GIỚI"}</span>
                 </div>
 
                 {/* Vạch kẻ ngang phân cách mờ Transparent/Gradient */}
@@ -300,8 +308,8 @@ export const GallerySection: FC<GallerySectionProps> = ({ areas: FEATURED_AREAS,
 
                 {/* Tầng dưới: KHU VỰC */}
                 <div className="text-xs text-[#E2C89B]/90 truncate w-full flex items-center justify-center gap-1" style={{ fontFamily: "'UTM Avo', sans-serif" }}>
-                  <span className="text-[#F2C14E] font-bold">KHU VỰC:</span>
-                  <span className="uppercase text-amber-100 font-semibold">{currentStatue.area || "TAM BẢO"}</span>
+                  <span className="text-[#F2C14E] font-bold">{t("KHU VỰC:")}</span>
+                  <span lang={vi} className="uppercase text-amber-100 font-semibold">{currentStatue.area || "TAM BẢO"}</span>
                 </div>
               </div>
 
@@ -315,7 +323,7 @@ export const GallerySection: FC<GallerySectionProps> = ({ areas: FEATURED_AREAS,
                   className="border border-[#F2C14E] text-[#F2C14E] hover:bg-[#F2C14E] hover:text-black transition-all px-3 md:px-5 min-h-11 md:min-h-0 py-1.5 md:py-2 text-xs md:text-sm font-semibold whitespace-nowrap flex items-center gap-1.5 rounded-full shadow-md uppercase"
                   style={{ fontFamily: "'UTM Avo', sans-serif" }}
                 >
-                  <span>KHÁM PHÁ</span>
+                  <span>{t("KHÁM PHÁ")}</span>
                   <ArrowRight className="w-3.5 h-3.5 md:w-4 md:h-4" />
                 </Link>
               </div>
@@ -327,7 +335,7 @@ export const GallerySection: FC<GallerySectionProps> = ({ areas: FEATURED_AREAS,
           <div
             onClick={() => setStatueIdx(nextStatueIdx)}
             className="hidden xl:block absolute -right-10 md:-right-8 top-1/2 -translate-y-1/2 w-16 md:w-20 h-[80%] rounded-l-2xl overflow-hidden opacity-30 grayscale brightness-50 hover:opacity-65 transition-all duration-500 cursor-pointer z-0 border-y border-l border-[#F2C14E]/30 shadow-2xl"
-            title={`Xem tượng: ${nextStatue.name}`}
+            title={t("Xem tượng: {name}", { name: nextStatue.name })}
           >
             <img width={640} height={480} loading="lazy" decoding="async"
               src={fitImage(nextStatue.imgUrl, 360)}
@@ -339,16 +347,30 @@ export const GallerySection: FC<GallerySectionProps> = ({ areas: FEATURED_AREAS,
 
         </div>
 
-        <div className="text-center mt-6">
+        {/* z-20: dải chuyển cảnh ở cuối khối nằm ngay sau hai liên kết này, không để nó làm mờ chữ. */}
+        <div className="relative z-20 text-center mt-6">
           <Link prefetch={false}
             href="/bao-tuong-phat-giao"
             className="inline-flex items-center gap-2 min-h-11 text-xs uppercase font-bold text-[#F2C14E] tracking-widest hover:underline"
             style={{ fontFamily: "'UTM Avo', sans-serif" }}
           >
-            <span>XEM TẤT CẢ BẢO TƯỢNG ➔</span>
+            <span>{t("XEM TẤT CẢ BẢO TƯỢNG ➔")}</span>
           </Link>
         </div>
       </section>
+      )}
+
+      {/* Lối vào Kho Ảnh Tư Liệu (RV-26.3) */}
+      {lang ? null : (
+      <div className="relative z-20 -mt-6 md:-mt-20 text-center px-4">
+        <Link prefetch={false}
+          href="/kho-anh"
+          className="inline-flex items-center justify-center min-h-11 px-6 py-2 rounded-full border border-[#F2C14E]/60 text-sm font-bold uppercase tracking-wider text-[#F2C14E] hover:bg-[#F2C14E] hover:text-[#1A120B] transition-colors"
+          style={{ fontFamily: "'UTM Avo', sans-serif" }}
+        >
+          Xem kho ảnh tư liệu theo năm
+        </Link>
+      </div>
       )}
 
     </div>

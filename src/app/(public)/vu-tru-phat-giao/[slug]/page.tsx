@@ -2,6 +2,7 @@
 // (không còn khu vực đóng gói hay khu vực tự dựng từ slug để thay vào). Tượng của khu vực cũng từ D1: chỉ tượng đang hiển thị.
 import type { Metadata } from 'next';
 import JsonLd from '@/components/public/JsonLd';
+import { EndBlock } from '@/features/chu-de/EndBlock';
 import { breadcrumbJsonLd } from '@/lib/v3-jsonld';
 import { notFoundOrMoved } from '@/lib/v3-redirect';
 import { areaMetadataFor } from '@/lib/v3-seo';
@@ -38,6 +39,7 @@ export default async function UniverseDetailPage({ params }: { params: Promise<{
         statues={here.filter((s) => s.categoryType === 'TƯỢNG CHÍNH')}
         artItems={here.filter((s) => s.categoryType !== 'TƯỢNG CHÍNH')}
         areas={areas}
+        after={<EndBlock current="/vu-tru-phat-giao" />}
       />
     </>
   );
