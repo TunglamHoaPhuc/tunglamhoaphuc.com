@@ -107,7 +107,7 @@ export const DHARMA: DharmaCard[] = [
     large: false,
   },
   {
-    img: "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    img: "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     type: "Truyện Ngắn",
     Icon: BookOpen,
     title: "Câu chuyện thiền: Tiếng chuông ban mai và tâm thức tỉnh",
@@ -234,7 +234,7 @@ export const PROGRAMS: Program[] = [
 // ─── gallery: areas ────────────────────────────────────────────────────────
 export const AREAS: Area[] = [
   {
-    img: "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-chi-tu-hoc-_-tong-phong-truyen-thua_-bai-tho-mien-nam-chon-to_thumbnail_herobanner-1787470412489.webp",
+    img: "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/02-tong-chi-tu-hoc/tong-phong-truyen-thua/tong-chi-tu-hoc-tong-phong-truyen-thua-bai-tho-mien-nam-chon-to-thumbnail-herobanner.webp",
     name: "TAM BẢO",
     sub: "Chánh điện – Trung tâm tu học",
     info: "Diện tích: 2.500 m²",

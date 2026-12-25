@@ -54,7 +54,7 @@ export const DaiNamQuocMauGrid: FC = () => {
                   {...fitProps(seal.imgUrl, { width: 960, widths: CARD_WIDTHS, sizes: '(min-width: 1024px) 285px, (min-width: 768px) 30vw, (min-width: 640px) 46vw, calc(100vw - 32px)' })}
                   alt={seal.title}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 filter drop-shadow-[0_10px_20px_rgba(0,0,0,0.8)]"
-                  onError={swapOnError('/images/bao_tuong_phat_giao/linh_vat_phat_giao/cac_an_rong_trieu_dai_nha_nguyen_viet_nam.jpg')}
+                  onError={swapOnError('/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/05-bao-tuong-phat-giao/linh_vat_phat_giao/cac_an_rong_trieu_dai_nha_nguyen_viet_nam.webp')}
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#25170E] via-transparent to-black/40 pointer-events-none" />
 
@@ -158,7 +158,7 @@ export const DaiNamQuocMauGrid: FC = () => {
                     {...fitProps(selectedSeal.imgUrl, MODAL_FIT)}
                     alt={selectedSeal.title}
                     className="w-full h-auto max-h-[340px] md:max-h-[420px] object-cover rounded-xl shadow-inner"
-                    onError={swapOnError('/images/bao_tuong_phat_giao/linh_vat_phat_giao/cac_an_rong_trieu_dai_nha_nguyen_viet_nam.jpg')}
+                    onError={swapOnError('/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/05-bao-tuong-phat-giao/linh_vat_phat_giao/cac_an_rong_trieu_dai_nha_nguyen_viet_nam.webp')}
                   />
                   <div className="absolute inset-0 pointer-events-none rounded-xl border border-[#F2C14E]/20" />
                 </div>
