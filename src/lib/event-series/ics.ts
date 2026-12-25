@@ -9,7 +9,7 @@ const enc = new TextEncoder();
 
 // Tựa, nơi, buổi là chữ thô của biên tập viên. Mọi kiểu ngắt dòng (kể cả U+0085, U+2028, U+2029) thành \n, ký tự điều khiển khác bị bỏ, để không
 // chữ nào tự thành một dòng lịch mới.
-const escape = (value: string) =>
+export const escape = (value: string) =>
 	value
 		.replace(/\r\n?|[\n\v\f\u0085\u2028\u2029]/g, "\n")
 		.replace(/(?!\n)\p{Cc}/gu, "")
@@ -18,7 +18,7 @@ const escape = (value: string) =>
 		.replace(/([,;])/g, "\\$1");
 
 /** Một dòng nội dung, gập ở 75 octet UTF-8 (dòng nối bắt đầu bằng một dấu cách, tính cả dấu cách đó), không cắt giữa ký tự. */
-function fold(line: string): string {
+export function fold(line: string): string {
 	let out = "";
 	let size = 0;
 	for (const char of line) {
@@ -33,12 +33,12 @@ function fold(line: string): string {
 	return out;
 }
 
-const utc = (date: Date) => date.toISOString().replace(/[-:]|\.\d{3}/g, "");
-const vietnam = (day: string, clock: string) => utc(new Date(`${day}T${clock}:00+07:00`));
-const dayAfter = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
-const plainDay = (day: string) => day.replace(/-/g, "");
+export const utc = (date: Date) => date.toISOString().replace(/[-:]|\.\d{3}/g, "");
+export const vietnam = (day: string, clock: string) => utc(new Date(`${day}T${clock}:00+07:00`));
+export const dayAfter = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+export const plainDay = (day: string) => day.replace(/-/g, "");
 
-const alarm = (trigger: string, summary: string) => ["BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${escape(summary)}`, `TRIGGER:${trigger}`, "END:VALARM"];
+export const alarm = (trigger: string, summary: string) => ["BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${escape(summary)}`, `TRIGGER:${trigger}`, "END:VALARM"];
 
 export function holdingIcs({ id, doc, url, stamp }: IcsInput): string {
 	const time = Date.parse(stamp);

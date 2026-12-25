@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import {
   Calendar as CalendarIcon,
@@ -21,26 +21,18 @@ import {
   Camera,
   HeartHandshake,
 } from 'lucide-react';
-import Header from '@/components/public/layout/Header';
-import Footer from '@/components/public/layout/Footer';
+import { AddToCalendar } from '@/components/public/AddToCalendar';
 import { fitImage } from '@/utils/image';
 import { imageSrcSet } from '@/lib/tlhp-content/media';
 import { HeroBanner } from '@/components/tong-chi-tu-hoc/HeroBanner';
 import type { HoangPhapArticle } from '@/data/dong-chay-hoang-phap-data';
+import { DRESS_NOTE, type CalendarEntry } from '@/lib/calendar/calendar-entry';
 import type { ScheduleDetail } from '@/lib/schedule-detail';
 
+// Đầu trang, chân trang và thẻ <main> do bố cục (public)/layout.tsx vẽ: ở đây chỉ có nội dung.
 // Thời khóa và các bài gợi ý do máy chủ lấy từ D1 (page.tsx): không có thời khóa thì 404, không dựng trang từ slug.
-export default function ScheduleDetailClient({ eventInfo, smartRelatedArticles, extra }: { eventInfo: ScheduleDetail; smartRelatedArticles: HoangPhapArticle[]; extra?: ReactNode }) {
+export default function ScheduleDetailClient({ eventInfo, smartRelatedArticles, extra, calendarEntry, calendarEnded }: { eventInfo: ScheduleDetail; smartRelatedArticles: HoangPhapArticle[]; extra?: ReactNode; /** `null`: khóa lễ thường kỳ, trang không nói ngày nào nên không có gì để thêm vào lịch. */ calendarEntry?: CalendarEntry | null; /** Buổi lễ đã kết thúc lúc máy chủ dựng trang. */ calendarEnded?: boolean }) {
   const [copied, setCopied] = useState(false);
-  const [isScrolled, setIsScrolled] = useState(false);
-
-  useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 20);
-    };
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
 
   const handleShare = () => {
     if (typeof window !== 'undefined') {
@@ -52,9 +44,7 @@ export default function ScheduleDetailClient({ eventInfo, smartRelatedArticles, 
 
   return (
     <div className="min-h-screen bg-[#140C07] text-[#EDE0D4] flex flex-col justify-between selection:bg-[#F2C14E] selection:text-black">
-      <Header scrolled={isScrolled} />
-
-      <main className="flex-1">
+      <div className="flex-1">
         {/* ── 1. Hero Banner Điện Ảnh Trang Nghiêm ── */}
         <HeroBanner
           title={eventInfo.title}
@@ -84,7 +74,7 @@ export default function ScheduleDetailClient({ eventInfo, smartRelatedArticles, 
               <span className="text-xs text-amber-200/70 hidden sm:inline">• Chốn Tùng Lâm Tịnh Độ</span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center sm:justify-end gap-2">
               <button
                 onClick={handleShare}
                 className="px-4 py-2 min-h-11 sm:min-h-0 sm:px-3.5 sm:py-1.5 rounded-lg bg-[#2A170F] hover:bg-[#3D2210] border border-[#F2C14E]/40 text-[#FFE5A3] text-sm sm:text-xs font-semibold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
@@ -99,6 +89,13 @@ export default function ScheduleDetailClient({ eventInfo, smartRelatedArticles, 
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Bảng Lịch</span>
               </Link>
+              {calendarEntry && (
+                <AddToCalendar
+                  entry={calendarEntry}
+                  ended={calendarEnded}
+                  className="px-4 py-2 min-h-11 sm:min-h-0 sm:px-3.5 sm:py-1.5 rounded-lg bg-[#2A170F] hover:bg-[#3D2210] border border-[#F2C14E]/40 text-[#FFE5A3] text-sm sm:text-xs font-semibold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
+                />
+              )}
             </div>
           </div>
 
@@ -216,7 +213,7 @@ export default function ScheduleDetailClient({ eventInfo, smartRelatedArticles, 
               <div className="flex items-start gap-2.5">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                 <span>
-                  <strong>Trang phục:</strong> Trang nghiêm, kín đáo. Khuyến khích mặc áo tràng lam hoặc áo tràng nâu Phật tử khi bước vào chánh điện.
+                  <strong>Trang phục:</strong> {DRESS_NOTE}
                 </span>
               </div>
               <div className="flex items-start gap-2.5">
@@ -383,9 +380,7 @@ export default function ScheduleDetailClient({ eventInfo, smartRelatedArticles, 
           </div>
 
         </div>
-      </main>
-
-      <Footer />
+      </div>
     </div>
   );
 }

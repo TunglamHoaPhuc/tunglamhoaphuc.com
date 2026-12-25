@@ -6,7 +6,9 @@
 // Every function takes the repository as its last argument so a test can hand it a fixture.
 import { getContentRepository } from "@/lib/tlhp-content/repository";
 import type { ContentRepository } from "@/lib/tlhp-content/types";
+import { findCalendarEntry, type CalendarEntry } from "@/lib/calendar/calendar-entry";
 import { findScheduleDetail, type ScheduleDetail } from "@/lib/schedule-detail";
+import type { CalendarPayload } from "@/lib/v3-calendar";
 import { toAboutRecord, toAreaRecord, toPostRecord, toScheduleData, toTongChiRecord, type V3About, type V3Area, type V3Post, type V3TongChi } from "@/lib/v3-data";
 
 const open = (repo?: ContentRepository) => repo ?? getContentRepository();
@@ -146,4 +148,9 @@ export async function liveArea(slug: string, repo?: ContentRepository): Promise<
 /** The live event or regular ceremony this slug names, or `null`: no page is made from the slug's words. */
 export async function liveScheduleDetail(slug: string, repo?: ContentRepository): Promise<ScheduleDetail | null> {
 	return findScheduleDetail(decode(slug), toScheduleData(await (await open(repo)).getSchedule()));
+}
+
+/** The event the calendar shows under this slug (or id), ready to be added to a calendar app; a regular ceremony needs the day it falls on. */
+export async function liveCalendarEntry(slug: string, day = "", repo?: ContentRepository): Promise<CalendarEntry | null> {
+	return findCalendarEntry(toScheduleData(await (await open(repo)).getSchedule()) as unknown as CalendarPayload, decode(slug), day);
 }
