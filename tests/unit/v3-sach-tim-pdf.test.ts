@@ -125,3 +125,7 @@ test("tên chương của sách nhập cũng tìm được, không chỉ lời v
 	assert.deepEqual(hits.map((hit) => [hit.href, hit.match, hit.count]), [["a", "Phát tâm Bồ đề", 1], ["b", "phát tâm bồ đề", 2]]);
 	assert.equal(searchBook(book, "Phát Tâm Bồ Đề").total, 2);
 });
+
+test("mã ký tự HTML ngoài bảng Unicode không làm hỏng trang", () => {
+	assert.equal(htmlText("a&#99999999;b&#x110000;c&#55296;d"), "abcd");
+});

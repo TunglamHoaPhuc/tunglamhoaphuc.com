@@ -33,7 +33,8 @@ export function decodeHtmlEntities(text?: string | null): string {
         const code = body[1] === 'x' || body[1] === 'X' ? parseInt(body.slice(2), 16) : parseInt(body.slice(1), 10);
         if (code === 38) return '&';
         if (code === 160) return ' ';
-        return code >= 32 ? String.fromCodePoint(code) : '';
+        // Mã ngoài bảng Unicode (hay nửa cặp thay thế) không phải ký tự nào: bỏ, để một chữ gõ hỏng không làm hỏng cả trang.
+        return code >= 32 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff) ? String.fromCodePoint(code) : '';
       }
       return NAMED[body] ?? whole;
     })
