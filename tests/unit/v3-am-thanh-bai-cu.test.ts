@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { InfographicArticleRenderer } from "@/components/tong-chi-tu-hoc/chi-tiet/InfographicArticleRenderer";
-import { legacyAudioSrc } from "@/lib/tlhp-content/legacyAudio";
+import { legacyAudioSrc } from "@/lib/tlhp-content/media";
 
 const FILE = "2024/01/BUOI-CHIEU-NGAY-2-KH.m4a";
 const OLD = `https://tunglamhoaphuc.com/wp-content/uploads/${FILE}`;
