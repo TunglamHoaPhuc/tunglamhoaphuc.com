@@ -229,7 +229,7 @@ export async function listItems(ctx: AuthContext, kind: "page" | "post", word: s
 	// The text kept for searching has no accents; a row without it yet is matched on its title as typed.
 	const words = searchWords(word);
 	const search = words.length ? ` AND ((${words.map(() => "search_text LIKE ?").join(" AND ")}) OR title LIKE ? ESCAPE '\\')` : "";
-	const bound = [...values, ...words.map((item) => `%${item}%`), ...(words.length ? [likeWord(word.trim())] : [])];
+	const bound = [...values, ...words.map(likeWord), ...(words.length ? [likeWord(word.trim())] : [])];
 	const [count, rows] = await Promise.all([
 		ctx.db.prepare(`SELECT COUNT(*) AS n FROM ${kind} WHERE ${where}${search}`).bind(...bound).first(),
 		ctx.db

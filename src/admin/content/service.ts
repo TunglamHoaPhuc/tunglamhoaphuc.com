@@ -1182,7 +1182,7 @@ export async function relatedCandidates(ctx: AuthContext, q: string, excludeId: 
 		.all();
 	const byTitle = unindexed.filter((row) => words.every((word) => bare(text(row.title)).includes(word)));
 	const posts = [...found, ...byTitle].slice(0, 10);
-	const like = `%${q.trim().replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
+	const like = likeWord(q.trim());
 	const { results: statues } = await ctx.db.prepare("SELECT id, name, slug FROM statue WHERE deleted_at IS NULL AND (name LIKE ? ESCAPE '\\' OR code LIKE ? ESCAPE '\\') ORDER BY name LIMIT 10").bind(like, like).all();
 	return [
 		...posts.map((row) => ({ type: "post" as const, id: text(row.id), title: text(row.title), href: `/${text(row.section)}/${text(row.slug)}` })),

@@ -91,7 +91,7 @@ function whereOf(filter: Filter): { sql: string; args: unknown[] } {
 		const digits = q.replace(/[\s.()-]/g, "").replace(/^\+?84(?=\d)/, "0");
 		if (/^\d{3,}$/.test(digits)) {
 			either.push("r.phone_key LIKE ?");
-			args.push(`%${digits}%`);
+			args.push(likeWord(digits));
 		}
 		where.push(`(${either.join(" OR ")})`);
 	}
