@@ -271,7 +271,7 @@ export async function linkOptions(ctx: AuthContext, type: "event" | "post", q: s
 	const words = type === "post" ? searchWords(q) : [];
 	if (typed.length) {
 		where.push(words.length ? `((${words.map(() => "t.search_text LIKE ?").join(" AND ")}) OR (${byTitle}))` : `(${byTitle})`);
-		args.push(...words.map((word) => `%${word}%`), ...typed.map(likeWord));
+		args.push(...words.map(likeWord), ...typed.map(likeWord));
 	}
 	where.push("NOT EXISTS (SELECT 1 FROM event_instance_link l WHERE l.entity_type = ? AND l.entity_id = t.id AND NOT (l.instance_id = ? AND l.managed = 0))");
 	args.push(entityType, instanceId);

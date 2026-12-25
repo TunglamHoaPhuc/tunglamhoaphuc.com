@@ -358,7 +358,8 @@ export async function resetPassword(ctx: AuthContext, input: { token: string; pa
 	await ctx.db.batch([
 		ctx.db.prepare("UPDATE user SET password_hash = ?, password_changed_at = ?, must_change_password = 0, failed_logins = 0, updated_at = ? WHERE id = ?").bind(hashPassword(input.password, ctx.passwordParams), stamp, stamp, userId),
 		ctx.db.prepare("UPDATE session SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL").bind(stamp, userId),
-		ctx.db.prepare("DELETE FROM auth_throttle WHERE key LIKE ? OR key = ?").bind(`login:${await sha256Hex(text(row.email))}:%`, `login-email:${await sha256Hex(text(row.email))}`),
+		// Not LIKE: D1 refuses a pattern of more than 50 bytes, and this one has the 64 characters of a hash.
+		ctx.db.prepare("DELETE FROM auth_throttle WHERE substr(key, 1, 71) = ? OR key = ?").bind(`login:${await sha256Hex(text(row.email))}:`, `login-email:${await sha256Hex(text(row.email))}`),
 		auditStatement(ctx.db, { ...actor(ctx, { id: userId, email: text(row.email) }), action: "auth.password_reset", entityType: "user", entityId: userId }, now),
 	]);
 }

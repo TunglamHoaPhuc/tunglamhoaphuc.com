@@ -6,6 +6,7 @@ import type { AuthContext, Authed } from "../auth/service";
 import { bare } from "../../libs/content/normalize";
 import { text, type AdminStmt, type Row } from "../db";
 import { ApiError, notFound } from "../http/errors";
+import { likeWord } from "../http/paging";
 import { mediaPath, replaceUsageStatements } from "../media/service";
 import { kindOfRow as kindOfPost, live as liveCondition } from "../../libs/content/sources/d1";
 import { effectiveStatus } from "../content/service";
@@ -141,7 +142,7 @@ export async function pinOptions(ctx: AuthContext, q: string, type: string): Pro
 		const where = words.map(() => "p.search_text LIKE ?").join(" AND ");
 		const { results: indexed } = await ctx.db
 			.prepare(`${POST_SELECT} WHERE p.section = ? AND ${liveCondition("p")}${where ? ` AND ${where}` : ""} ORDER BY p.published_date DESC, p.id LIMIT 20`)
-			.bind(SERIES_SECTION, ...words.map((word) => `%${word}%`))
+			.bind(SERIES_SECTION, ...words.map(likeWord))
 			.all();
 		// Rows the import left without search text are matched on their title, without accents, here.
 		const { results: unindexed } = words.length

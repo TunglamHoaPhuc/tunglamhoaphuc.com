@@ -425,7 +425,7 @@ function whereOf(kind: Kind, filter: ListFilter, withStatus: boolean, nowIso: st
 	if (words.length) {
 		// Rows the import left without search text (until fillSearchText runs) are matched on their title as typed.
 		where.push(`((${words.map(() => "t.search_text LIKE ?").join(" AND ")}) OR (t.search_text = '' AND t.title LIKE ? ESCAPE '\\'))`);
-		args.push(...words.map((word) => `%${word}%`), likeWord(filter.q!.trim()));
+		args.push(...words.map(likeWord), likeWord(filter.q!.trim()));
 	}
 	return { clause: where.join(" AND "), args };
 }
@@ -1173,7 +1173,7 @@ export async function relatedCandidates(ctx: AuthContext, q: string, excludeId: 
 	const postWhere = words.map(() => "p.search_text LIKE ?").join(" AND ");
 	const { results: found } = await ctx.db
 		.prepare(`SELECT p.id, p.title, p.section, p.slug FROM post p WHERE p.deleted_at IS NULL AND p.id != ? AND ${postWhere} ORDER BY p.published_date DESC LIMIT 10`)
-		.bind(excludeId ?? "", ...words.map((word) => `%${word}%`))
+		.bind(excludeId ?? "", ...words.map(likeWord))
 		.all();
 	// Rows the import left without search text (until fillSearchText runs) are matched on their title, without accents, here.
 	const { results: unindexed } = await ctx.db
@@ -1182,7 +1182,7 @@ export async function relatedCandidates(ctx: AuthContext, q: string, excludeId: 
 		.all();
 	const byTitle = unindexed.filter((row) => words.every((word) => bare(text(row.title)).includes(word)));
 	const posts = [...found, ...byTitle].slice(0, 10);
-	const like = `%${q.trim().replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
+	const like = likeWord(q.trim());
 	const { results: statues } = await ctx.db.prepare("SELECT id, name, slug FROM statue WHERE deleted_at IS NULL AND (name LIKE ? ESCAPE '\\' OR code LIKE ? ESCAPE '\\') ORDER BY name LIMIT 10").bind(like, like).all();
 	return [
 		...posts.map((row) => ({ type: "post" as const, id: text(row.id), title: text(row.title), href: `/${text(row.section)}/${text(row.slug)}` })),

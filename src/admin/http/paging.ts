@@ -12,5 +12,21 @@ export const listResponse = <T>(data: T[], page: Page, total: number) => new Res
 	headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" },
 });
 
-/** Escapes % and _ so a search word is matched literally by LIKE ... ESCAPE '\'. */
-export const likeWord = (word: string) => `%${word.replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
+const MAX_PATTERN_BYTES = 50;
+const utf8 = new TextEncoder();
+
+/**
+ * Escapes % and _ so a search word is matched literally by LIKE ... ESCAPE '\'. D1 refuses a pattern of more than 50 bytes (about thirty
+ * Vietnamese letters), so a longer word is looked for by its beginning: the list may hold a row too many, never an error.
+ */
+export function likeWord(word: string): string {
+	let pattern = "%";
+	let size = 2; // the two %
+	for (const char of word) {
+		const piece = /[\\%_]/.test(char) ? `\\${char}` : char;
+		size += utf8.encode(piece).length;
+		if (size > MAX_PATTERN_BYTES) break;
+		pattern += piece;
+	}
+	return `${pattern}%`;
+}
