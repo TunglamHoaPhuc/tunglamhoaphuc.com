@@ -139,6 +139,12 @@ async function putVariants(store: MediaStore, key: string, variants: Variant[] |
 }
 /** The keys to delete with a picture or a crop: the file and every variant it can have. */
 export const withVariants = (key: string): string[] => [key, ...variantKeys(key)];
+/**
+ * Whether another media row than `id` has its file at `key`: then the file must stay when this row lets go of it. Rows in the trash count,
+ * they can be restored. Two rows share a file once a resized copy of the old site is pointed at an original that has a row of its own.
+ */
+export const fileIsShared = async (ctx: AuthContext, key: string, id: string): Promise<boolean> =>
+	!!(await ctx.db.prepare("SELECT 1 AS yes FROM media WHERE r2_key = ? AND id <> ? LIMIT 1").bind(key, id).first());
 const baseName = (filename: string) => filename.replace(/\.[A-Za-z0-9]{1,5}$/, "");
 
 async function checkFolder(ctx: AuthContext, folderId: string | null | undefined): Promise<string | null> {
@@ -224,6 +230,7 @@ export async function replaceMediaFile(ctx: AuthContext, by: Authed, store: Medi
 	const version = (num(row.version) || 1) + 1;
 	const oldKey = text(row.r2_key);
 	const oldCrops = await ctx.db.prepare("SELECT r2_key FROM media_crop WHERE media_id = ?").bind(id).all();
+	const shared = await fileIsShared(ctx, oldKey, id);
 	const key = fileKey(id, version, baseName(input.filename), kind.ext);
 	const checksum = hex(await crypto.subtle.digest("SHA-256", input.bytes as BufferSource));
 	const now = stamp(ctx);
@@ -242,7 +249,7 @@ export async function replaceMediaFile(ctx: AuthContext, by: Authed, store: Medi
 		throw error;
 	}
 	// Only after the row points at the new file does the old one go (a failure here leaves a stray file, never a broken picture).
-	await store.delete([...withVariants(oldKey), ...oldCrops.results.flatMap((crop) => withVariants(text(crop.r2_key)))]).catch((error) => console.error("media: old file not removed", oldKey, error));
+	await store.delete([...(shared ? [] : withVariants(oldKey)), ...oldCrops.results.flatMap((crop) => withVariants(text(crop.r2_key)))]).catch((error) => console.error("media: old file not removed", oldKey, error));
 	return toItem(await findRow(ctx, id));
 }
 

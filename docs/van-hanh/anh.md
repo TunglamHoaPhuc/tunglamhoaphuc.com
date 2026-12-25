@@ -137,3 +137,39 @@ Hai cách vào R2:
 - `s2-cnv03/cms/` nay nằm trong `VARIANT_PREFIXES` (cả hai bản `media.ts`); không còn đường vòng `/cdn-cgi/image` cho ảnh admin. Ảnh `cms/` tải lên bằng bản admin cũ (trước khi deploy tính năng này) không có biến thể và rơi về tệp gốc; lúc tính năng ra, thư viện chưa có ảnh `cms/` nào.
 
 **Đã deploy (26/11/2026):** tlhp-web `0effcefc`, V3 `fd0631c1`; tải thử ảnh 3000×2000 ra đủ 6 biến thể, `hit` trên www. `cloudflare.config.ts` chỉ còn domain `quantri.tunglamhoaphuc.com` (tránh kéo www khỏi `tlhp-v3`). Mọi lần deploy admin: `TLHP_ADMIN=1 ADMIN_BASE_URL=https://quantri.tunglamhoaphuc.com npm run deploy:v2`.
+
+## Trỏ ảnh về bản gốc (23/12/2026)
+
+Ảnh album bị mờ vì 18.627 dòng `media` đang dùng trỏ tới bản thu nhỏ của WordPress (`1-3-668x444.jpg`), trong khi bản gốc (`1-3.jpg`, thường 1500 px) mang cùng tên không có đuôi kích thước. Công cụ `scripts/media-originals.ts` tìm các dòng đó và soạn câu SQL đổi địa chỉ. Công cụ **không bao giờ ghi D1**, và chỉ lệnh `copy` ghi R2 (chỉ thêm khóa mới); người có quyền tự áp tệp SQL sau khi chủ dự án đồng ý.
+
+**Tình trạng khi đo 23/12/2026:** chỉ 8 bản gốc (9 dòng) có trong R2; **18.618 dòng (18.607 tệp) có bản gốc chưa nằm trong R2**, mới chỉ ở B2 (hỏi thử 200 tệp trải đều: có đủ 200). Vì vậy phải `copy` trước. Địa chỉ công khai `/anh-goc/…/1-3.jpg` vẫn trả 200 vì route rơi về B2, nên không dùng nó để kết luận là R2 đã có.
+
+Thứ tự bắt buộc: **copy, plan, biến thể, sql, áp, check** (đổi dòng trước khi có biến thể thì mỗi ô ảnh tải nguyên bản gốc vài trăm KB). Danh sách cho `copy` lấy từ một lần chạy `plan` trước đó.
+
+```bash
+D=out/anh-net                                   # thư mục kết quả (không vào git)
+# 0. Danh sách bản gốc còn thiếu trong R2: $D/missing-in-r2.json. Một bài: thêm --post=post-29089; bỏ đi là mọi ảnh (khoảng 3 phút)
+npx tsx scripts/media-originals.ts plan --post=post-29089 --out=$D
+# 1. copy: B2 sang R2. Chạy thử với --dry-run trước. LỆNH THẬT GHI VÀO R2: cần chủ dự án đồng ý
+npx tsx scripts/media-originals.ts copy --missing=$D/missing-in-r2.json --manifest=$D/copy.jsonl --dry-run
+npx tsx scripts/media-originals.ts copy --missing=$D/missing-in-r2.json --manifest=$D/copy.jsonl
+# 2. plan lần nữa: bây giờ keys.txt có các bản gốc vừa chép
+npx tsx scripts/media-originals.ts plan --post=post-29089 --out=$D
+# 3. biến thể (GHI VÀO R2)
+node scripts/media-variants.mjs --keys-file $D/keys.txt --manifest $D/manifest.jsonl --concurrency 4
+# 4. sql: chỉ soạn tệp
+npx tsx scripts/media-originals.ts sql --plan=$D/plan.json --manifest=$D/manifest.jsonl --out=$D/sql
+# 5. áp từng tệp (GHI VÀO D1, cần chủ dự án đồng ý); xem trang sau tệp đầu tiên rồi mới áp tiếp
+CLOUDFLARE_ACCOUNT_ID=b91a395bd9b7ab86ef4cba41d1d828ae npx cf d1 query dfee6bc6-9acf-4fcf-b25c-3ca1535c689a --profile tlhp --batch @$D/sql/apply-001.json
+# 6. check, cũng là lệnh kiểm định kỳ: mã thoát 1 khi vượt ngưỡng, 2 khi không kiểm được
+npx tsx scripts/media-originals.ts check --max=1 --max-missing=0
+```
+
+- `copy` lưu ảnh giống `media-copy.ts` (bỏ EXIF, cạnh dài tối đa 2560 px), mặc định 3 ảnh cùng lúc (`cf` trả 429 khi chạy trên 4). Trước khi ghi: khóa không được có `@` hay đuôi `-<rộng>x<cao>`, tệp phải là ảnh nguyên vẹn, lớn hơn bản thu nhỏ và cùng tỷ lệ khung. Khóa đã có trong R2 không bao giờ bị ghi đè (kiểm lại ngay trước khi ghi). Sau khi ghi thì đối chiếu kích thước và MD5. Bị ngắt thì chạy lại đúng lệnh đó để làm tiếp; mã thoát 1 nếu có ảnh lỗi.
+- **Gỡ các tệp đã chép:** danh sách khóa ở `copy.jsonl.rollback-keys.txt`. Áp hết `rollback-NNN.json` trước, rồi mới xóa các khóa này và biến thể `@…` của chúng; xóa trên R2 thật cần chủ dự án đồng ý.
+- `sql` chỉ đổi một dòng khi: bản gốc có trong R2, `etag` trong manifest khớp với R2, biết kích thước thật, bản gốc lớn hơn cả hai chiều, tỷ lệ khung lệch không quá 2%, và có ít nhất một biến thể đã ghi (`written` hoặc `exists`; chạy thử `--dry-run` không tính). Dòng bị bỏ qua nằm trong `skipped.json` kèm lý do.
+- Câu `UPDATE` đổi địa chỉ, `width`, `height`, `size_bytes`, `filename` (khi tên đang là tên tệp cũ) và xóa `checksum` của tệp cũ. `id`, `version`, `updated_at`, `updated_by` giữ nguyên. Mỗi câu chỉ chạm dòng còn giữ địa chỉ cũ, nên chạy lại không sao và không đè lên ảnh biên tập viên vừa thay. Mỗi tệp ghi một dòng nhật ký.
+- **Quay lui:** áp `rollback-NNN.json` cùng số. Giữ các tệp này cho tới khi chủ dự án xem xong; `sql` chạy lại vào cùng thư mục sẽ thay chúng.
+- `--max=1` là có chủ ý: dòng `…/khoa-le-truyen-thong/1-2-668x376.jpg` có tệp `1-2.jpg` nhưng là khung khác, nên không bao giờ được đổi.
+- `check` không có `--max-missing` thì **không** báo lỗi về bản gốc còn thiếu trong R2, chỉ in số.
+- **Hai dòng chung một bản gốc:** được đổi cả hai và ghi ở `shared`, `albumTwins` của `plan.json`. Lưu ý: nút thay ảnh của admin xóa tệp cũ khỏi R2 mà không xem dòng khác có dùng không, nên thay ảnh ở một trong hai dòng sẽ làm dòng kia mất bản gốc trong R2.

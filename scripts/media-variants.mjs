@@ -349,16 +349,18 @@ function cfBackend(bucket, profile) {
 		async list(prefix) {
 			const all = [];
 			let after = "";
+			const seen = new Set();
 			for (;;) {
 				const argv = ["r2", "objects", "list", "--bucket-name", bucket, "--per-page", "1000"];
 				if (prefix) argv.push("--prefix", prefix);
 				if (after) argv.push("--start-after", after);
 				const page = JSON.parse(await cf(argv));
-				if (!page.length) break;
-				for (const o of page) all.push({ key: o.key, size: o.size, etag: o.etag, modified: Date.parse(o.last_modified), meta: o.custom_metadata ?? {}, type: o.http_metadata?.contentType ?? "" });
-				const last = page[page.length - 1].key;
-				if (last === after || page.length < 1000) break;
-				after = last;
+				// R2 may give a short page before the end, and may hand the last keys out again for ever: stop at a page with nothing new.
+				const fresh = page.filter((o) => !seen.has(o.key));
+				if (!fresh.length) break;
+				for (const o of fresh) seen.add(o.key);
+				for (const o of fresh) all.push({ key: o.key, size: o.size, etag: o.etag, modified: Date.parse(o.last_modified), meta: o.custom_metadata ?? {}, type: o.http_metadata?.contentType ?? "" });
+				after = page[page.length - 1].key;
 			}
 			return all;
 		},
