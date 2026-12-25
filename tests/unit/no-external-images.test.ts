@@ -28,6 +28,7 @@ const ALLOWED: Record<string, string> = {
 	"src/libs/content/schedule.ts": "a warning about a calendar picture left on another B2 bucket; draws nothing",
 	"src/app/(van-hoa)/van-hoa-viet-nam/page.tsx": "the Văn hóa page; the live copy runs in V3 (tlhp-v3), the admin Worker does not serve it; its pictures still point at B2",
 	"src/components/van-hoa-viet-nam/data.ts": "S3_BASE of the Văn hóa page data (same page, same reason)",
+	"src/admin/youtube/fetcher.ts": "downloads the covers of the temple's own videos into the library (R2); no page links to that host",
 };
 
 function* files(dir: string): Generator<string> {

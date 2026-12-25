@@ -7,9 +7,10 @@ import { text } from "../db";
 import { notFound } from "../http/errors";
 import { hostProblem, SMTP_KEY, type SmtpSettings } from "../mail/smtp";
 import { audit, invalid, requireSuperAdmin } from "./common";
+import { quynhNhaiSchema, readQuynhNhai, writeQuynhNhai } from "./quynhNhai";
 import { getSetting, putSettingStatement } from "./store";
 
-export const GROUPS = ["site-info", "security", "smtp"] as const;
+export const GROUPS = ["site-info", "quynh-nhai", "security", "smtp"] as const;
 export type Group = (typeof GROUPS)[number];
 export const isGroup = (value: string): value is Group => (GROUPS as readonly string[]).includes(value);
 
@@ -224,6 +225,7 @@ export async function smtpPasswordReadable(ctx: AuthContext): Promise<boolean> {
 export async function readGroup(ctx: AuthContext, by: Authed, group: string): Promise<unknown> {
 	const g = checkGroup(group, by);
 	if (g === "site-info") return readSiteInfo(ctx);
+	if (g === "quynh-nhai") return readQuynhNhai(ctx);
 	if (g === "security") return { ...(await readPolicy(ctx)), floor: PASSWORD_FLOOR };
 	return readSmtp(ctx).then(async ({ view }) => ({ ...view, passwordReadable: await smtpPasswordReadable(ctx) }));
 }
@@ -231,6 +233,7 @@ export async function readGroup(ctx: AuthContext, by: Authed, group: string): Pr
 export async function writeGroup(ctx: AuthContext, by: Authed, group: string, body: <S extends z.ZodType>(schema: S) => Promise<z.infer<S>>): Promise<unknown> {
 	const g = checkGroup(group, by);
 	if (g === "site-info") return writeSiteInfo(ctx, by, await body(siteInfoSchema));
+	if (g === "quynh-nhai") return writeQuynhNhai(ctx, by, await body(quynhNhaiSchema));
 	if (g === "security") return { ...(await writePolicy(ctx, by, await body(securitySchema))), floor: PASSWORD_FLOOR };
 	return writeSmtp(ctx, by, await body(smtpSchema));
 }

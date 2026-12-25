@@ -3,6 +3,7 @@
 
 /** The first part of an admin address (`posts/<id>/publish` → `posts`) for every area whose data reaches a public page. */
 const PUBLIC_AREAS = new Set(["posts", "teachings", "pages", "categories", "menus", "menu-items", "media", "home", "tri-tue", "series", "events", "statues", "areas", "quotes", "quote-images", "seo", "redirects", "settings", "trash", "icons", "link-targets"]);
+PUBLIC_AREAS.add("assistant"); // bật, tắt trợ lý hỏi đáp: nút ở trang chủ hiện hoặc mất
 
 /** True when a write (POST, PUT, PATCH, DELETE) to this admin address can change a public page. Reads never do. */
 export function affectsPublicSite(method: string, path: string, write: { publish?: boolean } = {}): boolean {
@@ -12,6 +13,11 @@ export function affectsPublicSite(method: string, path: string, write: { publish
 	// suggestions and deleting a holding (refused while it is live) show nothing; publishing, taking off and editing the series do.
 	if (area === "event-series") return second !== "" && third === "";
 	if (area === "event-instances") return third === "publish" || third === "unpublish";
+	// Đồng bộ YouTube makes drafts only; the series and topics picked for one may be of a post that has been published since.
+	if (area === "youtube-sync") return path.endsWith("/apply");
+	// Sách: the public reads the published copy only, so nothing shows before a publish. Deleting a live book takes it off.
+	if (area === "books") return third === "publish" || third === "unpublish" || (method === "DELETE" && third === "");
+	if (area === "book-groups") return second === "publish";
 	if (!PUBLIC_AREAS.has(area)) return false;
 	// A new article, page or teaching starts as a draft, and a preview link or a copy shows nothing on the site either: they must not
 	// let any author drop the whole site's cache over and over.

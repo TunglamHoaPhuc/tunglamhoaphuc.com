@@ -10,6 +10,8 @@ import {
 	changeStatus, checkSlug, compareRevisions, countByStatus, createItem, duplicateItem, getItem, listItems, previewLink, relatedCandidates, restoreRevision, revisionOf, revisionsOf, setRelated,
 	trashItem, updateItem, type ListFilter, type StatusAction,
 } from "./service";
+import { TEMPLE_VALUES } from "../../libs/temples";
+import { MAX_TOPICS } from "../topics/items";
 import "./seriesRoutes";
 
 const MAX_HTML = 1_000_000;
@@ -59,6 +61,8 @@ function inputSchema(kind: Kind, mode: "create" | "update") {
 	shape.contentJson = DOCUMENT.nullable().optional();
 	if (kind.hasExtra) shape.extra = z.record(z.string(), z.unknown()).optional();
 	if (kind.hasMilestones) shape.milestones = MILESTONES.optional();
+	if (kind.hasTopics) shape.topicIds = z.array(z.string().min(1).max(160)).max(MAX_TOPICS, `Tối đa ${MAX_TOPICS} chủ đề.`).optional();
+	if (kind.table === "post") shape.temple = z.enum(TEMPLE_VALUES, { error: "Chọn chùa có trong danh sách." }).optional();
 	if (mode === "update") shape.version = z.number({ error: "Thiếu số phiên bản." }).int().min(1);
 	return z.object(shape);
 }

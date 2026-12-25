@@ -12,7 +12,10 @@ export const NAV: { group?: string; items: NavItem[] }[] = [
 			{ href: "/quan-tri/tong-chi", label: "Bài Tông chỉ tu học", needs: ["teachings", "view"] },
 			{ href: "/quan-tri/gioi-thieu", label: "Trang Giới thiệu", needs: ["pages", "view"] },
 			{ href: "/quan-tri/bo-bai", label: "Bộ bài", needs: ["series", "view"] },
+			{ href: "/quan-tri/chu-de", label: "Chủ đề", needs: ["topics", "view"] },
+			{ href: "/quan-tri/dong-bo-youtube", label: "Đồng bộ YouTube", needs: ["youtubeSync", "view"] },
 			{ href: "/quan-tri/media", label: "Thư viện Media", needs: ["media", "view"] },
+			{ href: "/quan-tri/ban-dich", label: "Bản dịch", needs: ["translations", "view"] },
 		],
 	},
 	{
@@ -29,6 +32,8 @@ export const NAV: { group?: string; items: NavItem[] }[] = [
 		items: [
 			{ href: "/quan-tri/lich-tu-hoc", label: "Lịch tu học và sự kiện", needs: ["events", "view"] },
 			{ href: "/quan-tri/khoa-tu", label: "Dòng sự kiện và khóa tu", needs: ["eventSeries", "view"] },
+			{ href: "/quan-tri/dang-ky", label: "Đăng ký khóa tu", needs: ["registrations", "view"] },
+			{ href: "/quan-tri/sach", label: "Sách", needs: ["books", "view"] },
 			{ href: "/quan-tri/bao-tuong", label: "Bảo tượng", needs: ["statues", "view"] },
 			{ href: "/quan-tri/khu-vuc", label: "Khu vực", needs: ["areas", "view"] },
 			{ href: "/quan-tri/loi-thay-day", label: "Lời Thầy dạy", needs: ["quotes", "view"] },
@@ -42,6 +47,7 @@ export const NAV: { group?: string; items: NavItem[] }[] = [
 			{ href: "/quan-tri/thung-rac", label: "Thùng rác", needs: ["trash", "view"] },
 			{ href: "/quan-tri/nhat-ky", label: "Nhật ký hoạt động", needs: ["audit", "view"] },
 			{ href: "/quan-tri/cau-hinh", label: "Cấu hình hệ thống", needs: ["settings", "view"] },
+			{ href: "/quan-tri/tro-ly-ai", label: "Trợ lý hỏi đáp", needs: ["assistant", "view"] },
 			{ href: "/quan-tri/sao-luu", label: "Sao lưu", needs: ["backup", "view"] },
 		],
 	},

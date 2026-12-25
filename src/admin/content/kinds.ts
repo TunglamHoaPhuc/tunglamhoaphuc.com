@@ -52,6 +52,8 @@ export type Kind = {
 	hasMilestones: boolean;
 	hasPosition: boolean;
 	hasRelated: boolean;
+	/** Carries topics (topic_item); `topicIds` in the API. */
+	hasTopics?: boolean;
 	fields: FieldSpec[];
 };
 
@@ -138,6 +140,7 @@ export const POSTS: Kind = {
 	hasMilestones: false,
 	hasPosition: false,
 	hasRelated: true,
+	hasTopics: true,
 	fields: [
 		common.title,
 		common.subtitle,
@@ -158,6 +161,7 @@ export const POSTS: Kind = {
 		{ key: "pinned", column: "pinned", type: "bool", label: "ghim" },
 		{ key: "seriesId", column: "series_id", type: "nullableText", label: "bộ bài", max: 80 },
 		{ key: "seriesPosition", column: "series_position", type: "int", label: "phần số" },
+		{ key: "temple", column: "temple", type: "text", label: "chùa", max: 20 },
 	],
 };
 
@@ -269,6 +273,7 @@ export const SPECIAL_LABELS: Record<string, string> = {
 	contentJson: "nội dung",
 	extra: "trường riêng của chuyên mục",
 	milestones: "mốc niên biểu",
+	topicIds: "chủ đề",
 };
 
 export const STATUSES = ["draft", "pending", "published", "scheduled", "hidden"] as const;

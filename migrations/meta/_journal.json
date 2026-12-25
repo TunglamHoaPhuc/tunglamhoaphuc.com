@@ -78,6 +78,48 @@
       "when": 1798174174860,
       "tag": "0010_kho-media-thang-va-sao",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1798200011000,
+      "tag": "0011_chu-de-va-chua",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1798200012000,
+      "tag": "0012_sach-quyen-chuong",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1798200013000,
+      "tag": "0013_dang-ky-khoa-tu",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1798200014000,
+      "tag": "0014_dong-bo-youtube",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "6",
+      "when": 1798200015000,
+      "tag": "0015_ban-dich",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1798200016000,
+      "tag": "0016_luot-hoi-ai",
+      "breakpoints": true
     }
   ]
 }

@@ -12,6 +12,7 @@ import { mediaPath, replaceUsageStatements, thumbAt } from "../media/service";
 import { can } from "../rbac/check";
 import { getRevision, listRevisions, revisionStatement } from "../revision";
 import { reservedSlugMessage, SLUG_MAX, slugify } from "../slug";
+import { purgeTopicItems, resolveTopicIds, topicIdsOf, topicItemStatements, topicTitles } from "../topics/items";
 import { registerTrashable, trashStatement } from "../trash";
 import { cleanPosition, IMAGE_WIDTH, imageAt } from "../../libs/content/media";
 import { renderContent } from "../../libs/content/normalize";
@@ -126,6 +127,7 @@ async function stateOf(db: AdminDb, kind: Kind, row: Row, now: Date = new Date()
 	state.contentJson = parseJson(row.content_json, null);
 	if (kind.hasExtra) state.extra = parseJson(row.extra, {});
 	if (kind.hasMilestones) state.milestones = await milestonesOf(db, text(row.id));
+	if (kind.hasTopics) state.topicIds = await topicIdsOf(db, "post", text(row.id));
 	state.status = effectiveStatus(row, now);
 	state.publishAt = text(row.publish_at) || null;
 	return state;
@@ -141,6 +143,7 @@ const editableKeys = (kind: Kind) => [
 	"contentJson",
 	...(kind.hasExtra ? ["extra"] : []),
 	...(kind.hasMilestones ? ["milestones"] : []),
+	...(kind.hasTopics ? ["topicIds"] : []),
 ];
 
 // ------------------------------------------------------------------ rights on one row
@@ -803,6 +806,13 @@ async function prepare(db: AdminDb, kind: Kind, current: State | null, input: St
 		if (current) mark("milestones");
 	} else if (kind.hasMilestones && !current) next.milestones = [];
 
+	// Its topics: a tag that was merged meanwhile becomes the one it went into (so an open form or an old version loses nothing).
+	if (kind.hasTopics) {
+		const topicIds = has("topicIds") ? await resolveTopicIds(db, (input.topicIds as string[] | null) ?? [], restoring) : ((current?.topicIds as string[] | undefined) ?? []);
+		if (current && !same(topicIds, current.topicIds)) mark("topicIds");
+		next.topicIds = topicIds;
+	}
+
 	await checkMediaIds(db, mediaToCheck);
 	const { content: contentIds, cover: coverIds } = await referencedMedia(db, kind, next, bodyTree);
 
@@ -900,6 +910,7 @@ export async function createItem(ctx: AuthContext, by: Authed, kind: Kind, input
 		...replaceUsageStatements(ctx, kind.entityType, id, mediaUses(kind, next, prepared.contentIds, prepared.coverIds)),
 		audit(ctx, by, { action: `${kind.entityType}.${opts.action ?? "create"}`, entityType: kind.entityType, entityId: id, after: { title: next.title, slug: next.slug, section: next.section ?? undefined, categoryId: next.categoryId } }),
 	];
+	if (kind.hasTopics && (next.topicIds as string[]).length) statements.push(...topicItemStatements(ctx.db, "post", id, next.topicIds as string[]));
 	if (kind.hasMilestones) statements.push(...milestoneStatements(ctx.db, id, (next.milestones ?? []) as { label: string; title: string; description: string }[]));
 	try {
 		await ctx.db.batch(statements);
@@ -945,6 +956,7 @@ export async function updateItem(ctx: AuthContext, by: Authed, kind: Kind, id: s
 		...(prepared.changedKeys.includes("slug") || prepared.changedKeys.includes("section") ? redirectStatements(ctx, by, kind, current, next) : []),
 		audit(ctx, by, { action: `${kind.entityType}.${opts.action ?? "update"}`, entityType: kind.entityType, entityId: id, before, after }),
 	];
+	if (prepared.changedKeys.includes("topicIds")) statements.push(...topicItemStatements(ctx.db, "post", id, next.topicIds as string[]));
 	if (kind.hasMilestones && prepared.changedKeys.includes("milestones")) statements.push(...milestoneStatements(ctx.db, id, next.milestones as { label: string; title: string; description: string }[]));
 	try {
 		await ctx.db.batch(statements);
@@ -1101,6 +1113,13 @@ export async function compareRevisions(ctx: AuthContext, kind: Kind, id: string,
 	const [left, right] = await Promise.all([getRevision(ctx, kind.entityType, id, a), getRevision(ctx, kind.entityType, id, b)]);
 	const keys = editableKeys(kind);
 	const changed = keys.filter((key) => !same((left.snapshot as State)?.[key], (right.snapshot as State)?.[key]));
+	// Two versions are compared by reading them: the topics by name, not by id.
+	if (changed.includes("topicIds")) {
+		for (const side of [left, right]) {
+			const snapshot = side.snapshot as State | null;
+			if (snapshot && Array.isArray(snapshot.topicIds)) side.snapshot = { ...snapshot, topicIds: await topicTitles(ctx.db, snapshot.topicIds as string[]) };
+		}
+	}
 	return { a: left, b: right, changed, labels: Object.fromEntries(changed.map((key) => [key, kind.fields.find((spec) => spec.key === key)?.label ?? SPECIAL_LABELS[key] ?? key])) };
 }
 
@@ -1258,6 +1277,7 @@ for (const kind of Object.values(KINDS)) {
 			ctx.db.prepare("DELETE FROM revision WHERE entity_type = ? AND entity_id = ?").bind(kind.entityType, id),
 			ctx.db.prepare("DELETE FROM media_usage WHERE entity_type = ? AND entity_id = ?").bind(kind.entityType, id),
 			...(kind.table === "post" ? [ctx.db.prepare("DELETE FROM post_related WHERE (target_type = 'post' AND target_id = ?) OR post_id = ?").bind(id, id)] : []),
+			...(kind.table === "post" ? [purgeTopicItems(ctx.db, "post", id)] : []),
 			...(kind.table === "page" ? [ctx.db.prepare("DELETE FROM milestone WHERE page_id = ?").bind(id)] : []),
 		],
 	});

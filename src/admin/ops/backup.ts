@@ -21,13 +21,13 @@ export const BACKUP_NAME = /^[0-9-]+\.json\.gz$/;
 export const FORMAT = "tlhp-backup";
 
 /** Tables never written to a backup. */
-export const EXCLUDED_TABLES = ["session", "password_reset", "auth_throttle", "user_totp", "registration"] as const;
+export const EXCLUDED_TABLES = ["session", "password_reset", "auth_throttle", "user_totp", "registration", "registration_reminder", "registration_salt", "registration_throttle"] as const;
 /** Columns never written, in any table. */
 const SECRET_COLUMN = /^(password_hash|secret\w*|recovery\w*|\w*_secret|\w*_token|token_hash|refresh_hash|prev_refresh_hash)$/i;
 
 const PAGE = 500;
 /** Tables with big rows are read in smaller pages. */
-const SMALL_PAGE: Record<string, number> = { revision: 20, post: 100, teaching_article: 100, page: 100, audit_log: 200, event_instance: 20, event_instance_link: 20 };
+const SMALL_PAGE: Record<string, number> = { revision: 20, post: 100, teaching_article: 100, page: 100, audit_log: 200, event_instance: 20, event_instance_link: 20, book: 20, book_chapter: 20 };
 const SAFE_NAME = /^[A-Za-z0-9_]+$/;
 
 type TableInfo = { name: string; columns: string[] };

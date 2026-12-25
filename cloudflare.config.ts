@@ -1,4 +1,4 @@
-import { bindings, defineConfig, defineWorker } from "cf/config";
+import { bindings, defineConfig, defineWorker, triggers } from "cf/config";
 import { createWorkersCacheConfig } from "@vinext/cloudflare/cache/config";
 
 // T41e: Workers Cache on vinext's response entrypoint only (vite.config.ts); the default
@@ -10,7 +10,10 @@ export default defineConfig({
   accountId: "b91a395bd9b7ab86ef4cba41d1d828ae",
   worker: defineWorker({
     name: "tlhp-web",
-    entrypoint: "vinext/server/fetch-handler",
+    // vinext/server/fetch-handler with every export kept, plus the scheduled jobs (src/admin/cron/jobs.ts).
+    entrypoint: "./src/worker.ts",
+    // UTC. One line for each different time in src/admin/cron/jobs.ts (tests/unit/admin/cron.test.ts compares them).
+    triggers: [triggers.scheduled({ schedule: "0 * * * *" }), triggers.scheduled({ schedule: "0 1 * * *" }), triggers.scheduled({ schedule: "0 19 * * *" })],
     compatibilityDate: "2026-11-02",
     compatibilityFlags: ["nodejs_compat"],
     // Only the admin host. www and the bare domain belong to the Worker tlhp-v3 (since 23/11/2026), and v2. was

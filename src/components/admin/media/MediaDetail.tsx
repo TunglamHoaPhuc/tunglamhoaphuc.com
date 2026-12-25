@@ -23,6 +23,8 @@ const ENTITY: Record<string, string> = {
 	month_theme: "Chủ đề tháng",
 	quote_image: "Tranh Lời Thầy dạy",
 	album: "Album",
+	book: "Sách",
+	book_chapter: "Chương sách",
 };
 const FIELD: Record<string, string> = {
 	thumbnail: "ảnh đại diện",
