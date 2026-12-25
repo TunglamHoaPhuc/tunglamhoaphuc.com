@@ -59,11 +59,7 @@ jobs:
       - run: npm ci
         working-directory: admin-main
       - uses: ./.github/actions/snapshot
+      # Luôn so với mã admin (tests/unit/v3-tri-tue-copies.test.ts bắt buộc điều này trong CI): việc đổi cả hai nhánh thì gộp admin trước.
       - run: npm test
-      # Đối chiếu với admin chỉ báo, không chặn: hai nhánh gộp lệch nhau vài phút là chuyện thường, và danh sách tệp đã lệch một tệp
-      # có sẵn (legacyAudio.ts chỉ có ở v3). Dấu đỏ ở bước này là việc cần xem, không phải lý do dừng gộp.
-      - name: Đối chiếu với mã admin (nhánh main)
-        continue-on-error: true
-        run: npm test
         env:
           TLHP_WWW_SRC: ${{ github.workspace }}/admin-main/src
