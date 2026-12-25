@@ -50,7 +50,7 @@ export const ThapBatLaHanGrid: FC = () => {
 
             <h2
               style={{ fontFamily: "'UTM ClassizismAntiqua', 'UTM Classizism Antiqua', serif" }}
-              className="text-2xl sm:text-3xl md:text-4xl font-normal text-[#ffde59] uppercase tracking-widest drop-shadow-[0_0_18px_rgba(255,222,89,0.8)] whitespace-nowrap px-4 sm:px-6 md:px-8"
+              className="text-2xl sm:text-3xl md:text-4xl font-normal text-[#ffde59] uppercase tracking-widest drop-shadow-[0_0_18px_rgba(255,222,89,0.8)] text-center text-balance sm:whitespace-nowrap px-4 sm:px-6 md:px-8"
             >
               BẢO TƯỢNG THẬP BÁT LA HÁN
             </h2>

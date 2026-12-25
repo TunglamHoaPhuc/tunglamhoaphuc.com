@@ -153,7 +153,7 @@ export const SpaceGallerySection: FC<SpaceGallerySectionProps> = ({
 
               <h2
                 style={{ fontFamily: "'UTM Niagara', 'UTM_Niagara', serif" }}
-                className="text-4xl sm:text-5xl md:text-6xl font-normal text-[#ffde59] uppercase tracking-wider drop-shadow-[0_0_18px_rgba(255,222,89,0.8)] whitespace-nowrap px-5 sm:px-8"
+                className="text-4xl sm:text-5xl md:text-6xl font-normal text-[#ffde59] uppercase tracking-wider drop-shadow-[0_0_18px_rgba(255,222,89,0.8)] text-center text-balance lg:whitespace-nowrap px-5 sm:px-8"
               >
                 KHÔNG GIAN {areaDisplayName}
               </h2>

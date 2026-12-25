@@ -136,7 +136,7 @@ export const RelatedStoriesSection: FC<RelatedStoriesSectionProps> = ({
         <div className="flex items-center gap-0 pb-3 pl-4 md:pl-8 pr-0 overflow-visible">
           <h2
             style={{ fontFamily: "'UTM ClassizismAntiqua', 'UTM Niagara', serif" }}
-            className="text-xl sm:text-2xl md:text-3xl font-normal text-white tracking-wider uppercase whitespace-nowrap drop-shadow-[0_2px_10px_rgba(255,255,255,0.15)] shrink-0 mr-4"
+            className="text-xl sm:text-2xl md:text-3xl font-normal text-white tracking-wider uppercase sm:whitespace-nowrap drop-shadow-[0_2px_10px_rgba(255,255,255,0.15)] sm:shrink-0 mr-4"
           >
             KHÁM PHÁ NHỮNG CÂU CHUYỆN LIÊN QUAN
           </h2>
