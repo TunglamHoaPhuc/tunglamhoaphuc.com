@@ -22,6 +22,13 @@ const audit = (ctx: AuthContext, by: Authed, entry: Pick<AuditEntry, "action" | 
 /** The public address of a library picture, or of one the old admin left on B2 / WordPress (those come out as /anh-goc/…, so the admin, whose CSP loads only its own pictures, can show them). */
 export const mediaPath = (r2Key: string | null, url: string | null): string => (r2Key ? `${MEDIA_BASE}/${r2Key}` : (mediaUrl(url) ?? url ?? ""));
 
+const PICTURE_NAME = /\.(?:jpe?g|jfif|png|webp|gif|avif)$/i;
+/**
+ * The small preview of a library row at `url` (what mediaPath gives). A file that is not a picture (a sound, a subtitle) keeps its own address.
+ * The rows imported from the old site have no mime type: there the file name says what it is, or the preview would be the whole original.
+ */
+export const thumbAt = (url: string, mime: string): string => ((mime ? mime.startsWith("image/") : PICTURE_NAME.test(url)) ? imageAt(url, IMAGE_WIDTH.small) : url);
+
 export type MediaItem = {
 	id: string;
 	url: string;

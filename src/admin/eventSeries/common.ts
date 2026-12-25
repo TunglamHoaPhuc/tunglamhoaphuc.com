@@ -5,11 +5,10 @@ import { ApiError } from "../http/errors";
 import { mediaIdsIn, parseSafe, plainText, serialize, textOf, type HtmlNode } from "../content/html";
 import { KINDS, publicPathOf, SECTIONS } from "../content/kinds";
 import { mediaIdOfSrc } from "../media/ids";
-import { mediaPath } from "../media/service";
+import { mediaPath, thumbAt } from "../media/service";
 import { can } from "../rbac/check";
 import { conflictOf, invalid, json, slugFor } from "../special/common";
 import { reservedSlugMessage, slugify } from "../slug";
-import { IMAGE_WIDTH, imageAt } from "../../libs/content/media";
 import { RESERVED_SLUGS, type EventDoc } from "../../libs/eventSeries/document";
 import type { Target } from "./types";
 
@@ -89,7 +88,7 @@ export async function mediaRows(db: AdminDb, ids: Iterable<string>): Promise<Map
 		const { results } = await db.prepare(`SELECT id, r2_key, url, mime, deleted_at FROM media WHERE id IN (${chunk.map(() => "?").join(", ")})`).bind(...chunk).all();
 		for (const row of results) {
 			const url = mediaPath(text(row.r2_key) || null, text(row.url) || null);
-			out.set(text(row.id), { url, thumbUrl: url && text(row.mime).startsWith("image/") ? imageAt(url, IMAGE_WIDTH.small) : url, deleted: !!text(row.deleted_at) });
+			out.set(text(row.id), { url, thumbUrl: thumbAt(url, text(row.mime)), deleted: !!text(row.deleted_at) });
 		}
 	}
 	return out;

@@ -5,10 +5,9 @@ import type { AuthContext, Authed } from "../auth/service";
 import { num, text, type AdminStmt, type Row } from "../db";
 import { ApiError, forbidden, notFound } from "../http/errors";
 import { newId } from "../ids";
-import { mediaPath, replaceUsageStatements } from "../media/service";
+import { mediaPath, replaceUsageStatements, thumbAt } from "../media/service";
 import { can } from "../rbac/check";
 import { revisionStatement } from "../revision";
-import { IMAGE_WIDTH, imageAt } from "../../libs/content/media";
 
 export type GalleryEntry = { mediaId: string; title: string; caption: string };
 export type GalleryItem = GalleryEntry & { url: string; thumbUrl: string; width: number | null; height: number | null; sizeBytes: number | null };
@@ -53,7 +52,7 @@ async function itemsOf(ctx: AuthContext, albumId: string | null): Promise<Galler
 			title: text(row.title),
 			caption: text(row.caption),
 			url,
-			thumbUrl: url && text(row.mime).startsWith("image/") ? imageAt(url, IMAGE_WIDTH.small) : url,
+			thumbUrl: thumbAt(url, text(row.mime)),
 			width: row.width == null ? null : num(row.width),
 			height: row.height == null ? null : num(row.height),
 			sizeBytes: row.size_bytes == null ? null : num(row.size_bytes),
