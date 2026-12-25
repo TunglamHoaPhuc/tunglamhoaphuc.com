@@ -21,7 +21,7 @@ import {
 	type TriTueBlock,
 } from "@/lib/tlhp-site/triTueSettings";
 import type { PostSummary, SeriesSummary } from "@/lib/tlhp-content/types";
-import { bookHref, isShelfOnlyId } from "./readable-books";
+import { bookHref, isShelfOnlyId, type Readers } from "./readable-books";
 
 export const TRI_TUE_PATH = "/tri-tue-phat-phap";
 
@@ -73,6 +73,8 @@ export type TriTueInput = {
 	categories: CategoryCount[];
 	/** id ảnh thư viện → địa chỉ ảnh. */
 	media: ReadonlyMap<string, string>;
+	/** Trình đọc của các sách nhập ở admin, theo tên sách. */
+	readers?: Readers;
 };
 
 export const ANCHORS: Record<Kind, string> = { book: "sach", article: "bai-viet", audio: "phap-am", video: "video" };
@@ -181,9 +183,9 @@ const dedupe = (items: TtItem[]) => {
 const postId = (item: TtItem) => item.key.replace(/^post:/, "");
 
 /** Kệ sách mở thẳng trình đọc (RV-24.1; khối Nổi bật vẫn dẫn tới bài giới thiệu). `count` của admin chỉ cắt sách của kho, sách nối thêm luôn đứng sau. */
-function shelfItems(all: TtItem[], count: number): TtItem[] {
+function shelfItems(all: TtItem[], count: number, readers?: Readers): TtItem[] {
 	const own = all.filter((item) => !isShelfOnlyId(postId(item))).slice(0, count);
-	return [...own.map((item) => ({ ...item, href: bookHref(postId(item), item.title, item.href) })), ...all.filter((item) => isShelfOnlyId(postId(item)))];
+	return [...own.map((item) => ({ ...item, href: bookHref(postId(item), item.title, item.href, readers) })), ...all.filter((item) => isShelfOnlyId(postId(item)))];
 }
 
 type KindSection = Extract<TtSection, { id: Kind }>;
@@ -192,7 +194,7 @@ function kindSection(kind: Kind, input: TriTueInput): KindSection {
 	const block = readKindBlock(kind, input.settings[kind]);
 	const pinned = resolvePins(block.pins, input).filter((item) => item.kind === kind);
 	const all = dedupe([...pinned, ...candidatesOf(kind, input).map((c) => c.item)]);
-	const items = kind === "book" ? shelfItems(all, block.count) : all.slice(0, block.count);
+	const items = kind === "book" ? shelfItems(all, block.count, input.readers) : all.slice(0, block.count);
 	return { id: kind, block, items, moreHref: kindHref(kind, input.categories), anchor: ANCHORS[kind] };
 }
 

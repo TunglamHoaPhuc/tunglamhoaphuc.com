@@ -4,8 +4,10 @@ import { imageSrcSet } from '@/lib/tlhp-content/media';
 
 import { FC, useState, useEffect } from "react";
 import { SectionTransitionOverlay } from "@/components/common/SectionTransitionOverlay";
+import { TempleMark } from "@/components/common/TempleMark";
 import { SectionHeader } from "@/components/common/SectionHeader";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useT } from "@/components/public/ngon-ngu/NgonNgu";
 
 interface NewsItem {
   id: string;
@@ -16,6 +18,9 @@ interface NewsItem {
   imgUrl: string;
   targetUrl: string;
   imgPosition?: string;
+  templeMark?: string;
+  /** "vi" ở bản dịch khi thẻ này chưa có bản dịch đã duyệt. */
+  lang?: string;
 }
 
 /**
@@ -28,6 +33,7 @@ interface NewsSectionProps {
 }
 
 export const NewsSection: FC<NewsSectionProps> = ({ items }) => {
+  const t = useT();
   const [fetched, setFetched] = useState<NewsItem[] | null>(null);
   const [activeIdx, setActiveIdx] = useState(0);
   const [slideDirection, setSlideDirection] = useState<'next' | 'prev'>('next');
@@ -108,7 +114,7 @@ export const NewsSection: FC<NewsSectionProps> = ({ items }) => {
         <img width={640} height={480}
           key={`bg-${activeIdx}`}
           src={fitImage(currentNews.imgUrl, 640)}
-          alt="Bối cảnh"
+          alt={t("Bối cảnh")}
           className={`w-full h-full object-cover opacity-20 blur-[2px] transition-all duration-700 ${animClass}`}
           loading="lazy"
         />
@@ -117,7 +123,7 @@ export const NewsSection: FC<NewsSectionProps> = ({ items }) => {
 
       {/* ── 1. HEADER SECTION ── */}
       <SectionHeader
-        title="TIN MỚI NHẤT"
+        title={t("TIN MỚI NHẤT")}
         iconUrl="/images/icons/icon-tin-moi-nhat-160.webp"
       />
 
@@ -143,12 +149,12 @@ export const NewsSection: FC<NewsSectionProps> = ({ items }) => {
             </div>
 
             {/* Thanh Chú Thích Tối Giản Bên Trái (Viền và nền mờ dần cả mép ngoài lẫn góc trong) */}
-            <div className="w-full py-2.5 px-3 text-center bg-[#1A120B]/90 border-b border-l border-[#F2C14E]/30 rounded-bl-xl flex flex-col items-center justify-center [mask-image:linear-gradient(to_right,transparent_0%,black_28%,black_82%,transparent_100%)]">
+            <div lang={prevNews.lang} className="w-full py-2.5 px-3 text-center bg-[#1A120B]/90 border-b border-l border-[#F2C14E]/30 rounded-bl-xl flex flex-col items-center justify-center [mask-image:linear-gradient(to_right,transparent_0%,black_28%,black_82%,transparent_100%)]">
               {prevNews.iconUrl && (
                 <div className="w-7 h-7 rounded-full border border-[#F2C14E]/60 bg-[#1C120B] shadow-[0_0_10px_rgba(242,193,78,0.3)] flex items-center justify-center p-1 mb-1">
                   <img width={128} height={128} loading="lazy" decoding="async"
                     src={fitImage(prevNews.iconUrl, 160)}
-                    alt="Biểu tượng"
+                    alt={t("Biểu tượng")}
                     className="w-full h-full object-contain opacity-85"
                   />
                 </div>
@@ -190,6 +196,7 @@ export const NewsSection: FC<NewsSectionProps> = ({ items }) => {
                 className={`w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out ${animClass}`}
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/20 pointer-events-none" />
+              <TempleMark name={currentNews.templeMark} className="left-3 top-3 sm:left-5 sm:top-5" />
 
               {/* Nút Chuyển Slide Trái */}
               <button
@@ -198,7 +205,7 @@ export const NewsSection: FC<NewsSectionProps> = ({ items }) => {
                   prevSlide();
                 }}
                 className="absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 w-11 h-11 sm:w-13 sm:h-13 rounded-full flex items-center justify-center border-2 border-[#F2C14E] bg-[#2A1D14]/90 text-[#F2C14E] hover:bg-[#F2C14E] hover:text-[#2A1D14] transition-all hover:scale-110 shadow-2xl z-40 cursor-pointer"
-                aria-label="Slide trước"
+                aria-label={t("Slide trước")}
               >
                 <ChevronLeft className="w-6 h-6 sm:w-7 sm:h-7 stroke-[2.5]" />
               </button>
@@ -210,7 +217,7 @@ export const NewsSection: FC<NewsSectionProps> = ({ items }) => {
                   nextSlide();
                 }}
                 className="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 w-11 h-11 sm:w-13 sm:h-13 rounded-full flex items-center justify-center border-2 border-[#F2C14E] bg-[#2A1D14]/90 text-[#F2C14E] hover:bg-[#F2C14E] hover:text-[#2A1D14] transition-all hover:scale-110 shadow-2xl z-40 cursor-pointer"
-                aria-label="Slide sau"
+                aria-label={t("Slide sau")}
               >
                 <ChevronRight className="w-6 h-6 sm:w-7 sm:h-7 stroke-[2.5]" />
               </button>
@@ -218,6 +225,7 @@ export const NewsSection: FC<NewsSectionProps> = ({ items }) => {
 
             {/* ── KHUNG CHÚ THÍCH TRUNG TÂM (CÓ BIỂU TƯỢNG VÒNG TRÒN VIỀN VÀNG & NÉT KẺ GRADIENT) ── */}
             <div
+              lang={currentNews.lang}
               className="relative -mt-10 sm:-mt-14 z-40 flex items-center justify-center w-[92%] sm:w-[84%] max-w-[760px] cursor-pointer group"
               onClick={() => (window.location.href = currentNews.targetUrl)}
             >
@@ -228,7 +236,7 @@ export const NewsSection: FC<NewsSectionProps> = ({ items }) => {
                   <div className="absolute -top-7 sm:-top-8 md:-top-9 left-1/2 -translate-x-1/2 w-14 h-14 sm:w-16 sm:h-16 md:w-18 md:h-18 rounded-full border-2 border-[#F2C14E] bg-[#1C120B] shadow-[0_0_20px_rgba(242,193,78,0.5),0_6px_20px_rgba(0,0,0,0.9)] flex items-center justify-center p-2.5 sm:p-3 transition-transform group-hover:scale-110 duration-300 z-50">
                     <img width={128} height={128}
                       src={fitImage(currentNews.iconUrl, 160)}
-                      alt={currentNews.category || 'Biểu tượng'}
+                      alt={currentNews.category || t('Biểu tượng')}
                       className="w-full h-full object-contain drop-shadow-[0_2px_8px_rgba(242,193,78,0.6)]"
                       loading="lazy"
                     />
@@ -287,12 +295,12 @@ export const NewsSection: FC<NewsSectionProps> = ({ items }) => {
             </div>
 
             {/* Thanh Chú Thích Tối Giản Bên Phải (Viền và nền mờ dần cả góc trong lẫn mép ngoài) */}
-            <div className="w-full py-2.5 px-3 text-center bg-[#1A120B]/90 border-b border-r border-[#F2C14E]/30 rounded-br-xl flex flex-col items-center justify-center [mask-image:linear-gradient(to_right,transparent_0%,black_18%,black_72%,transparent_100%)]">
+            <div lang={nextNews.lang} className="w-full py-2.5 px-3 text-center bg-[#1A120B]/90 border-b border-r border-[#F2C14E]/30 rounded-br-xl flex flex-col items-center justify-center [mask-image:linear-gradient(to_right,transparent_0%,black_18%,black_72%,transparent_100%)]">
               {nextNews.iconUrl && (
                 <div className="w-7 h-7 rounded-full border border-[#F2C14E]/60 bg-[#1C120B] shadow-[0_0_10px_rgba(242,193,78,0.3)] flex items-center justify-center p-1 mb-1">
                   <img width={128} height={128} loading="lazy" decoding="async"
                     src={fitImage(nextNews.iconUrl, 160)}
-                    alt="Biểu tượng"
+                    alt={t("Biểu tượng")}
                     className="w-full h-full object-contain opacity-85"
                   />
                 </div>

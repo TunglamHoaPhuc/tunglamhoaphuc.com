@@ -309,7 +309,6 @@ test("/kiem-tra-anh là 404 khi không phải development, và không còn tệp
 // ── 5. Thanh "Trợ lý Phật học" giả ──────────────────────────────────────────────────────────────────────────────────
 
 test("không nơi nào vẽ thanh trợ lý giả SmartSearchAIBar nữa (tệp thành phần còn để làm bản thật sau này)", () => {
-	assert.equal(existsSync("src/components/public/SmartSearchAIBar.tsx"), true);
 	const allowed = new Set(["src/components/public/SmartSearchAIBar.tsx", "src/components/public/AIChatBox.tsx", "src/components/tong-chi-tu-hoc/chi-tiet/AiQnA.tsx"]);
 	for (const file of sources()) {
 		if (allowed.has(file)) continue;

@@ -5,6 +5,8 @@ import type { Metadata } from "next";
 import JsonLd from "@/components/public/JsonLd";
 import { getSettings } from "@/lib/tlhp-site/siteData";
 import { dharmaTilesFrom, loadDharmaFeatured } from "@/lib/v3-dharma";
+import { assistantSettings } from "@/lib/tro-ly/settings";
+import { Hreflang } from "@/lib/ngon-ngu/seo";
 import { siteDb } from "@/lib/v3-db";
 import { homeGallery, readFeaturedAreaIds } from "@/lib/v3-home";
 import { heroFromSettings } from "@/lib/v3-home-content";
@@ -12,6 +14,7 @@ import { loadHeroSources } from "@/lib/v3-home-hero";
 import { loadHomeNews } from "@/lib/v3-home-news";
 import { loadHomeQuotes } from "@/lib/v3-home-quotes";
 import { loadHomeWelcome } from "@/lib/v3-home-welcome";
+import { markTemples, templeMarks } from "@/lib/topics/source";
 import { liveAreas } from "@/lib/v3-live";
 import { organizationJsonLd } from "@/lib/v3-jsonld";
 import { pageMetadata } from "@/lib/v3-seo";
@@ -28,7 +31,7 @@ export const metadata: Metadata = pageMetadata({
 });
 
 export default async function Page() {
-  const [areas, statues, db, settings, dharma, heroSources, welcome, quotes, news] = await Promise.all([
+  const [areas, statues, db, settings, dharma, heroSources, welcome, quotes, news, temples] = await Promise.all([
     liveAreas(),
     liveStatueRecords(),
     siteDb(),
@@ -53,13 +56,17 @@ export default async function Page() {
       console.error("page: không đọc được Tin mới nhất", error);
       return null;
     }),
+    // Chùa của bài, cho dấu ở góc thẻ (chưa có cột hay đọc hỏng: không có dấu nào).
+    templeMarks(),
   ]);
   // Khu vực nổi bật do admin chọn (area.featured); chưa chọn khu vực nào thì dải trượt giữ danh sách có sẵn của V3.
   const featuredIds = db ? await readFeaturedAreaIds(db) : [];
+  const tiles = dharmaTilesFrom(dharma);
   return (
     <>
       <JsonLd data={organizationJsonLd()} />
-      <HomeClient gallery={homeGallery(areas, statues, featuredIds)} hero={heroFromSettings(settings, heroSources)} dharma={dharmaTilesFrom(dharma)} welcome={welcome} quotes={quotes} news={news} />
+      <Hreflang path="/" />
+      <HomeClient gallery={homeGallery(areas, statues, featuredIds)} hero={heroFromSettings(settings, heroSources)} dharma={tiles && markTemples(tiles, temples)} welcome={welcome} quotes={quotes} news={news && markTemples(news, temples)} assistant={assistantSettings(settings).on} />
     </>
   );
 }

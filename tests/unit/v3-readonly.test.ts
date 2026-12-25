@@ -16,7 +16,7 @@ const walk = (dir: string): string[] =>
 const norm = (file: string) => file.split(path.sep).join("/");
 
 /** The only route files that may export PUT, POST, PATCH or DELETE (path from src/app/api, no extension). */
-const WRITE_ALLOW_LIST = new Set(["analyze/route.ts", "ask-ai/route.ts", "crop-analyze/route.ts", "tts/route.ts", "public/increment-view/route.ts"]);
+const WRITE_ALLOW_LIST = new Set(["analyze/route.ts", "ask-ai/route.ts", "crop-analyze/route.ts", "tts/route.ts", "public/increment-view/route.ts", "dang-ky/route.ts", "public/tro-ly/route.ts"]);
 const WRITE_EXPORT = /export\s+(?:async\s+)?function\s+(PUT|POST|PATCH|DELETE)\b|export\s+(?:const|let|var)\s+(PUT|POST|PATCH|DELETE)\b|export\s*\{[^}]*\b(PUT|POST|PATCH|DELETE)\b[^}]*\}/;
 
 test("không route nào ngoài danh sách cho phép xuất PUT, POST, PATCH, DELETE", () => {

@@ -7,6 +7,7 @@ import React, { FC } from 'react';
 import Link from 'next/link';
 import { Eye, Calendar, Sparkles } from 'lucide-react';
 import { PostItem } from '@/types/post';
+import { TempleMark } from '@/components/common/TempleMark';
 
 export interface PostCardProps {
   post: PostItem;
@@ -138,7 +139,7 @@ export const PostCard: FC<PostCardProps> = ({
 }) => {
   const CardWrapper = post.targetUrl ? Link : 'div';
   // prefetch={false}: một lưới có 12–24 thẻ, prefetch cả lưới ngay sau khi trang chạy tốn ~150 KB RSC; trang chi tiết tải khi bấm.
-  const wrapperProps = post.targetUrl ? { href: post.targetUrl, prefetch: false } : {};
+  const wrapperProps = post.targetUrl ? { href: post.targetUrl, prefetch: false, lang: post.lang } : {};
 
   const formattedViews =
     typeof post.viewsCount === 'number'
@@ -173,6 +174,7 @@ export const PostCard: FC<PostCardProps> = ({
             decoding="async"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent pointer-events-none" />
+          <TempleMark name={post.templeMark} />
         </div>
 
         {/* 2. Đường kẻ Gradient cắt ĐÚNG ranh giới mép chân ảnh */}
@@ -261,6 +263,7 @@ export const PostCard: FC<PostCardProps> = ({
           decoding="async"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent pointer-events-none" />
+        <TempleMark name={post.templeMark} />
       </div>
 
       {/* 2. Đường kẻ Gradient cắt ranh giới mép chân ảnh */}

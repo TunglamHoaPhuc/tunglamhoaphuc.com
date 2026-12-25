@@ -1,6 +1,7 @@
 import DongChayHoangPhapClient from './DongChayHoangPhapClient';
 import { dongChayPage } from '@/lib/dong-chay';
 import { liveDongChayCategories } from '@/lib/dong-chay-categories';
+import { markTemples, templeMarks } from '@/lib/topics/source';
 import type { Metadata } from 'next';
 import { pageMetadata } from '@/lib/v3-seo';
 
@@ -16,6 +17,6 @@ export const metadata: Metadata = pageMetadata({
 export const revalidate = 60;
 
 export default async function DongChayHoangPhapPage() {
-  const [first, categories] = await Promise.all([dongChayPage({ page: 1 }), liveDongChayCategories()]);
-  return <DongChayHoangPhapClient initial={first} categories={categories} />;
+  const [first, categories, temples] = await Promise.all([dongChayPage({ page: 1 }), liveDongChayCategories(), templeMarks()]);
+  return <DongChayHoangPhapClient initial={{ ...first, items: markTemples(first.items, temples) }} categories={categories} />;
 }

@@ -294,6 +294,12 @@
   dialog::backdrop {
     backdrop-filter: none;
   }
+
+  /* Trang có thanh phụ (SubNavbar): `overflow-x: hidden` ở cả html lẫn body biến body thành khung cuộn riêng nên thanh không dính.
+     `clip` vẫn chặn tràn ngang mà không tạo khung cuộn. */
+  body:has(.thanh-phu) {
+    overflow-x: clip;
+  }
 }
 
 /* Bỏ độ trễ chạm đúp và vệt sáng khi chạm trên màn hình cảm ứng. */
@@ -461,3 +467,13 @@ dialog::backdrop {
 .tlhp-rich td { border: 1px solid rgba(242, 193, 78, 0.35); padding: 0.5rem 0.75rem; vertical-align: top; text-align: left; }
 .tlhp-rich th { background: rgba(242, 193, 78, 0.12); color: #ffde59; }
 .tlhp-rich caption { caption-side: top; padding-bottom: 0.5rem; font-style: italic; }
+
+/* RV-13: bản dịch tiếng Tạng (app/[lang]/layout.tsx). Chữ Tạng cao hơn chữ La-tinh nên cần phông và khoảng dòng riêng; chỉ trang đó có lớp này. */
+.tlhp-chu-tang,
+.tlhp-chu-tang * {
+  font-family: 'UTM Avo', 'Noto Serif Tibetan', 'Microsoft Himalaya', 'Kailasa', serif !important;
+  letter-spacing: 0 !important;
+}
+.tlhp-chu-tang :is(h1, h2, h3, h4, p, li, a, button, span) {
+  line-height: 1.7 !important;
+}

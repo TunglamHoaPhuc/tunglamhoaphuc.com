@@ -1,0 +1,65 @@
+/* Kho Ảnh Tư Liệu (RV-26.3). Chạy trong .tt-root.kt-root, dùng biến --tt-* của tri-tue.css và album, hộp xem ảnh của khoa-tu.css. */
+.ka-years { display: flex; flex-wrap: wrap; gap: 8px; }
+.ka-chip { display: inline-flex; min-width: 60px; min-height: 44px; align-items: center; justify-content: center; padding: 0 12px; border: 1px solid var(--tt-line); border-radius: 999px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--tt-body); transition: border-color 0.2s, color 0.2s; }
+.ka-chip:hover { border-color: var(--tt-accent); color: var(--tt-accent-2); }
+.ka-chip[aria-current] { border-color: var(--tt-accent); background: var(--tt-accent); color: var(--tt-on-accent); }
+
+/* Thanh năm và kiểu xem, dính ngay dưới đầu trang 64px. Tràn hết bề ngang nên đọc như dòng thứ hai của đầu trang. */
+.ka-bar { position: sticky; top: 64px; z-index: 20; margin-top: 20px; border-block: 1px solid var(--tt-line); background: var(--tt-dark); }
+.ka-bar__in { display: flex; align-items: center; gap: 12px; min-height: 60px; padding-block: 8px; }
+.ka-bar__nav { flex: 1; min-width: 0; }
+.ka-bar .ka-years { position: relative; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.ka-bar .ka-years::-webkit-scrollbar { display: none; }
+.ka-bar .ka-chip:focus-visible, .ka-switch button:focus-visible { outline-offset: -4px; }
+.ka-switch { display: flex; flex: none; padding: 2px; border: 1px solid var(--tt-line); border-radius: 999px; background: var(--tt-card); }
+.ka-switch button { min-height: 44px; padding: 0 12px; border: 0; border-radius: 999px; background: none; font: inherit; font-size: 15px; font-weight: 700; color: var(--tt-body); cursor: pointer; }
+.ka-switch button:hover { color: var(--tt-accent-2); }
+.ka-switch button[aria-pressed="true"] { background: var(--tt-accent); color: var(--tt-on-accent); }
+
+/* Nhảy tới năm hay mốc thì dừng dưới đầu trang và thanh năm. */
+.ka-year, .ka-list [data-moc] { scroll-margin-top: 142px; }
+.ka-root .ka-list :is(a, button) { scroll-margin-top: 142px; }
+/* Nút trong thanh dính luôn ở trên màn hình: lề cuộn của .kt-root làm trang nhích lên mỗi lần chúng nhận tiêu điểm. */
+.ka-root .ka-bar :is(a, button) { scroll-margin-top: 0; }
+/* Đổi kiểu xem tự giữ mốc (SetView.show); trình duyệt cũng neo cuộn thì trang bị dời hai lần. */
+.ka-list { padding-top: 32px; overflow-anchor: none; }
+.ka-year + .ka-year { margin-top: 56px; }
+.ka-year__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; margin-bottom: 24px; padding-bottom: 10px; border-bottom: 1px solid var(--tt-accent); }
+.ka-year__head h2 { font-family: var(--tt-display); font-size: clamp(56px, 9vw, 104px); line-height: 1; font-weight: 400; letter-spacing: 0.04em; color: var(--tt-accent-2); }
+.ka-year__head p { color: var(--tt-body); font-variant-numeric: tabular-nums; }
+
+.ka-title { font-family: var(--tt-serif); font-size: clamp(20px, 2.2vw, 27px); line-height: 1.35; font-weight: 400; color: var(--tt-ink); text-wrap: balance; overflow-wrap: anywhere; }
+.ka-root .tt-meta { font-size: 15px; font-variant-numeric: tabular-nums; color: var(--tt-accent); }
+.ka-list [data-moc]:focus { outline: none; }
+.ka-wait { aspect-ratio: 4 / 3; border: 1px solid var(--tt-line); border-radius: var(--tt-radius); background: var(--tt-dark); }
+.ka-failed { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+
+/* Kể chuyện: một ảnh lớn, lời dẫn và vài ảnh nhỏ. */
+.ka-story { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); }
+.ka-story + .ka-story { margin-top: 48px; }
+.ka-lead { overflow: hidden; aspect-ratio: 16 / 10; border-radius: var(--tt-radius); background: var(--tt-dark); }
+.ka-lead img { width: 100%; height: 100%; object-fit: cover; }
+.ka-text { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.ka-strip { margin-top: 6px; }
+.ka-strip .kt-album { gap: 8px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ka-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+
+/* Lưới: mỗi bài một dòng tựa rồi tới ảnh. */
+.ka-grid + .ka-grid { margin-top: 40px; }
+.ka-grid__head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 4px 24px; margin-bottom: 14px; }
+.ka-grid__head > div { flex: 1 1 320px; min-width: 0; }
+.ka-grid .kt-album__more { margin-top: 14px; }
+.ka-more { padding-bottom: 58px; }
+
+@media (min-width: 768px) {
+	/* Từ 768px huy hiệu của đầu trang thò xuống tới 144px ở mép trái: chừa chỗ để không che năm nào. */
+	.ka-bar__in { padding-left: 232px; gap: 24px; }
+}
+@media (min-width: 992px) {
+	.ka-story { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 40px; align-items: center; }
+	.ka-story + .ka-story { margin-top: 64px; }
+	.ka-grid .kt-album { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (min-width: 1500px) {
+	.ka-bar__in { padding-left: 200px; }
+}

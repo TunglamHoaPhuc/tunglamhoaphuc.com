@@ -3,6 +3,7 @@
 import type { Metadata } from 'next';
 import JsonLd from '@/components/public/JsonLd';
 import { NavPanelProvider } from '@/components/tong-chi-tu-hoc/NavPanelData';
+import { EndBlock } from '@/features/chu-de/EndBlock';
 import { buildTongChiNavGroups } from '@/lib/tong-chi-sections';
 import { breadcrumbJsonLd } from '@/lib/v3-jsonld';
 import { liveTongChi, liveTongChiList, relatedTongChi } from '@/lib/v3-live';
@@ -33,7 +34,7 @@ export default async function TongChiDetailPage({ params }: { params: Promise<{ 
   return (
     <NavPanelProvider data={{ tongChi: buildTongChiNavGroups(list) }}>
       <JsonLd data={breadcrumbJsonLd([{ name: 'Tông Chỉ Tu Học', path: '/tong-chi-tu-hoc' }, { name: article.title, path: `/tong-chi-tu-hoc/${article.slug}` }])} />
-      <TongChiDetailClient article={article} related={related} />
+      <TongChiDetailClient article={article} related={related} after={<EndBlock current="/tong-chi-tu-hoc" />} />
     </NavPanelProvider>
   );
 }

@@ -73,7 +73,8 @@ export default function TongChiTuHocClient({
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#2c1c11] text-[#e3d2c1] font-sans relative selection:bg-[#f2cc8f] selection:text-black overflow-x-clip md:overflow-x-hidden">
+    // Điện thoại: pt-16 chừa đúng chiều cao đầu trang cố định, để thanh phụ đứng ngay dưới nó chứ không đè lên ảnh bìa.
+    <div className="min-h-screen pt-16 md:pt-0 bg-[#2c1c11] text-[#e3d2c1] font-sans relative selection:bg-[#f2cc8f] selection:text-black overflow-x-clip md:overflow-x-hidden">
       <SubNavbar
         activeSection={activeSection}
         isScrolled={isScrolled}

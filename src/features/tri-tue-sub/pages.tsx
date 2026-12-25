@@ -6,7 +6,7 @@ import { Play } from "lucide-react";
 import { LEAD, seriesMetadata, subCategoryMetadata } from "./meta";
 import { SubItems } from "./cards";
 import { IMAGE_BOX } from "./image-box";
-import { postToItem, subPage, type SubCategory } from "./query";
+import { postToItem, subGroups, subPage, type SubCategory } from "./query";
 import SubList from "./SubList";
 import type { ContentRepository, SeriesDetail } from "@/lib/tlhp-content/types";
 import type { SubItem } from "./types";
@@ -28,7 +28,7 @@ const CRUMB = (current: string) => (
 );
 
 export async function SubCategoryPage({ cat, repo }: { cat: SubCategory; repo: ContentRepository }) {
-	const initial = await subPage({ kind: cat.kind, muc: cat.muc }, repo);
+	const [initial, groups] = await Promise.all([subPage({ kind: cat.kind, muc: cat.muc }, repo), cat.kind === "book" ? subGroups(repo) : []]);
 	return (
 		<div className="tt-root tt-sub">
 			<header className="tt-sub-head">
@@ -38,7 +38,7 @@ export async function SubCategoryPage({ cat, repo }: { cat: SubCategory; repo: C
 					<p className="tt-sub-lead">{LEAD[cat.kind]}</p>
 				</div>
 			</header>
-			<SubList initial={initial} kind={cat.kind} muc={cat.muc} />
+			<SubList initial={initial} kind={cat.kind} muc={cat.muc} groups={groups} />
 		</div>
 	);
 }

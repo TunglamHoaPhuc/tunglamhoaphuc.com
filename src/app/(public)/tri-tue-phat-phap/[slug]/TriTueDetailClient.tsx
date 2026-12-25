@@ -21,7 +21,7 @@ export interface WisdomRelatedCard {
 }
 
 // Bài do máy chủ lấy từ D1 (page.tsx). Lượt xem là số thật của D1; chưa ai đọc thì không hiện số.
-export default function TriTueDetailClient({ item, relatedFormatted, extra }: { item: any; relatedFormatted: WisdomRelatedCard[]; extra?: ReactNode }) {
+export default function TriTueDetailClient({ item, relatedFormatted, extra, after }: { item: any; relatedFormatted: WisdomRelatedCard[]; extra?: ReactNode; after?: ReactNode }) {
   const [activeKeyword, setActiveKeyword] = useState<any>(null);
 
   return (
@@ -148,6 +148,7 @@ export default function TriTueDetailClient({ item, relatedFormatted, extra }: { 
         <div className="w-full">
           <DiscoverMore relatedArticles={relatedFormatted} />
         </div>
+        {after}
       </main>
 
       {/* Detail Modal for Keyword Click */}

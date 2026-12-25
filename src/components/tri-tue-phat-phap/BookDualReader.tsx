@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import {
   BookOpen,
@@ -8,244 +8,134 @@ import {
   Bookmark,
   ChevronLeft,
   ChevronRight,
+  Download,
   Maximize2,
   Minimize2,
-  Sparkles,
   ArrowLeft,
+  Search,
   Share2,
   Quote,
   Check,
   Feather,
   Flower2,
 } from 'lucide-react';
+import { flipPagesOf, type BookChapter, type BookData, type FlipPage } from '@/lib/books/chapters';
+import { DEFAULT_PREFS, getPrefs, MAX_SIZE, MIN_SIZE, onPrefs, PAPERS, PREFS_SCRIPT, setPrefs, type Paper } from '@/lib/books/prefs';
+import { packagedBook, packagedChapter, viewOf, type ReaderLink, type ReaderView } from '@/lib/books/view';
 
-interface BookSection {
-  type: 'poem' | 'essay' | 'dedication' | 'publishing';
-  title: string;
-  pageNumber?: number;
-  author?: string;
-  content: string;
-}
+export { bookVolumes, readerChapters } from '@/lib/books/chapters';
 
-interface BookChapter {
-  chapterNumber: number;
-  title: string;
-  pageRange?: string;
-  quoteHeader?: string;
-  quoteAuthor?: string;
-  introSummary?: string;
-  sections: BookSection[];
-}
+// Mã của khung tìm chỉ tải khi mở ô tìm.
+const SearchPanel = lazy(() => import('@/features/sach/SearchPanel'));
 
-/** Chương như nằm trong JSON: cuốn đầu có `sections`, bốn quyển còn lại chỉ có `content` (một khối chữ). */
-interface RawChapter extends Omit<BookChapter, 'sections'> {
-  sections?: BookSection[];
-  content?: string;
-}
+const SERIF = { fontFamily: "'Noto Serif', 'Playfair Display', Georgia, serif" };
+const FIRST = { volume: 0, chapter: 0 };
 
-interface ReaderVolume {
-  volumeNumber?: number;
-  volumeTitle?: string;
-  title?: string;
-  pageCount?: number;
-  chapters: RawChapter[];
-}
+/** Ô mẫu của ba nền, theo màu nền trong book-reader.css. */
+const SWATCH: Record<Paper, string> = { sang: '#ffffff', nga: '#f9f5ec', toi: '#15100c' };
 
-interface BookData {
-  id: string;
-  slug: string;
-  title: string;
-  subtitle?: string;
-  author: string;
-  category?: string;
-  coverImage?: string;
-  description?: string;
-  publisher?: string;
-  isbn?: string;
-  totalPages?: number;
-  volume1?: ReaderVolume;
-  volumes?: ReaderVolume[];
-}
+type ReadingMode = 'text' | 'flip';
+/** Chế độ đọc giữ nguyên khi sang chương khác; tải lại trang thì về đọc văn bản. */
+let lastMode: ReadingMode = 'text';
 
-/** Các quyển của sách: cuốn đầu giữ dạng `volume1`, các sách khác là `volumes[]`. */
-export function bookVolumes(book: BookData): ReaderVolume[] {
-  if (book.volume1) return [book.volume1];
-  return Array.isArray(book.volumes) ? book.volumes : [];
-}
+const onFullscreen = (tell: () => void) => {
+  document.addEventListener('fullscreenchange', tell);
+  return () => document.removeEventListener('fullscreenchange', tell);
+};
+const never = () => () => {};
 
-/** Bài thơ: nhiều dòng ngắn, không câu dài (diễn ca, kệ). */
-function looksLikePoem(text: string): boolean {
-  const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
-  return lines.length >= 4 && Math.max(...lines.map((l) => l.length)) <= 70;
-}
-
-/** Chương nào cũng có `sections`: chương chỉ có `content` thành một đoạn (thơ hay văn xuôi); chương đã có `sections` giữ nguyên. */
-export function readerChapters(volume?: ReaderVolume): BookChapter[] {
-  return (volume?.chapters ?? []).map((chapter) => {
-    if (Array.isArray(chapter.sections) && chapter.sections.length > 0) return chapter as BookChapter;
-    const content = typeof chapter.content === 'string' ? chapter.content : '';
-    return { ...chapter, sections: [{ type: looksLikePoem(content) ? 'poem' : 'essay', title: '', content }] } as BookChapter;
-  });
-}
-
-/** Cắt một khối chữ dài thành các trang lật vừa khung, ở ranh giới đoạn (hoặc khoảng trắng nếu một đoạn quá dài). */
-function chunkText(text: string, max = 1500): string[] {
-  if (text.length <= max) return [text];
-  const out: string[] = [];
-  let current = '';
-  const push = () => {
-    if (current.trim()) out.push(current.trim());
-    current = '';
-  };
-  for (const paragraph of text.split('\n\n')) {
-    let rest = paragraph;
-    while (rest.length > max) {
-      let cut = rest.lastIndexOf(' ', max);
-      if (cut < max / 2) cut = max;
-      if (current) push();
-      out.push(rest.slice(0, cut).trim());
-      rest = rest.slice(cut);
-    }
-    if (current && current.length + rest.length + 2 > max) push();
-    current += (current ? '\n\n' : '') + rest;
-  }
-  push();
-  return out;
-}
+const megabytes = (size: number) => (size > 0 ? ` (${Math.max(0.1, size / 1_048_576).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}\u00a0MB)` : '');
 
 interface BookDualReaderProps {
-  book: BookData;
+  /** Một chương và mục lục của quyển chứa nó, do máy chủ cắt sẵn (src/features/sach/ReaderPage.tsx). */
+  view?: ReaderView;
+  /** Chương của sách đóng gói. */
+  chapter?: BookChapter;
+  /** Lời văn đã lọc của chương nhập ở admin; loại này không có chế độ lật trang. */
+  body?: React.ReactNode;
+  /** Cả cuốn sách thay cho `view` và `chapter`: mở ở chương đầu. */
+  book?: BookData;
 }
 
-export function BookDualReader({ book }: BookDualReaderProps) {
+export function BookDualReader({ book, body, ...given }: BookDualReaderProps) {
+  const view = given.view ?? (book ? viewOf(packagedBook(book), FIRST) : null);
+  const chapter = given.chapter ?? (book ? packagedChapter(book, FIRST) : null);
+  // Chương khác là lượt đọc khác: trang lật bắt đầu lại từ đầu.
+  return view ? <Reader key={`${view.slug} ${view.volume} ${view.index}`} view={view} chapter={chapter} body={body} /> : null;
+}
+
+/** Nút sang chương trước, chương sau; hết sách thì là nút mờ. */
+function Step({ to, className, children }: { to: ReaderLink | null; className: string; children: React.ReactNode }) {
+  return to ? (
+    <Link href={to.href} prefetch={false} title={to.title} className={`${className} inline-flex items-center justify-center`}>
+      {children}
+    </Link>
+  ) : (
+    <button type="button" disabled className={`${className} disabled:opacity-40`}>
+      {children}
+    </button>
+  );
+}
+
+function Reader({ view, chapter, body }: { view: ReaderView; chapter: BookChapter | null; body?: React.ReactNode }) {
   // Reading Mode: 'text' (Văn Bản & Mục Lục Tự Động) | 'flip' (Lật Sách 3D)
-  const [readingMode, setReadingMode] = useState<'text' | 'flip'>('text');
-
-  // Quyển và chương: cuốn đầu một quyển (`volume1`, bố cục riêng), các sách khác theo `volumes[]`.
-  const volumes = React.useMemo(() => bookVolumes(book), [book]);
-  const [volumeIdx, setVolumeIdx] = useState<number>(0);
-  const volume = volumes[volumeIdx] ?? volumes[0];
-  const chapters: BookChapter[] = React.useMemo(() => readerChapters(volume), [volume]);
-  const legacy = Boolean(book.volume1);
-  const multiVolume = volumes.length > 1;
-  const showVolumeNo = legacy || multiVolume;
-  const volumeNo = volume?.volumeNumber ?? volumeIdx + 1;
-  const bookLabel = legacy ? 'Đi qua khổ vui cuộc đời' : book.title;
-
-  const [selectedChapterIdx, setSelectedChapterIdx] = useState<number>(0);
-  const [fontSize, setFontSize] = useState<number>(17); // 15 to 22px
+  const [mode, setMode] = useState<ReadingMode>(() => lastMode);
+  const readingMode = chapter ? mode : 'text';
+  const setReadingMode = (next: ReadingMode) => {
+    lastMode = next;
+    setMode(next);
+  };
+  const { volumeLabel, toc, index } = view;
+  const { paper, size: fontSize } = useSyncExternalStore(onPrefs, getPrefs, () => DEFAULT_PREFS);
+  const hydrated = useSyncExternalStore(never, () => true, () => false);
+  const isFullscreen = useSyncExternalStore(onFullscreen, () => Boolean(document.fullscreenElement), () => false);
   const [currentFlipPage, setCurrentFlipPage] = useState<number>(0);
-  const [isFullscreen, setIsFullscreen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const searchButton = useRef<HTMLButtonElement>(null);
 
-  const currentChapter = chapters[selectedChapterIdx] || chapters[0];
-
-  // Flatten all sections into 217 virtual pages for 3D FlipBook
-  const flipPages = React.useMemo(() => {
-    const pages: Array<{
-      pageNumber: number;
-      headerLeft: string;
-      headerRight: string;
-      title?: string;
-      author?: string;
-      type?: string;
-      content: string;
-      isPoem?: boolean;
-    }> = [];
-
-    if (legacy) {
-    // Page 1: Trang Lót
-    pages.push({
-      pageNumber: 1,
-      headerLeft: 'Đi qua khổ vui cuộc đời',
-      headerRight: 'Cuốn sách này dành tặng',
-      title: 'DÀNH TẶNG',
-      content: 'Cuốn sách này dành tặng:\n\n....................................................................................\n\n....................................................................................\n\n....................................................................................',
-    });
-
-    // Page 2: Mục Lục
-    pages.push({
-      pageNumber: 2,
-      headerLeft: 'Thích Tâm Hòa',
-      headerRight: 'Mục Lục',
-      title: 'MỤC LỤC QUYỂN 1',
-      content: 'Đi cùng tôi (Trang 03)\nLời giới thiệu (Trang 09)\nChương 1: Yêu thương bắt đầu (Trang 11)\nChương 2: Có mặt cho nhau (Trang 49)\nChương 3: Không còn sợ hãi (Trang 95)\nChương 4: Ruộng tốt cho người (Trang 150)\nĐã về đã tới (Trang 200)\nLịch sử Tùng Lâm Hòa Phúc (Trang 206)\nMấy lời tâm huyết (Trang 214)',
-    });
-    }
-
-    // Generate remaining content pages from chapters
-    chapters.forEach((chap) => {
-      if (chap.quoteHeader) {
-        pages.push({
-          pageNumber: pages.length + 1,
-          headerLeft: pages.length % 2 === 0 ? 'Thích Tâm Hòa' : bookLabel,
-          headerRight: chap.title,
-          title: chap.title,
-          content: `CÂU QUAN TRỌNG ĐẦU CHƯƠNG:\n\n"${chap.quoteHeader}"\n\n— ${chap.quoteAuthor || 'Sa Môn Vô Trí (Thích Tâm Hòa)'}${chap.introSummary ? `\n\n${chap.introSummary}` : ''}`,
-        });
-      }
-
-      chap.sections.forEach((sec) => {
-        const isPoem = sec.type === 'poem';
-        const title = sec.title || chap.title;
-        // Cuốn đầu đã chia trang sẵn; các sách khác một chương là một khối dài nên cắt thành nhiều trang lật.
-        const parts = legacy ? [sec.content] : chunkText(sec.content);
-        parts.forEach((part, partIdx) => {
-          pages.push({
-            pageNumber: pages.length + 1,
-            headerLeft: pages.length % 2 === 0 ? 'Thích Tâm Hòa' : bookLabel,
-            headerRight: title,
-            title: partIdx === 0 ? title : undefined,
-            author: partIdx === parts.length - 1 ? sec.author : undefined,
-            type: sec.type,
-            isPoem: isPoem,
-            content: part,
-          });
-        });
-      });
-    });
-
-    return pages;
-  }, [chapters, legacy, bookLabel]);
-
+  // Trang lật của chương đang đọc; hết chương thì sang chương sau bằng liên kết.
+  const flipPages = useMemo(
+    () => (chapter ? flipPagesOf(chapter, { label: view.legacy ? 'Đi qua khổ vui cuộc đời' : view.title, legacy: view.legacy, first: view.first }) : []),
+    [chapter, view],
+  );
   const totalFlipPages = flipPages.length;
+  const lastSpread = currentFlipPage >= totalFlipPages - 2;
+
+  // Mục lục ở màn hình lớn có thanh cuộn riêng: đưa chương đang đọc vào tầm nhìn (sách có quyển hơn trăm chương).
+  const tocList = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const box = tocList.current;
+    const here = box?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (box && here && box.scrollHeight > box.clientHeight) box.scrollTop += here.getBoundingClientRect().top - box.getBoundingClientRect().top - 80;
+  }, [view, readingMode]);
 
   const handleNextPage = () => {
     if (currentFlipPage < totalFlipPages - 2) {
       setCurrentFlipPage((prev) => prev + 2);
-    } else if (currentFlipPage < totalFlipPages - 1) {
-      setCurrentFlipPage((prev) => prev + 1);
     }
   };
 
   const handlePrevPage = () => {
-    if (currentFlipPage > 1) {
-      setCurrentFlipPage((prev) => prev - 2);
-    } else if (currentFlipPage > 0) {
-      setCurrentFlipPage(0);
-    }
+    setCurrentFlipPage((prev) => Math.max(0, prev - 2));
   };
 
   // Keyboard navigation
   useEffect(() => {
+    if (readingMode !== 'flip') return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (readingMode === 'flip') {
-        if (e.key === 'ArrowRight' || e.key === 'PageDown') handleNextPage();
-        if (e.key === 'ArrowLeft' || e.key === 'PageUp') handlePrevPage();
-      }
+      // Đang gõ ở ô tìm hay kéo thanh trang thì phím mũi tên là của ô đó.
+      if (e.target instanceof HTMLInputElement) return;
+      if (e.key === 'ArrowRight' || e.key === 'PageDown') setCurrentFlipPage((prev) => (prev < totalFlipPages - 2 ? prev + 2 : prev));
+      if (e.key === 'ArrowLeft' || e.key === 'PageUp') setCurrentFlipPage((prev) => Math.max(0, prev - 2));
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [readingMode, currentFlipPage, totalFlipPages]);
+  }, [readingMode, totalFlipPages]);
 
   const toggleFullscreen = () => {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen().catch(() => {});
-      setIsFullscreen(true);
-    } else {
-      document.exitFullscreen().catch(() => {});
-      setIsFullscreen(false);
-    }
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+    else document.exitFullscreen().catch(() => {});
   };
 
   const handleCopyLink = () => {
@@ -254,11 +144,17 @@ export function BookDualReader({ book }: BookDualReaderProps) {
     setTimeout(() => setCopiedLink(false), 2000);
   };
 
+  const closeSearch = () => {
+    setSearching(false);
+    searchButton.current?.focus();
+  };
+
   return (
     <div
       style={{ fontFamily: "'UTM Avo', sans-serif" }}
       className="min-h-screen bg-[#1F140D] text-[#e3d2c1] selection:bg-[#F2C14E] selection:text-black flex flex-col pt-24 md:pt-28"
     >
+      {!hydrated && <script dangerouslySetInnerHTML={{ __html: PREFS_SCRIPT }} />}
       {/* ── TOP CONTROL BAR ── */}
       <header className="relative z-40 bg-[#25170E]/95 border-b border-[#F2C14E]/30 backdrop-blur-md px-4 py-3 shadow-lg">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
@@ -277,18 +173,19 @@ export function BookDualReader({ book }: BookDualReaderProps) {
                 style={{ fontFamily: "'UTM Niagara', serif" }}
                 className="text-2xl sm:text-3xl text-[#ffde59] uppercase tracking-wide sm:truncate font-normal leading-tight sm:leading-none drop-shadow"
               >
-                {book.title}{showVolumeNo ? ` (Quyển ${volumeNo})` : ''}
+                {view.title}{volumeLabel ? ` (${volumeLabel})` : ''}
               </h1>
               <p className="text-xs text-[#c9b896]/80 truncate">
-                Tác giả: <span className="text-[#F2C14E] font-semibold">{book.author}</span>{legacy ? ' • NXB Hồng Đức' : ''}
+                {view.author && <>Tác giả: <span className="text-[#F2C14E] font-semibold">{view.author}</span></>}{view.publisher ? ` • ${view.publisher}` : ''}
               </p>
             </div>
           </div>
 
           {/* DUAL MODE SWITCHER (NÚT CHUYỂN ĐỔI 2 CHẾ ĐỘ ĐỌC) */}
-          <div className="flex w-full sm:w-auto items-center gap-1 p-1 bg-[#1A0F08] rounded-2xl border border-[#F2C14E]/40 shadow-inner">
+          {chapter && <div className="flex w-full sm:w-auto items-center gap-1 p-1 bg-[#1A0F08] rounded-2xl border border-[#F2C14E]/40 shadow-inner">
             <button
               type="button"
+              aria-pressed={readingMode === 'text'}
               onClick={() => setReadingMode('text')}
               className={`flex-1 sm:flex-none justify-center min-h-11 sm:min-h-0 px-3 sm:px-4 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer ${
                 readingMode === 'text'
@@ -302,6 +199,7 @@ export function BookDualReader({ book }: BookDualReaderProps) {
 
             <button
               type="button"
+              aria-pressed={readingMode === 'flip'}
               onClick={() => setReadingMode('flip')}
               className={`flex-1 sm:flex-none justify-center min-h-11 sm:min-h-0 px-3 sm:px-4 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer ${
                 readingMode === 'flip'
@@ -312,15 +210,35 @@ export function BookDualReader({ book }: BookDualReaderProps) {
               <BookOpen className="w-3.5 h-3.5" />
               <span>Lật Sách 3D</span>
             </button>
-          </div>
+          </div>}
 
           {/* Quick Reader Tools */}
-          <div className="flex items-center gap-2 ml-auto">
+          <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+            <div role="group" aria-label="Nền trang đọc" className="flex items-center gap-1 bg-[#3A2718] p-1 rounded-xl border border-[#F2C14E]/30">
+              {PAPERS.map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  aria-pressed={paper === item.key}
+                  aria-label={item.name}
+                  title={item.name}
+                  onClick={() => setPrefs({ paper: item.key })}
+                  className="w-11 h-11 sm:w-8 sm:h-7 flex items-center justify-center rounded-lg hover:bg-[#4A3220] cursor-pointer"
+                >
+                  <span
+                    style={{ background: SWATCH[item.key] }}
+                    className={`w-5 h-5 rounded-full border ${paper === item.key ? 'border-[#F2C14E] ring-2 ring-[#F2C14E]' : 'border-[#c9b896]/70'}`}
+                  />
+                </button>
+              ))}
+            </div>
+
             {readingMode === 'text' && (
               <div className="flex items-center gap-1 bg-[#3A2718] p-1 rounded-xl border border-[#F2C14E]/30 text-xs">
                 <button
                   type="button"
-                  onClick={() => setFontSize((f) => Math.max(15, f - 1))}
+                  aria-label="Giảm cỡ chữ"
+                  onClick={() => setPrefs({ size: Math.max(MIN_SIZE, fontSize - 1) })}
                   className="px-3 sm:px-2 min-h-11 sm:min-h-0 py-1 hover:bg-[#4A3220] rounded text-[#FFE5A3] font-bold cursor-pointer"
                   title="Giảm cỡ chữ"
                 >
@@ -329,7 +247,8 @@ export function BookDualReader({ book }: BookDualReaderProps) {
                 <span className="text-xs font-mono text-[#F2C14E] px-1">{fontSize}px</span>
                 <button
                   type="button"
-                  onClick={() => setFontSize((f) => Math.min(22, f + 1))}
+                  aria-label="Tăng cỡ chữ"
+                  onClick={() => setPrefs({ size: Math.min(MAX_SIZE, fontSize + 1) })}
                   className="px-3 sm:px-2 min-h-11 sm:min-h-0 py-1 hover:bg-[#4A3220] rounded text-[#FFE5A3] font-bold cursor-pointer"
                   title="Tăng cỡ chữ"
                 >
@@ -339,16 +258,42 @@ export function BookDualReader({ book }: BookDualReaderProps) {
             )}
 
             <button
+              ref={searchButton}
               type="button"
+              aria-expanded={searching}
+              onClick={() => setSearching((open) => !open)}
+              className={`px-3 py-2 min-h-11 sm:min-h-0 flex items-center justify-center gap-1.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer shadow-sm ${
+                searching ? 'bg-[#F2C14E] border-[#F2C14E] text-[#140D07]' : 'bg-[#3A2718] hover:bg-[#4A3220] border-[#F2C14E]/30 text-[#FFE5A3]'
+              }`}
+            >
+              <Search className="w-4 h-4" aria-hidden="true" />
+              <span>Tìm trong sách</span>
+            </button>
+
+            {view.pdfSize !== null && (
+              <a
+                href={`/api/public/sach/${view.slug}/pdf`}
+                download
+                className="px-3 py-2 min-h-11 sm:min-h-0 flex items-center justify-center gap-1.5 rounded-xl bg-[#3A2718] hover:bg-[#4A3220] border border-[#F2C14E]/30 text-[#FFE5A3] text-xs font-bold transition-colors shadow-sm"
+              >
+                <Download className="w-4 h-4" aria-hidden="true" />
+                <span>Tải PDF{megabytes(view.pdfSize)}</span>
+              </a>
+            )}
+
+            <button
+              type="button"
+              aria-label={copiedLink ? 'Đã chép địa chỉ' : 'Chép địa chỉ chương này'}
               onClick={handleCopyLink}
               className="p-2 min-w-11 min-h-11 sm:min-w-0 sm:min-h-0 flex items-center justify-center rounded-xl bg-[#3A2718] hover:bg-[#4A3220] border border-[#F2C14E]/30 text-[#FFE5A3] transition-all cursor-pointer shadow-sm"
-              title="Chia sẻ sách này"
+              title="Chép địa chỉ chương này"
             >
               {copiedLink ? <Check className="w-4 h-4 text-green-400" /> : <Share2 className="w-4 h-4" />}
             </button>
 
             <button
               type="button"
+              aria-label={isFullscreen ? 'Thoát toàn màn hình' : 'Toàn màn hình'}
               onClick={toggleFullscreen}
               className="p-2 min-w-11 min-h-11 sm:min-w-0 sm:min-h-0 flex items-center justify-center rounded-xl bg-[#3A2718] hover:bg-[#4A3220] border border-[#F2C14E]/30 text-[#FFE5A3] transition-all cursor-pointer shadow-sm"
               title="Toàn màn hình"
@@ -357,29 +302,30 @@ export function BookDualReader({ book }: BookDualReaderProps) {
             </button>
           </div>
 
-          {multiVolume && (
+          {view.volumes.length > 1 && (
             <div role="group" aria-label="Chọn quyển" className="w-full flex flex-wrap items-center gap-2">
-              {volumes.map((vol, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  aria-pressed={idx === volumeIdx}
-                  onClick={() => {
-                    setVolumeIdx(idx);
-                    setSelectedChapterIdx(0);
-                    setCurrentFlipPage(0);
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className={`min-h-11 sm:min-h-0 px-4 py-1.5 rounded-xl border text-xs font-bold uppercase tracking-wider cursor-pointer transition-all ${
-                    idx === volumeIdx
+              {view.volumes.map((vol, idx) => (
+                <Link
+                  key={vol.href}
+                  href={vol.href}
+                  prefetch={false}
+                  aria-current={idx === view.volume ? 'true' : undefined}
+                  className={`min-h-11 sm:min-h-0 inline-flex items-center px-4 py-1.5 rounded-xl border text-xs font-bold uppercase tracking-wider transition-all ${
+                    idx === view.volume
                       ? 'bg-[#F2C14E] border-[#F2C14E] text-[#140D07]'
                       : 'bg-[#3A2718] border-[#F2C14E]/40 text-[#FFE5A3] hover:bg-[#4A3220]'
                   }`}
                 >
-                  Quyển {vol.volumeNumber ?? idx + 1}
-                </button>
+                  {vol.title}
+                </Link>
               ))}
             </div>
+          )}
+
+          {searching && (
+            <Suspense fallback={<p className="w-full py-3 text-sm text-[#c9b896]" role="status">Đang mở ô tìm…</p>}>
+              <SearchPanel slug={view.slug} onClose={closeSearch} onPick={() => setSearching(false)} />
+            </Suspense>
           )}
         </div>
       </header>
@@ -398,33 +344,31 @@ export function BookDualReader({ book }: BookDualReaderProps) {
                 </div>
                 <div>
                   <h2 className="text-sm sm:text-xs font-bold text-[#F2C14E] uppercase tracking-widest">
-                    MỤC LỤC{showVolumeNo ? ` QUYỂN ${volumeNo}` : ''}
+                    MỤC LỤC{volumeLabel ? ` ${volumeLabel}` : ''}
                   </h2>
                   <p className="text-xs text-[#c9b896]/70">
-                    {chapters.length} Chương mục{volume?.pageCount ? ` • ${volume.pageCount} Trang bản in` : ''}
+                    {toc.length} Chương mục{view.pageCount ? ` • ${view.pageCount} Trang bản in` : ''}
                   </p>
                 </div>
               </div>
 
               {/* Chapters list */}
-              <div className="flex-1 lg:overflow-y-auto py-3 space-y-2 lg:pr-1">
-                {chapters.map((chap, cIdx) => (
-                  <button
-                    key={cIdx}
-                    type="button"
-                    onClick={() => {
-                      setSelectedChapterIdx(cIdx);
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    }}
-                    className={`w-full text-left p-3.5 min-h-11 rounded-2xl transition-all flex items-start gap-3 cursor-pointer ${
-                      selectedChapterIdx === cIdx
+              <nav ref={tocList} aria-label="Mục lục" className="flex-1 lg:overflow-y-auto py-3 space-y-2 lg:pr-1">
+                {toc.map((chap, cIdx) => (
+                  <Link
+                    key={chap.href}
+                    href={chap.href}
+                    prefetch={false}
+                    aria-current={index === cIdx ? 'page' : undefined}
+                    className={`w-full text-left p-3.5 min-h-11 rounded-2xl transition-all flex items-start gap-3 ${
+                      index === cIdx
                         ? 'bg-[#3A2718] border-2 border-[#F2C14E] text-[#ffde59] shadow-lg scale-[1.01]'
                         : 'hover:bg-[#332014] text-[#c9b896] border border-transparent'
                     }`}
                   >
                     <span
                       className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 ${
-                        selectedChapterIdx === cIdx
+                        index === cIdx
                           ? 'bg-[#F2C14E] text-[#140D07]'
                           : 'bg-[#1F140D] text-[#c9b896]'
                       }`}
@@ -441,79 +385,77 @@ export function BookDualReader({ book }: BookDualReaderProps) {
                         </div>
                       )}
                     </div>
-                  </button>
+                  </Link>
                 ))}
-              </div>
+              </nav>
             </div>
           </aside>
 
           {/* MAIN READING CONTAINER (VĂN BẢN TRANG SÁCH) */}
-          <main className="lg:col-span-8 order-1 lg:order-none min-w-0">
-            <article className="rounded-3xl p-5 sm:p-10 shadow-2xl border bg-[#F9F5EC] text-[#2C1C11] border-[#E8DCB8]">
+          <div className="lg:col-span-8 order-1 lg:order-none min-w-0">
+            <article className="rounded-3xl p-5 sm:p-10 shadow-2xl border sach-giay">
               {/* Chapter Header */}
-              <div className="border-b border-[#D8C7A0] pb-6 mb-8 text-center space-y-2">
-                <span className="px-3.5 py-1 rounded-full bg-[#EFE8D6] text-[#8B4513] text-xs font-bold uppercase tracking-widest border border-[#D8C7A0] inline-block font-sans">
-                  {showVolumeNo ? `QUYỂN ${volumeNo} • ` : ''}{currentChapter.pageRange || 'BẢN IN'}
+              <div className="border-b border-[var(--s-line)] pb-6 mb-8 text-center space-y-2">
+                <span className="px-3.5 py-1 rounded-full bg-[var(--s-soft)] text-[var(--s-head)] text-xs font-bold uppercase tracking-widest border border-[var(--s-line)] inline-block font-sans">
+                  {volumeLabel ? `${volumeLabel} • ` : ''}{chapter?.pageRange || (chapter ? 'BẢN IN' : `Chương ${index + 1}`)}
                 </span>
 
                 <h2
                   style={{ fontFamily: "'UTM Niagara', serif" }}
-                  className="text-3xl sm:text-5xl text-[#8B4513] uppercase tracking-wide font-normal leading-tight drop-shadow-sm pt-1 break-words"
+                  className="text-3xl sm:text-5xl text-[var(--s-head)] uppercase tracking-wide font-normal leading-tight drop-shadow-sm pt-1 break-words"
                 >
-                  {currentChapter.title}
+                  {toc[index].title}
                 </h2>
 
                 <div className="w-24 h-[1.5px] bg-gradient-to-r from-transparent via-[#F2C14E] to-transparent mx-auto pt-2" />
               </div>
 
               {/* 🌟 CÂU QUAN TRỌNG ĐẦU CHƯƠNG (NẾU CÓ) */}
-              {currentChapter.quoteHeader && (
-                <div className="my-6 p-5 sm:p-6 rounded-2xl bg-[#F2EADB] border-l-4 border-[#F2C14E] shadow-sm text-left space-y-2">
-                  <div className="flex items-center gap-2 text-xs font-bold text-[#8B4513] uppercase tracking-wider font-sans">
-                    <Quote className="w-4 h-4 text-[#A67C1E]" />
+              {chapter?.quoteHeader && (
+                <div className="my-6 p-5 sm:p-6 rounded-2xl bg-[var(--s-soft)] border-l-4 border-[#F2C14E] shadow-sm text-left space-y-2">
+                  <div className="flex items-center gap-2 text-xs font-bold text-[var(--s-head)] uppercase tracking-wider font-sans">
+                    <Quote className="w-4 h-4 text-[var(--s-accent)]" />
                     <span>CÂU NÓI QUAN TRỌNG ĐẦU CHƯƠNG</span>
                   </div>
                   <p
-                    style={{ fontFamily: "'Noto Serif', 'Playfair Display', Georgia, serif" }}
-                    className="text-base italic text-[#4A321D] leading-relaxed"
+                    style={SERIF}
+                    className="text-base italic text-[var(--s-ink)] leading-relaxed"
                   >
-                    &ldquo;{currentChapter.quoteHeader}&rdquo;
+                    &ldquo;{chapter.quoteHeader}&rdquo;
                   </p>
-                  {currentChapter.quoteAuthor && (
-                    <div className="text-xs text-[#8B4513] text-right font-bold font-sans">
-                      — {currentChapter.quoteAuthor}
+                  {chapter.quoteAuthor && (
+                    <div className="text-xs text-[var(--s-head)] text-right font-bold font-sans">
+                      — {chapter.quoteAuthor}
                     </div>
                   )}
-                  {currentChapter.introSummary && (
-                    <p className="text-sm sm:text-xs text-[#665241] pt-2 border-t border-[#D8C7A0]/60 leading-relaxed">
-                      {currentChapter.introSummary}
+                  {chapter.introSummary && (
+                    <p className="text-sm sm:text-xs text-[var(--s-muted)] pt-2 border-t border-[var(--s-line)] leading-relaxed">
+                      {chapter.introSummary}
                     </p>
                   )}
                 </div>
               )}
 
               {/* Chapter Sections (Essays / Poems / Dedications) */}
-              <div
-                style={{ fontSize: `${fontSize}px`, lineHeight: '1.9' }}
-                className="space-y-10 text-left sm:text-justify"
-              >
-                {currentChapter.sections.map((sec, sIdx) => {
+              <div className="sach-chu space-y-10 text-left sm:text-justify">
+                {body}
+                {chapter?.sections.map((sec, sIdx) => {
                   const isPoem = sec.type === 'poem';
 
                   return (
-                    <section key={sIdx} className="space-y-4 pt-4 border-t border-[#E8DCB8] first:border-t-0 first:pt-0">
+                    <section key={sIdx} className="space-y-4 pt-4 border-t border-[var(--s-line)] first:border-t-0 first:pt-0">
                       {/* Section Title */}
                       <div className="text-center space-y-1">
                         {sec.title && <h3
                           style={{ fontFamily: "'UTM Avo', sans-serif" }}
                           className={`font-bold uppercase tracking-wider ${
-                            isPoem ? 'text-lg sm:text-xl text-[#A67C1E]' : 'text-base sm:text-lg text-[#8B4513]'
+                            isPoem ? 'text-lg sm:text-xl text-[var(--s-accent)]' : 'text-base sm:text-lg text-[var(--s-head)]'
                           }`}
                         >
                           {sec.title}
                         </h3>}
                         {sec.pageNumber && (
-                          <div className="text-xs font-mono text-[#8B4513]/60">
+                          <div className="text-xs font-mono text-[var(--s-muted)]">
                             [Trang {sec.pageNumber}]
                           </div>
                         )}
@@ -522,10 +464,10 @@ export function BookDualReader({ book }: BookDualReaderProps) {
                       {/* Section Body */}
                       {isPoem ? (
                         /* BÀI THƠ: Canh giữa, font nghiêng tao nhã Noto Serif, ngắt dòng chuẩn */
-                        <div className="max-w-xl mx-auto py-3 px-4 bg-[#F2ECE1]/60 rounded-2xl border border-[#D8C7A0]/40">
+                        <div className="max-w-xl mx-auto py-3 px-4 bg-[var(--s-soft)] rounded-2xl border border-[var(--s-line)]">
                           <div
-                            style={{ fontFamily: "'Noto Serif', 'Playfair Display', Georgia, serif" }}
-                            className="text-center italic text-[#332010] leading-loose whitespace-pre-line text-base sm:text-lg space-y-4"
+                            style={SERIF}
+                            className="text-center italic text-[var(--s-ink)] leading-loose whitespace-pre-line text-base sm:text-lg space-y-4"
                           >
                             {sec.content}
                           </div>
@@ -534,10 +476,10 @@ export function BookDualReader({ book }: BookDualReaderProps) {
                           {sec.author && (
                             <div className="pt-4 text-right">
                               <span
-                                style={{ fontFamily: "'Noto Serif', 'Playfair Display', Georgia, serif" }}
-                                className="text-sm sm:text-base font-bold text-[#8B4513] italic inline-flex items-center gap-1.5 border-b border-[#A67C1E]/50 pb-0.5"
+                                style={SERIF}
+                                className="text-sm sm:text-base font-bold text-[var(--s-head)] italic inline-flex items-center gap-1.5 border-b border-[var(--s-accent)] pb-0.5"
                               >
-                                <Feather className="w-3.5 h-3.5 text-[#A67C1E]" />
+                                <Feather className="w-3.5 h-3.5 text-[var(--s-accent)]" />
                                 <span>{sec.author}</span>
                               </span>
                             </div>
@@ -545,7 +487,7 @@ export function BookDualReader({ book }: BookDualReaderProps) {
                         </div>
                       ) : (
                         /* BÀI VĂN XUÔI / TẢN VĂN: Chữ cái đầu Dropcap có gạch chân */
-                        <div className="space-y-4 text-left sm:text-justify font-sans text-[#2C1C11]">
+                        <div className="space-y-4 text-left sm:text-justify font-sans text-[var(--s-ink)]">
                           {sec.content.split('\n\n').map((paragraph, pIdx) => {
                             if (pIdx === 0 && paragraph.length > 80) {
                               const firstChar = paragraph.charAt(0);
@@ -553,8 +495,8 @@ export function BookDualReader({ book }: BookDualReaderProps) {
                               return (
                                 <p key={pIdx} className="leading-relaxed">
                                   <span
-                                    style={{ fontFamily: "'Noto Serif', 'Playfair Display', Georgia, serif" }}
-                                    className="text-5xl sm:text-6xl font-bold float-left mr-2.5 pb-0.5 leading-none text-[#8B4513] border-b-2 border-[#F2C14E]"
+                                    style={SERIF}
+                                    className="text-5xl sm:text-6xl font-bold float-left mr-2.5 pb-0.5 leading-none text-[var(--s-head)] border-b-2 border-[#F2C14E]"
                                   >
                                     {firstChar}
                                   </span>
@@ -571,7 +513,7 @@ export function BookDualReader({ book }: BookDualReaderProps) {
 
                           {sec.author && (
                             <div className="pt-2 text-right">
-                              <span className="text-sm sm:text-xs font-bold text-[#8B4513] italic">
+                              <span className="text-sm sm:text-xs font-bold text-[var(--s-head)] italic">
                                 — {sec.author}
                               </span>
                             </div>
@@ -584,41 +526,27 @@ export function BookDualReader({ book }: BookDualReaderProps) {
               </div>
 
               {/* Bottom Chapter Navigation */}
-              <div className="mt-10 sm:mt-12 pt-6 border-t border-[#D8C7A0] flex flex-wrap items-center justify-between gap-3 sm:gap-4">
-                <button
-                  type="button"
-                  disabled={selectedChapterIdx === 0}
-                  onClick={() => {
-                    if (selectedChapterIdx > 0) {
-                      setSelectedChapterIdx(selectedChapterIdx - 1);
-                    }
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className="px-4 sm:px-5 py-2.5 min-h-11 flex-1 sm:flex-none rounded-xl bg-[#3A2718] hover:bg-[#4A3220] border border-[#F2C14E]/40 text-[#FFE5A3] text-xs font-bold uppercase tracking-wider transition-all disabled:opacity-40 cursor-pointer shadow-md"
+              <div className="mt-10 sm:mt-12 pt-6 border-t border-[var(--s-line)] flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+                <Step
+                  to={view.previous}
+                  className="px-4 sm:px-5 py-2.5 min-h-11 flex-1 sm:flex-none rounded-xl bg-[#3A2718] hover:bg-[#4A3220] border border-[#F2C14E]/40 text-[#FFE5A3] text-xs font-bold uppercase tracking-wider transition-all shadow-md"
                 >
                   ← Chương Trước
-                </button>
+                </Step>
 
-                <span className="text-sm sm:text-xs text-[#8B4513] font-bold order-first sm:order-none w-full sm:w-auto text-center">
-                  Chương {selectedChapterIdx + 1} / {chapters.length}
+                <span className="text-sm sm:text-xs text-[var(--s-head)] font-bold order-first sm:order-none w-full sm:w-auto text-center">
+                  Chương {index + 1} / {toc.length}
                 </span>
 
-                <button
-                  type="button"
-                  disabled={selectedChapterIdx === chapters.length - 1}
-                  onClick={() => {
-                    if (selectedChapterIdx < chapters.length - 1) {
-                      setSelectedChapterIdx(selectedChapterIdx + 1);
-                    }
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className="px-4 sm:px-5 py-2.5 min-h-11 flex-1 sm:flex-none rounded-xl bg-[#F2C14E] hover:bg-[#ffde59] text-[#140D07] text-xs font-bold uppercase tracking-wider transition-all disabled:opacity-40 cursor-pointer shadow-md"
+                <Step
+                  to={view.next}
+                  className="px-4 sm:px-5 py-2.5 min-h-11 flex-1 sm:flex-none rounded-xl bg-[#F2C14E] hover:bg-[#ffde59] text-[#140D07] text-xs font-bold uppercase tracking-wider transition-all shadow-md"
                 >
                   Chương Tiếp Theo →
-                </button>
+                </Step>
               </div>
             </article>
-          </main>
+          </div>
         </div>
       )}
 
@@ -633,112 +561,31 @@ export function BookDualReader({ book }: BookDualReaderProps) {
             <div className="hidden md:block absolute left-1/2 top-0 bottom-0 w-8 -translate-x-1/2 z-20 pointer-events-none bg-gradient-to-r from-black/40 via-black/80 to-black/40 shadow-2xl" />
 
             {/* Left Page */}
-            <div className="md:flex-1 p-5 sm:p-8 min-h-[50svh] md:min-h-0 bg-[#F9F5EC] text-[#2C1C11] relative flex flex-col justify-between border-b md:border-b-0 md:border-r border-[#D8C7A0] select-none overflow-x-hidden md:overflow-y-auto">
-              {flipPages[currentFlipPage] ? (
-                <>
-                  <div className="space-y-2">
-                    {/* Header bar */}
-                    <div className="flex items-center justify-between text-xs text-[#A67C1E] font-bold uppercase tracking-wider pb-2 border-b border-[#E8DCB8]">
-                      <span>{flipPages[currentFlipPage].headerLeft}</span>
-                      <span>Trang {flipPages[currentFlipPage].pageNumber}</span>
-                    </div>
-
-                    {flipPages[currentFlipPage].title && (
-                      <h3
-                        style={{ fontFamily: "'UTM Avo', sans-serif" }}
-                        className="text-base font-bold text-[#8B4513] uppercase tracking-wide pt-1"
-                      >
-                        {flipPages[currentFlipPage].title}
-                      </h3>
-                    )}
-
-                    <div
-                      style={flipPages[currentFlipPage].isPoem ? { fontFamily: "'Noto Serif', 'Playfair Display', Georgia, serif" } : undefined}
-                      className={`pt-1 text-base md:text-sm text-[#332010] leading-relaxed whitespace-pre-line [overflow-wrap:anywhere] ${
-                        flipPages[currentFlipPage].isPoem
-                          ? 'text-center italic'
-                          : 'text-left md:text-justify font-sans'
-                      }`}
-                    >
-                      {flipPages[currentFlipPage].content}
-                    </div>
-
-                    {flipPages[currentFlipPage].author && (
-                      <div
-                        style={{ fontFamily: "'Noto Serif', 'Playfair Display', Georgia, serif" }}
-                        className="pt-2 text-right text-sm md:text-xs font-bold text-[#8B4513] italic"
-                      >
-                        — {flipPages[currentFlipPage].author}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="text-center text-xs font-mono text-[#A67C1E] pt-2 border-t border-[#E8DCB8]/40">
-                    — {flipPages[currentFlipPage].pageNumber} —
-                  </div>
-                </>
-              ) : (
-                <div className="h-full flex items-center justify-center text-xs text-[#c9b896]">
-                  (Bìa trước)
-                </div>
-              )}
-            </div>
+            <Leaf page={flipPages[currentFlipPage]} header="headerLeft" className="border-b md:border-b-0 md:border-r">
+              <div className="h-full flex items-center justify-center text-xs text-[var(--s-muted)]">(Bìa trước)</div>
+            </Leaf>
 
             {/* Right Page */}
-            <div className="md:flex-1 p-5 sm:p-8 min-h-[50svh] md:min-h-0 bg-[#FAF7F0] text-[#2C1C11] relative flex flex-col justify-between md:border-l border-[#D8C7A0] select-none overflow-x-hidden md:overflow-y-auto">
-              {flipPages[currentFlipPage + 1] ? (
-                <>
-                  <div className="space-y-2">
-                    {/* Header bar */}
-                    <div className="flex items-center justify-between text-xs text-[#A67C1E] font-bold uppercase tracking-wider pb-2 border-b border-[#E8DCB8]">
-                      <span>{flipPages[currentFlipPage + 1].headerRight}</span>
-                      <span>Trang {flipPages[currentFlipPage + 1].pageNumber}</span>
-                    </div>
-
-                    {flipPages[currentFlipPage + 1].title && (
-                      <h3
-                        style={{ fontFamily: "'UTM Avo', sans-serif" }}
-                        className="text-base font-bold text-[#8B4513] uppercase tracking-wide pt-1"
-                      >
-                        {flipPages[currentFlipPage + 1].title}
-                      </h3>
-                    )}
-
-                    <div
-                      style={flipPages[currentFlipPage + 1].isPoem ? { fontFamily: "'Noto Serif', 'Playfair Display', Georgia, serif" } : undefined}
-                      className={`pt-1 text-base md:text-sm text-[#332010] leading-relaxed whitespace-pre-line [overflow-wrap:anywhere] ${
-                        flipPages[currentFlipPage + 1].isPoem
-                          ? 'text-center italic'
-                          : 'text-left md:text-justify font-sans'
-                      }`}
-                    >
-                      {flipPages[currentFlipPage + 1].content}
-                    </div>
-
-                    {flipPages[currentFlipPage + 1].author && (
-                      <div
-                        style={{ fontFamily: "'Noto Serif', 'Playfair Display', Georgia, serif" }}
-                        className="pt-2 text-right text-sm md:text-xs font-bold text-[#8B4513] italic"
-                      >
-                        — {flipPages[currentFlipPage + 1].author}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="text-center text-xs font-mono text-[#A67C1E] pt-2 border-t border-[#E8DCB8]/40">
-                    — {flipPages[currentFlipPage + 1].pageNumber} —
-                  </div>
-                </>
-              ) : (
-                <div className="h-full flex flex-col items-center justify-center text-center p-6 space-y-3">
-                  <Flower2 className="w-10 h-10 text-[#A67C1E]" />
-                  <div className="text-sm font-bold text-[#8B4513]">TÙNG LÂM HÒA PHÚC</div>
-                  <p className="text-xs text-[#665241] italic">
-                    Nguyện đem công đức này hồi hướng khắp mười phương pháp giới chúng sinh.
-                  </p>
-                </div>
-              )}
-            </div>
+            <Leaf page={flipPages[currentFlipPage + 1]} header="headerRight" className="md:border-l">
+              <div className="h-full flex flex-col items-center justify-center text-center p-6 space-y-3">
+                {view.next ? (
+                  <>
+                    <p className="text-xs text-[var(--s-muted)] italic">Hết chương. Đọc tiếp:</p>
+                    <Link href={view.next.href} prefetch={false} className="min-h-11 inline-flex items-center text-base font-bold text-[var(--s-head)] underline underline-offset-4">
+                      {view.next.title}
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    <Flower2 className="w-10 h-10 text-[var(--s-accent)]" aria-hidden="true" />
+                    <div className="text-sm font-bold text-[var(--s-head)]">TÙNG LÂM HÒA PHÚC</div>
+                    <p className="text-xs text-[var(--s-muted)] italic">
+                      Nguyện đem công đức này hồi hướng khắp mười phương pháp giới chúng sinh.
+                    </p>
+                  </>
+                )}
+              </div>
+            </Leaf>
           </div>
 
           {/* FLIPBOOK NAVIGATION CONTROLS */}
@@ -757,6 +604,7 @@ export function BookDualReader({ book }: BookDualReaderProps) {
             <div className="flex items-center justify-center gap-3 w-full sm:w-auto order-first sm:order-none">
               <input
                 type="range"
+                aria-label="Trang đang đọc"
                 min={0}
                 max={Math.max(0, totalFlipPages - 1)}
                 step={2}
@@ -769,17 +617,74 @@ export function BookDualReader({ book }: BookDualReaderProps) {
               </span>
             </div>
 
-            <button
-              type="button"
-              disabled={currentFlipPage >= totalFlipPages - 2}
-              onClick={handleNextPage}
-              className="px-4 py-2 min-h-11 sm:min-h-0 flex-1 sm:flex-none justify-center rounded-xl bg-[#F2C14E] hover:bg-[#ffde59] text-[#140D07] text-xs font-bold flex items-center gap-1.5 transition-all disabled:opacity-40 cursor-pointer shadow-md"
-            >
-              <span>Lật Trang Tiếp</span>
-              <ChevronRight className="w-4 h-4 text-[#140D07]" />
-            </button>
+            {lastSpread && view.next ? (
+              <Link
+                href={view.next.href}
+                prefetch={false}
+                className="px-4 py-2 min-h-11 sm:min-h-0 flex-1 sm:flex-none justify-center rounded-xl bg-[#F2C14E] hover:bg-[#ffde59] text-[#140D07] text-xs font-bold flex items-center gap-1.5 transition-all shadow-md"
+              >
+                <span>Chương Tiếp Theo</span>
+                <ChevronRight className="w-4 h-4 text-[#140D07]" />
+              </Link>
+            ) : (
+              <button
+                type="button"
+                disabled={lastSpread}
+                onClick={handleNextPage}
+                className="px-4 py-2 min-h-11 sm:min-h-0 flex-1 sm:flex-none justify-center rounded-xl bg-[#F2C14E] hover:bg-[#ffde59] text-[#140D07] text-xs font-bold flex items-center gap-1.5 transition-all disabled:opacity-40 cursor-pointer shadow-md"
+              >
+                <span>Lật Trang Tiếp</span>
+                <ChevronRight className="w-4 h-4 text-[#140D07]" />
+              </button>
+            )}
           </div>
         </div>
+      )}
+    </div>
+  );
+}
+
+/** Một trang của cuốn sách lật; không có trang thì hiện `children`. */
+function Leaf({ page, header, className, children }: { page?: FlipPage; header: 'headerLeft' | 'headerRight'; className: string; children: React.ReactNode }) {
+  return (
+    <div className={`sach-giay md:flex-1 p-5 sm:p-8 min-h-[50svh] md:min-h-0 relative flex flex-col justify-between select-none overflow-x-hidden md:overflow-y-auto ${className}`}>
+      {page ? (
+        <>
+          <div className="space-y-2">
+            {/* Header bar */}
+            <div className="flex items-center justify-between text-xs text-[var(--s-accent)] font-bold uppercase tracking-wider pb-2 border-b border-[var(--s-line)]">
+              <span>{page[header]}</span>
+              <span>Trang {page.pageNumber}</span>
+            </div>
+
+            {page.title && (
+              <h3 style={{ fontFamily: "'UTM Avo', sans-serif" }} className="text-base font-bold text-[var(--s-head)] uppercase tracking-wide pt-1">
+                {page.title}
+              </h3>
+            )}
+
+            <div
+              style={page.isPoem ? SERIF : undefined}
+              className={`pt-1 text-base md:text-sm leading-relaxed whitespace-pre-line [overflow-wrap:anywhere] ${
+                page.isPoem ? 'text-center italic' : 'text-left md:text-justify font-sans'
+              }`}
+            >
+              {page.content}
+            </div>
+
+            {page.author && (
+              <div style={SERIF} className="pt-2 text-right text-sm md:text-xs font-bold text-[var(--s-head)] italic">
+                — {page.author}
+              </div>
+            )}
+          </div>
+
+          <div className="text-center text-xs font-mono text-[var(--s-accent)] pt-2 border-t border-[var(--s-line)]">
+            — {page.pageNumber} —
+          </div>
+        </>
+      ) : (
+        children
       )}
     </div>
   );

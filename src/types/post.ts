@@ -20,4 +20,6 @@ export interface PostItem {
   large?: boolean;           // Cờ bài viết nổi bật (dùng cho card lớn)
   thumbnailPosition?: string; // Vị trí căn chỉnh hiển thị ảnh (ví dụ: 'center 20%', 'center top')
   imagePosition?: string;     // Alias vị trí ảnh
+  templeMark?: string;       // Tên ngắn của chùa mà bài thuộc về, hiện ở góc ảnh (RV-28.5); bài chưa gắn chùa thì không có
+  lang?: string;              // "vi" ở bản dịch khi bài chưa có bản dịch đã duyệt
 }

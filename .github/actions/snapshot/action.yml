@@ -1,0 +1,22 @@
+name: Content snapshot
+description: Đặt data/snapshot/*.json vào chỗ (không nằm trong git). Lấy từ bộ đệm theo tuần, không có thì tải release "snapshot-data" của kho này.
+runs:
+  using: composite
+  steps:
+    - id: week
+      shell: bash
+      run: echo "week=$(date +%G-%V)" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@v4
+      with:
+        path: data/snapshot
+        key: snapshot-v3-${{ steps.week.outputs.week }}
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        if ! test -f data/snapshot/posts.json -a -f data/snapshot/post-albums.json; then
+          mkdir -p data/snapshot
+          gh release download snapshot-data --repo "$GITHUB_REPOSITORY" --pattern snapshot.tar.gz --dir "$RUNNER_TEMP"
+          tar -xzf "$RUNNER_TEMP/snapshot.tar.gz" -C data/snapshot
+        fi
+        test -f data/snapshot/posts.json -a -f data/snapshot/post-albums.json

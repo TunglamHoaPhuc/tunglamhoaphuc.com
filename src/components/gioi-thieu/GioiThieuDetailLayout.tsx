@@ -6,6 +6,8 @@ import Image from 'next/image';
 import { ArrowLeft, ArrowRight, Calendar, Sparkles, Scroll, Landmark, User, HeartHandshake, BookOpen } from 'lucide-react';
 import type { GioiThieuTopicDetail } from '@/data/gioi-thieu-data';
 import { InfographicArticleRenderer } from '@/components/tong-chi-tu-hoc/chi-tiet/InfographicArticleRenderer';
+import { RichHtmlBody } from '@/components/article/RichHtmlBody';
+import { useHref, useLang, useT } from '@/components/public/ngon-ngu/NgonNgu';
 import { fitImage } from '@/utils/image';
 import { imageSrcSet } from '@/lib/tlhp-content/media';
 
@@ -26,6 +28,10 @@ interface Props {
 
 export function GioiThieuDetailLayout({ detail: topic, others }: Props) {
 
+  const t = useT();
+  const href = useHref();
+  // Bộ dựng thân bài cũ đoán cấu trúc theo chữ Việt; bản dịch hiện thẳng HTML đã lọc.
+  const translated = useLang() !== null;
   const otherTopics = others;
 
   return (
@@ -52,16 +58,16 @@ export function GioiThieuDetailLayout({ detail: topic, others }: Props) {
           <div className="relative z-10 max-w-[1200px] mx-auto px-4 md:px-8 text-center flex flex-col items-center">
             {/* Back link */}
             <Link
-              href="/gioi-thieu"
+              href={href('/gioi-thieu')}
               className="inline-flex items-center gap-2 px-4 py-2 min-h-11 sm:min-h-0 sm:py-1.5 rounded-full border border-[#F2C14E]/40 bg-[#25170E]/80 text-[#F2C14E] text-sm sm:text-xs font-bold uppercase tracking-wider hover:bg-[#F2C14E] hover:text-black transition-all mb-6 shadow-md"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Tất Cả Mục Giới Thiệu</span>
+              <span>{t("Tất Cả Mục Giới Thiệu")}</span>
             </Link>
 
             {/* Tag badge */}
             <div className="px-3.5 py-1 rounded-full bg-[#F2C14E]/15 border border-[#F2C14E]/50 text-[#F2C14E] text-xs font-bold tracking-widest uppercase mb-3">
-              {topic.tag || topic.groupCategoryName || 'Tùng Lâm Hòa Phúc'}
+              {topic.tag || topic.groupCategoryName || t('Tùng Lâm Hòa Phúc')}
             </div>
 
             {/* Main title with golden decorative lines */}
@@ -113,7 +119,7 @@ export function GioiThieuDetailLayout({ detail: topic, others }: Props) {
               <div className={`${topic.portraitImage ? 'lg:col-span-7' : 'lg:col-span-12'} flex flex-col justify-center space-y-4 text-left`}>
                 <div className="flex items-center gap-2 text-[#F2C14E] text-xs font-bold uppercase tracking-wider">
                   <Sparkles className="w-4 h-4" />
-                  <span>Tổng Quan Khái Lược</span>
+                  <span>{t("Tổng Quan Khái Lược")}</span>
                 </div>
                 <p
                   style={{ fontFamily: "'UTM Avo', sans-serif" }}
@@ -136,7 +142,7 @@ export function GioiThieuDetailLayout({ detail: topic, others }: Props) {
                 style={{ fontFamily: "'UTM Niagara', serif" }}
                 className="text-2xl sm:text-3xl text-[#F2C14E] uppercase tracking-widest mb-4 font-normal"
               >
-                {topic.quoteTitle || 'LỜI DẠY'}
+                {topic.quoteTitle || t('LỜI DẠY')}
               </h3>
               <div className="space-y-1.5 max-w-2xl mx-auto italic text-base text-[#FFE5A3]">
                 {topic.quoteContent.map((line: string, idx: number) => (
@@ -160,7 +166,7 @@ export function GioiThieuDetailLayout({ detail: topic, others }: Props) {
                   style={{ fontFamily: "'UTM Niagara', serif" }}
                   className="text-2xl sm:text-4xl text-[#ffde59] uppercase tracking-wider font-normal text-center sm:whitespace-nowrap"
                 >
-                  DẤU MỐC LỊCH SỬ &amp; CÔNG HẠNH
+                  {t("DẤU MỐC LỊCH SỬ & CÔNG HẠNH")}
                 </h2>
                 <div className="flex-1 h-[1px] bg-gradient-to-l from-transparent via-[#F2C14E]/40 to-[#F2C14E]" />
               </div>
@@ -190,11 +196,11 @@ export function GioiThieuDetailLayout({ detail: topic, others }: Props) {
 
           {/* 4. MAIN ARTICLE BODY */}
           <div className="p-4 sm:p-10 rounded-2xl border border-[#F2C14E]/30 bg-[#25170E]/60 shadow-xl space-y-6 text-base leading-relaxed text-[#e3d2c1] text-left">
-            <InfographicArticleRenderer
+            {translated ? <RichHtmlBody html={topic.mainContentHtml || ''} /> : <InfographicArticleRenderer
               rawContent={topic.content || topic.mainContentHtml || ''}
               title={topic.title}
               subtitle={topic.subtitle}
-            />
+            />}
           </div>
 
           {/* 5. PHOTO GALLERY (IF EXISTS) */}
@@ -206,7 +212,7 @@ export function GioiThieuDetailLayout({ detail: topic, others }: Props) {
                   style={{ fontFamily: "'UTM Niagara', serif" }}
                   className="text-2xl sm:text-4xl text-[#ffde59] uppercase tracking-wider font-normal text-center sm:whitespace-nowrap"
                 >
-                  HÌNH ẢNH TƯ LIỆU THỰC TẾ
+                  {t("HÌNH ẢNH TƯ LIỆU THỰC TẾ")}
                 </h2>
                 <div className="flex-1 h-[1px] bg-gradient-to-l from-transparent via-[#F2C14E]/40 to-[#F2C14E]" />
               </div>
@@ -232,9 +238,9 @@ export function GioiThieuDetailLayout({ detail: topic, others }: Props) {
                         }}
                       />
                     </div>
-                    <div className="p-3 bg-[#20140D] border-t border-[#F2C14E]/20 text-xs text-[#e3d2c1]/90 italic text-center">
+                    {img.caption || !translated ? <div className="p-3 bg-[#20140D] border-t border-[#F2C14E]/20 text-xs text-[#e3d2c1]/90 italic text-center">
                       {img.caption}
-                    </div>
+                    </div> : null}
                   </div>
                 ))}
               </div>
@@ -249,7 +255,7 @@ export function GioiThieuDetailLayout({ detail: topic, others }: Props) {
                 style={{ fontFamily: "'UTM Niagara', serif" }}
                 className="text-2xl sm:text-4xl text-[#ffde59] uppercase tracking-wider font-normal text-center sm:whitespace-nowrap"
               >
-                CÁC MỤC GIỚI THIỆU KHÁC
+                {t("CÁC MỤC GIỚI THIỆU KHÁC")}
               </h2>
               <div className="flex-1 h-[1px] bg-gradient-to-l from-transparent via-[#F2C14E]/40 to-[#F2C14E]" />
             </div>
@@ -258,7 +264,7 @@ export function GioiThieuDetailLayout({ detail: topic, others }: Props) {
               {otherTopics.slice(0, 3).map((item) => (
                 <Link
                   key={item.id}
-                  href={`/gioi-thieu/${item.slug}`}
+                  href={href(`/gioi-thieu/${item.slug}`)}
                   prefetch={false}
                   className="p-4 min-h-14 rounded-xl border border-[#F2C14E]/30 bg-[#25170E] hover:border-[#F2C14E] hover:-translate-y-1 transition-all flex items-center justify-between gap-3 group shadow-lg"
                 >

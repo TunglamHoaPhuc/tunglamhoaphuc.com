@@ -25,7 +25,7 @@ import { bodyImageSources, bodyZoomSrc } from '@/lib/body-images';
 import { FourCirclesPortalSection } from './FourCirclesPortalSection';
 import { RichHtmlBody } from '@/components/article/RichHtmlBody';
 import { htmlToRendererText, needsRichHtml, splitLinks } from '@/lib/article-html';
-import { legacyAudioSrc } from '@/lib/tlhp-content/legacyAudio';
+import { legacyAudioSrc } from '@/lib/tlhp-content/media';
 
 interface PopupKeyword {
   keyword: string;
@@ -1075,7 +1075,7 @@ function parseSections(raw: string): { sections: SectionBlock[]; endQuote?: { te
       }
     }
 
-    // Dòng chỉ có địa chỉ tệp âm thanh của web cũ: thành trình phát (xem lib/tlhp-content/legacyAudio.ts)
+    // Dòng chỉ có địa chỉ tệp âm thanh của web cũ: thành trình phát (xem lib/tlhp-content/media.ts)
     const audioSrc = legacyAudioSrc(line);
     if (audioSrc) {
       if (!currentSection) {

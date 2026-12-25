@@ -1,6 +1,8 @@
 // Read only (V3 on www's data): the schedule from www's D1.
 import { NextResponse } from 'next/server';
+import { openCourses } from '@/lib/dang-ky/store';
 import { PUBLIC_CACHE, scheduleData } from '@/lib/v3-data';
+import { siteDb } from '@/lib/v3-db';
 
 export interface CustomScheduleEvent {
   id: string;
@@ -59,7 +61,9 @@ export interface ScheduleDatabaseData {
 
 export async function GET() {
   try {
-    return NextResponse.json({ success: true, data: await scheduleData() }, { headers: PUBLIC_CACHE });
+    // `dangKyMo`: mã các buổi đang nhận đăng ký (CK-01.1), để popup lịch biết buổi nào có nút "Đăng ký".
+    const dangKyMo = (await openCourses(await siteDb())).map(({ id }) => id);
+    return NextResponse.json({ success: true, data: { ...(await scheduleData()), dangKyMo } }, { headers: PUBLIC_CACHE });
   } catch (error) {
     // Chi tiết lỗi (có thể là câu SQL hay tên bảng của D1) chỉ vào nhật ký, không ra công khai.
     console.error('[API /api/admin/schedule] Lỗi:', error);

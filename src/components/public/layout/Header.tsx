@@ -3,6 +3,8 @@ import { FC, useState } from "react";
 import { ChevronRight, Menu, Search, X } from "lucide-react";
 import { NAV_LINKS, DROPDOWN } from "@/features/home/data/home-data";
 import { useSiteChrome } from "@/components/public/SiteChrome";
+import ChonNgonNgu from "@/components/public/ngon-ngu/ChonNgonNgu";
+import { useHref, useT } from "@/components/public/ngon-ngu/NgonNgu";
 import type { ChromeNavItem } from "@/lib/v3-menu";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -23,13 +25,22 @@ interface HeaderProps {
 
 const Header: FC<HeaderProps> = ({ scrolled }) => {
   // Menu đầu trang do admin sửa (D1, qua bố cục gốc); chưa có thì dùng menu có sẵn; không đọc được D1 thì rỗng.
-  const { nav } = useSiteChrome();
+  const { nav, languages } = useSiteChrome();
+  const t = useT();
+  const home = useHref()('/');
   const items: ChromeNavItem[] = nav ?? BUILT_IN_NAV;
   // Nhãn của menu có sẵn dài hơn menu do admin lưu: bớt thêm giãn chữ và khoảng cách để nút Tìm kiếm lọt màn 1024 và 1280 px, kể cả khi thanh cuộn chiếm 17 px.
   const trackingClass = nav ? "tracking-[.02em] xl:tracking-[.1em]" : "tracking-normal xl:tracking-[.08em]";
   const navGapClass = nav
     ? "gap-[clamp(12px,8vw_-_70px,28px)] xl:gap-7 xl:max-[1440px]:gap-[clamp(18px,12.2vw_-_138px,28px)]"
     : "gap-[clamp(10px,8vw_-_72px,28px)] xl:gap-7 xl:max-[1440px]:gap-[clamp(16px,12.2vw_-_140px,28px)]";
+  // Có nút chọn ngôn ngữ (RV-13) thì thanh chật hơn và nhãn của bản dịch dài ngắn khác nhau: menu ngang chỉ từ 1280 px, chữ sít hơn, thừa chữ thì xuống dòng thay vì tràn.
+  const compact = !!languages;
+  const barGapClass = compact ? "gap-4" : `gap-6 md:gap-8 ${nav ? "lg:max-xl:gap-3" : "lg:max-xl:gap-2"} xl:max-[1440px]:gap-[clamp(16px,5vw_-_48px,20px)]`;
+  const navClass = compact ? "hidden xl:flex flex-wrap items-center gap-x-4 min-w-0" : `hidden lg:flex items-center ${navGapClass} flex-shrink-0`;
+  const labelClass = compact ? "text-[11px] 2xl:text-[12px] uppercase tracking-[.02em]" : `text-[11px] xl:text-[12px] uppercase ${trackingClass}`;
+  const dividerClass = compact ? "hidden" : "hidden xl:block";
+  const burgerClass = compact ? "xl:hidden" : "lg:hidden";
   const [drop, setDrop] = useState<string | null>(null);
   const [mob, setMob] = useState<boolean>(false);
 
@@ -38,16 +49,16 @@ const Header: FC<HeaderProps> = ({ scrolled }) => {
 
   const handleLogoClick = (e: React.MouseEvent) => {
     e.preventDefault();
-    if (pathname === '/') {
+    if (pathname === home) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
-      router.push('/');
+      router.push(home);
     }
   };
 
   const isLinkActive = (href?: string) => {
     if (!href || href === '#' || !href.startsWith('/')) return false;
-    if (href === '/') return pathname === '/';
+    if (href === home) return pathname === home;
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 
@@ -73,15 +84,15 @@ const Header: FC<HeaderProps> = ({ scrolled }) => {
       }}
     >
       {/* Dưới 1440 px các mục menu và nút Tìm kiếm không đủ chỗ với khoảng cách gốc: thu khoảng cách theo bề rộng (1280-1439), thêm bớt giãn chữ (1024-1279); không bỏ mục nào. */}
-      <div className={`max-w-[1360px] mx-auto px-4 md:px-8 lg:max-xl:px-4 h-full flex items-center justify-between lg:justify-start gap-6 md:gap-8 ${nav ? "lg:max-xl:gap-3" : "lg:max-xl:gap-2"} xl:max-[1440px]:gap-[clamp(16px,5vw_-_48px,20px)] overflow-visible relative z-[100]`}>
+      <div className={`max-w-[1360px] mx-auto px-4 md:px-8 lg:max-xl:px-4 h-full flex items-center justify-between lg:justify-start ${barGapClass} overflow-visible relative z-[100]`}>
 
         {/* Logo Mộc Ấn Treo Thò (Hanging Badge) */}
         <Link
-          href="/"
+          href={home}
           onClick={handleLogoClick}
           // md:self-start md:-mt-2: đỉnh logo nằm đúng mép trên màn hình (trước đây bị cắt 8,5 px); phóng to khi rê chuột tính từ đỉnh nên không bị cắt lại.
           className="relative z-50 shrink-0 md:self-start md:-mt-2 md:-mb-16 overflow-visible cursor-pointer group"
-          title="Tùng Lâm Hòa Phúc"
+          title={t("Tùng Lâm Hòa Phúc")}
         >
           {/* Ảnh trên nếp gấp nên không lazy. Hai bản 200/400 px: khung cao 60/128/144 px (rộng 81/172/194 px; trên điện thoại logo nằm gọn trong thanh, không thò xuống nội dung), màn thường lấy 200, màn DPR 2 lấy 400. */}
           <img
@@ -91,7 +102,7 @@ const Header: FC<HeaderProps> = ({ scrolled }) => {
             width={400}
             height={297}
             decoding="async"
-            alt="Logo Mộc Ấn Tùng Lâm Hòa Phúc"
+            alt={t("Logo Mộc Ấn Tùng Lâm Hòa Phúc")}
             className="h-[60px] md:h-32 lg:h-36 w-auto object-contain drop-shadow-[0_10px_20px_rgba(0,0,0,0.7)] md:origin-top transition-transform duration-300 group-hover:scale-105"
             onError={(e) => {
               const img = e.currentTarget as HTMLImageElement;
@@ -102,10 +113,10 @@ const Header: FC<HeaderProps> = ({ scrolled }) => {
         </Link>
 
         {/* Vạch phân cách 1 (Sau Logo) */}
-        <div className="w-[1px] h-6 bg-gradient-to-b from-transparent via-[#F2C14E]/50 to-transparent shrink-0 hidden xl:block" />
+        <div className={`w-[1px] h-6 bg-gradient-to-b from-transparent via-[#F2C14E]/50 to-transparent shrink-0 ${dividerClass}`} />
 
         {/* Menu Navigation Hoàng Kim Với Hiệu Ứng Hover Đẳng Cấp */}
-        <nav className={`hidden lg:flex items-center ${navGapClass} flex-shrink-0`}>
+        <nav className={navClass}>
           {items.map((item) => {
             const hasChildren = item.children.length > 0;
             const isDropdownActive = hasChildren && (drop === item.label || item.children.some((c) => isLinkActive(c.href)));
@@ -120,7 +131,7 @@ const Header: FC<HeaderProps> = ({ scrolled }) => {
               >
                 {hasChildren ? (
                   <button
-                    className={`group/btn text-[11px] xl:text-[12px] uppercase ${trackingClass} font-bold flex items-center gap-1.5 py-1.5 cursor-pointer whitespace-nowrap transition-all duration-300 relative ${
+                    className={`group/btn ${labelClass} font-bold flex items-center gap-1.5 py-1.5 cursor-pointer whitespace-nowrap transition-all duration-300 relative ${
                       isDropdownActive
                         ? 'text-[#FFDE59] drop-shadow-[0_0_12px_rgba(242,193,78,0.75)]'
                         : 'text-[#e3d2c1] hover:text-[#FFDE59] hover:drop-shadow-[0_0_10px_rgba(242,193,78,0.6)] hover:-translate-y-0.5'
@@ -149,7 +160,7 @@ const Header: FC<HeaderProps> = ({ scrolled }) => {
                   <Link
                     href={item.href || "#"}
                     {...newTabProps(item.newTab)}
-                    className={`group/link text-[11px] xl:text-[12px] uppercase ${trackingClass} font-bold flex items-center gap-1 py-1.5 whitespace-nowrap transition-all duration-300 relative ${
+                    className={`group/link ${labelClass} font-bold flex items-center gap-1 py-1.5 whitespace-nowrap transition-all duration-300 relative ${
                       active
                         ? 'text-[#FFDE59] drop-shadow-[0_0_12px_rgba(242,193,78,0.75)]'
                         : 'text-[#e3d2c1] hover:text-[#FFDE59] hover:drop-shadow-[0_0_10px_rgba(242,193,78,0.6)] hover:-translate-y-0.5'
@@ -207,13 +218,13 @@ const Header: FC<HeaderProps> = ({ scrolled }) => {
         </nav>
 
         {/* Vạch phân cách 2 (Kết thúc Nav Bar) */}
-        <div className="w-[1px] h-6 bg-gradient-to-b from-transparent via-[#F2C14E]/50 to-transparent shrink-0 hidden xl:block" />
+        <div className={`w-[1px] h-6 bg-gradient-to-b from-transparent via-[#F2C14E]/50 to-transparent shrink-0 ${dividerClass}`} />
 
         {/* Tìm kiếm: liên kết thường tới /tim-kiem (chạy cả khi không có JS) */}
         <Link
           href="/tim-kiem"
-          aria-label="Tìm kiếm"
-          title="Tìm kiếm"
+          aria-label={t("Tìm kiếm")}
+          title={t("Tìm kiếm")}
           className={`ml-auto -mr-2 lg:mr-0 lg:max-[1440px]:shrink-0 inline-flex items-center justify-center w-11 h-11 lg:w-9 lg:h-9 rounded-lg transition-colors ${
             pathname === '/tim-kiem' ? 'text-[#FFDE59]' : 'text-[#F2C14E] hover:text-[#FFDE59]'
           }`}
@@ -221,11 +232,13 @@ const Header: FC<HeaderProps> = ({ scrolled }) => {
           <Search className="w-5 h-5" aria-hidden="true" />
         </Link>
 
+        {languages ? <ChonNgonNgu languages={languages} /> : null}
+
         {/* Mobile Hamburger Button */}
         <button
-          className="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-lg border border-[#F2C14E]/40 text-[#F2C14E] hover:text-[#FFDE59] hover:border-[#FFDE59] transition-colors"
+          className={`${burgerClass} inline-flex items-center justify-center w-11 h-11 rounded-lg border border-[#F2C14E]/40 text-[#F2C14E] hover:text-[#FFDE59] hover:border-[#FFDE59] transition-colors`}
           onClick={() => setMob(!mob)}
-          aria-label="Menu"
+          aria-label={t("Menu")}
           aria-expanded={mob}
         >
           {mob ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -235,7 +248,7 @@ const Header: FC<HeaderProps> = ({ scrolled }) => {
       {/* Mobile Menu Dropdown */}
       {mob && (
         <div
-          className="lg:hidden border-t px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-1 shadow-2xl max-h-[calc(100dvh-64px)] overflow-y-auto overscroll-contain relative z-[100] animate-in fade-in slide-in-from-top-4 duration-300"
+          className={`${burgerClass} border-t px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col gap-1 shadow-2xl max-h-[calc(100dvh-64px)] overflow-y-auto overscroll-contain relative z-[100] animate-in fade-in slide-in-from-top-4 duration-300`}
           style={{
             background: "linear-gradient(180deg, rgba(26,15,8,0.98) 0%, rgba(18,10,5,0.99) 100%)",
             borderColor: "rgba(242,193,78,0.35)",

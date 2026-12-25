@@ -156,6 +156,36 @@
 	outline: 2px solid var(--tt-accent-2);
 	outline-offset: 2px;
 }
+.tt-sub-groups {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	padding: 4px 0 12px;
+}
+.tt-sub-group {
+	min-height: 44px;
+	padding: 8px 16px;
+	border-radius: 999px;
+	border: 1px solid var(--tt-line);
+	background: var(--tt-card);
+	color: var(--tt-body);
+	font: inherit;
+	font-size: 15px;
+	cursor: pointer;
+}
+.tt-sub-group:hover {
+	border-color: var(--tt-accent);
+}
+.tt-sub-group[aria-pressed="true"] {
+	border-color: var(--tt-accent);
+	background: var(--tt-accent);
+	color: #140d07;
+	font-weight: 700;
+}
+.tt-sub-group:focus-visible {
+	outline: 2px solid var(--tt-accent-2);
+	outline-offset: 2px;
+}
 .tt-sub-count {
 	margin: 0;
 	padding: 0 0 12px;

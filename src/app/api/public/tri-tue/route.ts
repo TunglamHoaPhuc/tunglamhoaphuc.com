@@ -1,5 +1,5 @@
 // Một trang danh sách Trí Tuệ Phật Pháp (12 mục), cho phần đổi trang, sắp xếp và tìm kiếm ở các trang con.
-// ?kind=audio|video|book|article&sap-xep=moi-nhat|xem-nhieu&q=…&trang=2[&muc=<chuyên mục bài viết>]
+// ?kind=audio|video|book|article&sap-xep=moi-nhat|xem-nhieu&q=…&trang=2[&muc=<chuyên mục bài viết>][&nhom=<nhóm độc giả, chỉ với kind=book>]
 // → { items, total, pageCount, page }. Cùng cách với /api/public/dong-chay; tham số bị giới hạn (src/features/tri-tue-sub/query.ts).
 import { NextRequest, NextResponse } from "next/server";
 import { isKnownMuc, normalizeSubQuery, subPage } from "@/features/tri-tue-sub/query";
@@ -21,6 +21,6 @@ export async function GET(request: NextRequest) {
 	if (filter.q && (await overLimit(request, "tri-tue-search", SEARCH_PER_MINUTE))) return slow("Bạn tìm hơi nhanh, mời đợi một phút rồi thử lại.");
 	const repo = await subRepo();
 	if (!(await isKnownMuc(repo, filter.muc))) return NextResponse.json({ message: "Chuyên mục không có." }, { status: 400, headers: { "Cache-Control": "no-store" } });
-	const data = await subPage(filter, repo);
+	const data = await subPage({ ...filter, nhom: p.get("nhom") }, repo);
 	return NextResponse.json(data, { headers: filter.q ? { "Cache-Control": "public, max-age=30, s-maxage=30" } : PUBLIC_CACHE });
 }

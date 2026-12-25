@@ -37,7 +37,7 @@ export interface DongChayRelatedCard {
 // D1 chưa giữ liên kết tác giả hay sách trích dẫn cho bài viết thường: hai trường đó để trống.
 export type DongChayArticle = V3Post & { authorLink?: string; sourceBook?: SourceBookData | SourceBookData[] };
 
-export default function DongChayDetailClient({ article, relatedArticlesFormatted, extra }: { article: DongChayArticle; relatedArticlesFormatted: DongChayRelatedCard[]; extra?: ReactNode }) {
+export default function DongChayDetailClient({ article, relatedArticlesFormatted, extra, after }: { article: DongChayArticle; relatedArticlesFormatted: DongChayRelatedCard[]; extra?: ReactNode; after?: ReactNode }) {
   const [activeSection, setActiveSection] = useState('overview');
   const [isScrolled, setIsScrolled] = useState(false);
 
@@ -71,7 +71,8 @@ export default function DongChayDetailClient({ article, relatedArticlesFormatted
   const scrollToSection = (id: string) => {
     const element = document.getElementById(id);
     if (element) {
-      const yOffset = -90;
+      // Điện thoại: đầu trang 64 px cộng thanh phụ 56 px đang dính.
+      const yOffset = window.matchMedia('(max-width: 767px)').matches ? -130 : -90;
       const y = element.getBoundingClientRect().top + window.pageYOffset + yOffset;
       window.scrollTo({ top: y, behavior: 'smooth' });
     }
@@ -313,6 +314,7 @@ export default function DongChayDetailClient({ article, relatedArticlesFormatted
           <div id="related-section" className="w-full">
             <DiscoverMore relatedArticles={relatedArticlesFormatted} />
           </div>
+          {after}
         </main>
         </>
       </div>

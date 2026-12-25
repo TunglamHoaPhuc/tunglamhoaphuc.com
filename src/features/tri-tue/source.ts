@@ -5,7 +5,9 @@ import type { CategoryCount, ContentRepository, PostSummary, SeriesSummary } fro
 import { TRI_TUE_SECTION } from "@/lib/wisdom";
 import { KINDS, readFeatured, readHeader, readKindBlock, readReading, type Kind, type TriTueBlock } from "@/lib/tlhp-site/triTueSettings";
 import { buildTriTuePage, type TriTueInput, type TtPage } from "./model";
-import { missingBooks } from "./readable-books";
+import { EMPTY_SHELF, type Shelf } from "@/lib/books/read";
+import { loadShelf } from "@/lib/books/shelf";
+import { missingBooks, readersOf } from "./readable-books";
 
 export type SourcePage = { items: PostSummary[]; total: number; pageCount: number };
 
@@ -19,6 +21,8 @@ export type TriTueSource = {
 	categories(): Promise<CategoryCount[]>;
 	/** id ảnh thư viện → địa chỉ ảnh (id không còn thì không có trong kết quả). */
 	media(ids: string[]): Promise<Map<string, string>>;
+	/** Sách nhập ở màn "Sách" của admin; nguồn mẫu không có thì thôi. */
+	shelf?(): Promise<Shelf>;
 };
 
 /** Nguồn là kho nội dung của site; `draft` đặt bản nháp đè lên cài đặt đã xuất bản (xem thử). */
@@ -32,6 +36,7 @@ export function repositorySource(repo: ContentRepository, opts: { draft?: boolea
 		},
 		categories: () => repo.listCategories(TRI_TUE_SECTION),
 		media: async (ids) => new Map(Object.entries(await repo.resolveMediaUrls(ids))),
+		shelf: () => loadShelf(),
 	};
 }
 
@@ -59,17 +64,18 @@ async function everyPost(source: TriTueSource): Promise<PostSummary[]> {
 
 /** Dựng cả trang từ một nguồn. */
 export async function loadTriTuePageFrom(source: TriTueSource): Promise<TtPage> {
-	const [settings, series, categories] = await Promise.all([
+	const [settings, series, categories, shelf] = await Promise.all([
 		tolerant("cài đặt trang", () => source.settings(), {} as Partial<Record<TriTueBlock, unknown>>),
 		tolerant("các bộ bài", () => source.series(), [] as SeriesSummary[]),
 		tolerant("chuyên mục", () => source.categories(), [] as CategoryCount[]),
+		tolerant("kệ sách", async () => (await source.shelf?.()) ?? EMPTY_SHELF, EMPTY_SHELF),
 	]);
 
 	const byKindEntries = await Promise.all(
 		KINDS.map(async (kind) => {
 			// Sách: nạp cả danh sách để biết sách nào có trình đọc mà kho chưa có bài (missingBooks), cho kệ và số đếm khớp với trang con.
 			const [shown, all] = await Promise.all([source.posts({ kind, excludeSeriesParts: true, pageSize: kind === "book" ? PAGE_SIZE : MAX_ITEMS }), source.posts({ kind, pageSize: 1 })]);
-			const extra = kind === "book" ? missingBooks(shown.items) : [];
+			const extra = kind === "book" ? missingBooks(shown.items, shelf.books) : [];
 			return [kind, { items: [...shown.items, ...extra], total: all.total + extra.length }] as const;
 		}),
 	);
@@ -82,7 +88,7 @@ export async function loadTriTuePageFrom(source: TriTueSource): Promise<TtPage> 
 	const mediaIds = [readHeader(settings.header).imageMediaId, ...readReading(settings.reading).map((card) => card.imageMediaId)].filter((id): id is string => !!id);
 	const media = await tolerant("ảnh của trang", () => source.media([...new Set(mediaIds)]), new Map<string, string>());
 
-	return buildTriTuePage({ settings, series, byKind, pool, categories, media });
+	return buildTriTuePage({ settings, series, byKind, pool, categories, media, readers: readersOf(shelf.books) });
 }
 
 /** Trang chạy thật: nguồn là kho nội dung của site (D1 khi chạy trên Worker). */

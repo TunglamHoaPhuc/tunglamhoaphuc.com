@@ -4,6 +4,7 @@ import { FC, useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { Sparkles, BookOpen, Calendar, Search, Volume2, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import GalaxyTimelineGallery from "./GalaxyTimelineGallery";
+import { useHref, useLang, useT } from "@/components/public/ngon-ngu/NgonNgu";
 import type { HomeHero } from "@/lib/v3-home-content";
 import type { HeroFrame } from "@/lib/v3-home-hero";
 
@@ -23,22 +24,25 @@ const SUBTITLE_STYLE = { fontFamily: "'UTM Avo', sans-serif", fontWeight: "norma
 
 // Một khung: dòng nhỏ phía trên, tiêu đề, dòng phụ, đoạn chữ ngắn và nút. Khung đầu là h1 (HTML từ máy chủ), các khung sau là h2.
 const FrameView: FC<{ frame: HeroFrame; index: number; total: number; active: boolean }> = ({ frame, index, total, active }) => {
+  const lang = useLang();
   // Chữ dài thì được xuống dòng thay vì tràn khỏi màn hình; chữ ngắn giữ đúng kiểu dàn đều của V3.
   const titleLength = frame.title.length;
   const titleClass =
     titleLength > 48
       ? "text-3xl sm:text-4xl md:text-6xl text-balance"
-      : titleLength > 18
+      : titleLength > 18 || lang === "bo"
         ? "text-4xl sm:text-5xl md:text-7xl text-balance"
         : "text-6xl sm:text-7xl md:text-9xl whitespace-nowrap";
-  const longSubtitle = frame.subtitle.length > 28;
+  // Chữ Tạng ghép tầng nên không tách từng ký tự để dàn đều.
+  const longSubtitle = frame.subtitle.length > 28 || lang === "bo";
   const Heading = index === 0 ? "h1" : "h2";
+  const t = useT();
 
   return (
     <div
       role={total > 1 ? "group" : undefined}
-      aria-roledescription={total > 1 ? "khung" : undefined}
-      aria-label={total > 1 ? `Khung ${index + 1} trên ${total}` : undefined}
+      aria-roledescription={total > 1 ? t("khung") : undefined}
+      aria-label={total > 1 ? t("Khung {n} trên {total}", { n: index + 1, total }) : undefined}
       aria-hidden={active ? undefined : true}
       inert={!active}
       className={`isolate col-start-1 row-start-1 flex flex-col items-center justify-end md:justify-start gap-4 transition-opacity duration-700 motion-reduce:transition-none ${active ? "opacity-100" : "invisible opacity-0 pointer-events-none"}`}
@@ -119,6 +123,7 @@ const FrameView: FC<{ frame: HeroFrame; index: number; total: number; active: bo
 
 // Nút của khung: nổi bật hơn năm nút cố định bên dưới. Địa chỉ trong trang đi qua bộ định tuyến, địa chỉ https là liên kết thường.
 const FrameButton: FC<{ cta: NonNullable<HeroFrame["cta"]> }> = ({ cta }) => {
+  const href = useHref();
   const className = "mt-2 inline-flex items-center justify-center min-h-11 px-6 py-3 rounded-full text-[13px] sm:text-sm font-bold uppercase tracking-wider transition-all hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2C14E]";
   const style = { background: `linear-gradient(135deg, ${GOLD} 0%, #D9A22F 100%)`, color: "#1A120B", fontFamily: BUTTON_FONT, fontWeight: "bold", boxShadow: "0 0 24px rgba(242,193,78,0.35)" } as const;
   return cta.external ? (
@@ -126,7 +131,7 @@ const FrameButton: FC<{ cta: NonNullable<HeroFrame["cta"]> }> = ({ cta }) => {
       {cta.label}
     </a>
   ) : (
-    <Link prefetch={false} href={cta.href} className={className} style={style}>
+    <Link prefetch={false} href={href(cta.href)} className={className} style={style}>
       {cta.label}
     </Link>
   );
@@ -136,6 +141,7 @@ const CONTROL_CLASS = "inline-flex items-center justify-center w-11 h-11 md:w-9 
 
 // Khung chữ, nút và video là của admin (home.hero, home.welcome); thiếu hoặc sai thì giữ chữ và video sẵn có (lib/v3-home-content.ts).
 export const Hero: FC<{ hero: HomeHero }> = ({ hero }) => {
+  const t = useT();
   const [isGalaxyOpen, setIsGalaxyOpen] = useState(false);
   const playerRef = useRef<any>(null);
 
@@ -284,8 +290,8 @@ export const Hero: FC<{ hero: HomeHero }> = ({ hero }) => {
         <div
           className="flex flex-col items-center gap-4 max-w-full"
           role={frames.length > 1 ? "group" : undefined}
-          aria-roledescription={frames.length > 1 ? "trình chiếu" : undefined}
-          aria-label={frames.length > 1 ? "Khung đầu trang" : undefined}
+          aria-roledescription={frames.length > 1 ? t("trình chiếu") : undefined}
+          aria-label={frames.length > 1 ? t("Khung đầu trang") : undefined}
           onPointerEnter={(e) => { if (e.pointerType === "mouse") setHold(true); }}
           onPointerLeave={() => setHold(false)}
           onFocus={() => setHold(true)}
@@ -299,7 +305,7 @@ export const Hero: FC<{ hero: HomeHero }> = ({ hero }) => {
 
           {frames.length > 1 && (
             <div className="flex flex-nowrap items-center justify-center gap-0.5 md:gap-1 w-full max-w-sm md:w-auto md:max-w-full">
-              <button type="button" className={`${CONTROL_CLASS} shrink-0`} onClick={() => go(active - 1)} aria-label="Khung trước">
+              <button type="button" className={`${CONTROL_CLASS} shrink-0`} onClick={() => go(active - 1)} aria-label={t("Khung trước")}>
                 <ChevronLeft className="w-5 h-5" aria-hidden="true" />
               </button>
               <ul className="flex flex-1 md:flex-none min-w-0 items-center justify-center list-none m-0 p-0">
@@ -308,7 +314,7 @@ export const Hero: FC<{ hero: HomeHero }> = ({ hero }) => {
                     <button
                       type="button"
                       onClick={() => go(index)}
-                      aria-label={`Xem khung ${index + 1} trên ${frames.length}: ${frame.title}`}
+                      aria-label={t("Xem khung {n} trên {total}: {title}", { n: index + 1, total: frames.length, title: frame.title })}
                       aria-current={index === active ? "true" : undefined}
                       className="inline-flex items-center justify-center w-full h-11 md:w-6 md:h-6 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2C14E]"
                     >
@@ -321,7 +327,7 @@ export const Hero: FC<{ hero: HomeHero }> = ({ hero }) => {
                   </li>
                 ))}
               </ul>
-              <button type="button" className={`${CONTROL_CLASS} shrink-0`} onClick={() => go(active + 1)} aria-label="Khung sau">
+              <button type="button" className={`${CONTROL_CLASS} shrink-0`} onClick={() => go(active + 1)} aria-label={t("Khung sau")}>
                 <ChevronRight className="w-5 h-5" aria-hidden="true" />
               </button>
               {!reducedMotion && (
@@ -329,7 +335,7 @@ export const Hero: FC<{ hero: HomeHero }> = ({ hero }) => {
                   type="button"
                   className={`${CONTROL_CLASS} shrink-0 md:ml-1`}
                   onClick={() => setUserPaused((paused) => !paused)}
-                  aria-label={userPaused ? "Tiếp tục tự chuyển khung" : "Tạm dừng tự chuyển khung"}
+                  aria-label={userPaused ? t("Tiếp tục tự chuyển khung") : t("Tạm dừng tự chuyển khung")}
                 >
                   {userPaused ? <Play className="w-4 h-4" aria-hidden="true" /> : <Pause className="w-4 h-4" aria-hidden="true" />}
                 </button>
@@ -354,7 +360,7 @@ export const Hero: FC<{ hero: HomeHero }> = ({ hero }) => {
             }}
           >
             <Volume2 className="w-4 h-4 text-[#F2C14E] flex-shrink-0" />
-            <span className="md:whitespace-nowrap">PHÁP THOẠI MỚI NHẤT</span>
+            <span className="md:whitespace-nowrap">{t("PHÁP THOẠI MỚI NHẤT")}</span>
           </Link>
 
           {/* 2. KHO ẢNH TƯ LIỆU */}
@@ -369,7 +375,7 @@ export const Hero: FC<{ hero: HomeHero }> = ({ hero }) => {
             }}
           >
             <Sparkles className="w-4 h-4 text-[#F2C14E] flex-shrink-0" />
-            <span className="md:whitespace-nowrap">KHO ẢNH TƯ LIỆU</span>
+            <span className="md:whitespace-nowrap">{t("KHO ẢNH TƯ LIỆU")}</span>
           </button>
 
           {/* 3. ẤN PHẨM PHẬT GIÁO */}
@@ -384,7 +390,7 @@ export const Hero: FC<{ hero: HomeHero }> = ({ hero }) => {
             }}
           >
             <BookOpen className="w-4 h-4 text-[#F2C14E] flex-shrink-0" />
-            <span className="md:whitespace-nowrap">ẤN PHẨM PHẬT GIÁO</span>
+            <span className="md:whitespace-nowrap">{t("ẤN PHẨM PHẬT GIÁO")}</span>
           </Link>
 
           {/* 4. ĐĂNG KÝ CỘNG TU */}
@@ -399,7 +405,7 @@ export const Hero: FC<{ hero: HomeHero }> = ({ hero }) => {
             }}
           >
             <Calendar className="w-4 h-4 text-[#F2C14E] flex-shrink-0" />
-            <span className="md:whitespace-nowrap">ĐĂNG KÝ CỘNG TU</span>
+            <span className="md:whitespace-nowrap">{t("ĐĂNG KÝ CỘNG TU")}</span>
           </Link>
 
           {/* 5. TÌM KIẾM & THAM VẤN */}
@@ -414,7 +420,7 @@ export const Hero: FC<{ hero: HomeHero }> = ({ hero }) => {
             }}
           >
             <Search className="w-4 h-4 text-[#F2C14E] flex-shrink-0" />
-            <span className="md:whitespace-nowrap">TÌM KIẾM &amp; THAM VẤN</span>
+            <span className="md:whitespace-nowrap">{t("TÌM KIẾM & THAM VẤN")}</span>
           </Link>
         </div>
       </div>

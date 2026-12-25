@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type ReactNode } from 'react';
 import dynamic from 'next/dynamic';
 import Header from '@/components/public/layout/Header';
 import Footer from '@/components/public/layout/Footer';
@@ -56,11 +56,13 @@ export default function AreaDetailClient({
   statues,
   artItems,
   areas,
+  after,
 }: {
   area: V3Area;
   statues: StatueItem[];
   artItems: StatueItem[];
   areas: V3Area[];
+  after?: ReactNode;
 }) {
   const slug = area.slug;
 
@@ -126,7 +128,8 @@ export default function AreaDetailClient({
   };
 
   return (
-    <div className="w-full min-h-screen bg-[#2c1c11] text-[#e3d2c1] font-sans relative selection:bg-[#f2cc8f] selection:text-black overflow-x-clip md:overflow-x-hidden">
+    // Điện thoại: pt-16 chừa đúng chiều cao đầu trang cố định, để thanh phụ đứng ngay dưới nó chứ không đè lên ảnh bìa.
+    <div className="w-full min-h-screen pt-16 md:pt-0 bg-[#2c1c11] text-[#e3d2c1] font-sans relative selection:bg-[#f2cc8f] selection:text-black overflow-x-clip md:overflow-x-hidden">
       {/* ── TOP STICKY SUBNAVBAR & SIDEBAR NAV ── */}
       <SubNavbar
         activeSection={activeSection}
@@ -266,6 +269,7 @@ export default function AreaDetailClient({
           <section id="khu-vuc-khac" className="max-w-4xl mx-auto px-4 scroll-mt-24">
             <OtherAreasSection currentSlug={area.slug} areas={areas} />
           </section>
+          {after ? <div className="max-w-5xl mx-auto px-4">{after}</div> : null}
         </main>
       </div>
     </div>

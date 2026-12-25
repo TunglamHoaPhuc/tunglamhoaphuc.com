@@ -133,3 +133,7 @@ src/data/backups/
 /dist/
 /data/snapshot/
 .dev.vars*
+
+# Dữ liệu mẫu tải từ release "snapshot-data" (docs/huong-dan-gui-ma.md)
+/data/snapshot/
+/snapshot.tar.gz

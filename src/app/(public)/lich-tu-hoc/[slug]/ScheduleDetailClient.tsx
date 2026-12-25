@@ -22,6 +22,7 @@ import {
   HeartHandshake,
 } from 'lucide-react';
 import { AddToCalendar } from '@/components/public/AddToCalendar';
+import { RegisterLink } from '@/components/public/RegisterLink';
 import { fitImage } from '@/utils/image';
 import { imageSrcSet } from '@/lib/tlhp-content/media';
 import { HeroBanner } from '@/components/tong-chi-tu-hoc/HeroBanner';
@@ -31,7 +32,7 @@ import type { ScheduleDetail } from '@/lib/schedule-detail';
 
 // Đầu trang, chân trang và thẻ <main> do bố cục (public)/layout.tsx vẽ: ở đây chỉ có nội dung.
 // Thời khóa và các bài gợi ý do máy chủ lấy từ D1 (page.tsx): không có thời khóa thì 404, không dựng trang từ slug.
-export default function ScheduleDetailClient({ eventInfo, smartRelatedArticles, extra, calendarEntry, calendarEnded }: { eventInfo: ScheduleDetail; smartRelatedArticles: HoangPhapArticle[]; extra?: ReactNode; /** `null`: khóa lễ thường kỳ, trang không nói ngày nào nên không có gì để thêm vào lịch. */ calendarEntry?: CalendarEntry | null; /** Buổi lễ đã kết thúc lúc máy chủ dựng trang. */ calendarEnded?: boolean }) {
+export default function ScheduleDetailClient({ eventInfo, smartRelatedArticles, extra, calendarEntry, calendarEnded, canRegister }: { eventInfo: ScheduleDetail; smartRelatedArticles: HoangPhapArticle[]; extra?: ReactNode; /** `null`: khóa lễ thường kỳ, trang không nói ngày nào nên không có gì để thêm vào lịch. */ calendarEntry?: CalendarEntry | null; /** Buổi lễ đã kết thúc lúc máy chủ dựng trang. */ calendarEnded?: boolean; /** Admin đang mở đăng ký cho buổi này (CK-01.1). */ canRegister?: boolean }) {
   const [copied, setCopied] = useState(false);
 
   const handleShare = () => {
@@ -89,6 +90,13 @@ export default function ScheduleDetailClient({ eventInfo, smartRelatedArticles, 
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Bảng Lịch</span>
               </Link>
+              {canRegister && calendarEntry && (
+                <RegisterLink
+                  entry={calendarEntry}
+                  ended={calendarEnded}
+                  className="px-4 py-2 min-h-11 sm:min-h-0 sm:px-3.5 sm:py-1.5 rounded-lg bg-[#F2C14E] hover:bg-[#FFDE59] border border-[#F2C14E] text-[#1A120B] text-sm sm:text-xs font-semibold flex items-center gap-1.5 transition-all shadow-sm"
+                />
+              )}
               {calendarEntry && (
                 <AddToCalendar
                   entry={calendarEntry}

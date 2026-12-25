@@ -5,6 +5,7 @@ import Header from "@/components/public/layout/Header";
 import Footer from "@/components/public/layout/Footer";
 import Hero from "@/features/home/components/Hero";
 import NewsSection from "@/features/home/components/NewsSection";
+import HomeSearch from "@/features/home/components/HomeSearch";
 import WelcomeSection from "@/features/home/components/WelcomeSection";
 import QuotesSection from "@/features/home/components/QuotesSection";
 import DharmaSection from "@/features/home/components/DharmaSection";
@@ -17,17 +18,18 @@ import type { HomeQuotes } from "@/lib/v3-home-quotes";
 import type { HomeWelcome } from "@/lib/v3-home-welcome";
 import type { PostItem } from "@/types/post";
 import { VerticalAnchorNav } from "@/components/common/VerticalAnchorNav";
+import { useLang, useT, type T } from "@/components/public/ngon-ngu/NgonNgu";
 import { WelcomeNoticeModal } from "@/components/public/modals/WelcomeNoticeModal";
 
 /** The anchors of the page; "Lời chào" and "Lời Thầy" are there only when the admin has content for them. */
-const homeSections = (hasWelcome: boolean, hasQuotes: boolean) => [
-  { id: "hero", label: "NƠI ĐỂ TRỞ VỀ" },
-  ...(hasWelcome ? [{ id: "loi-chao", label: "LỜI CHÀO" }] : []),
-  { id: "news", label: "TIN MỚI NHẤT" },
-  { id: "dharma", label: "DẤU ẤN HOẰNG PHÁP" },
+const homeSections = (t: T, hasWelcome: boolean, hasQuotes: boolean) => [
+  { id: "hero", label: t("NƠI ĐỂ TRỞ VỀ") },
+  ...(hasWelcome ? [{ id: "loi-chao", label: t("LỜI CHÀO") }] : []),
+  { id: "news", label: t("TIN MỚI NHẤT") },
+  { id: "dharma", label: t("DẤU ẤN HOẰNG PHÁP") },
   ...(hasQuotes ? [{ id: "loi-thay", label: "LỜI THẦY DẠY" }] : []),
-  { id: "calendar", label: "LỊCH TU HỌC" },
-  { id: "gallery", label: "KHU VỰC & BẢO TƯỢNG" },
+  { id: "calendar", label: t("LỊCH TU HỌC") },
+  { id: "gallery", label: t("KHU VỰC & BẢO TƯỢNG") },
 ];
 
 type HomeProps = {
@@ -42,13 +44,17 @@ type HomeProps = {
   quotes: HomeQuotes | null;
   /** Tin mới nhất đọc từ D1 ngay ở máy chủ; `null` thì khối tự hỏi API một lần. */
   news: HomeNewsItem[] | null;
+  /** Trợ lý hỏi đáp đang bật (admin): khối tìm kiếm có thêm nút "Hỏi trợ lý". */
+  assistant?: boolean;
 };
 
-const Home: FC<HomeProps> = ({ gallery, hero, dharma, welcome, quotes, news }) => {
+const Home: FC<HomeProps> = ({ gallery, hero, dharma, welcome, quotes, news, assistant = false }) => {
+  const t = useT();
+  const lang = useLang();
   const hasWelcome = !!welcome;
   const hasQuotes = !!quotes?.items.length;
   // Cùng một mảng giữa các lần dựng: VerticalAnchorNav gắn lại bộ nghe cuộn mỗi khi `sections` đổi danh tính.
-  const sections = useMemo(() => homeSections(hasWelcome, hasQuotes), [hasWelcome, hasQuotes]);
+  const sections = useMemo(() => homeSections(t, hasWelcome, hasQuotes), [t, hasWelcome, hasQuotes]);
   // Header chỉ cần biết đã cuộn quá 64 px hay chưa: state là boolean nên chỉ dựng lại khi qua ngưỡng, không phải ở mỗi sự kiện cuộn.
   const [scrolled, setScrolled] = useState<boolean>(false);
 
@@ -67,10 +73,11 @@ const Home: FC<HomeProps> = ({ gallery, hero, dharma, welcome, quotes, news }) =
       className="min-h-svh overflow-x-hidden relative font-sans text-[#e3d2c1] selection:bg-[#F2C14E] selection:text-black"
     >
       {/* ── THANH NEO DỌC SANG BÊN PHẢI MÀN HÌNH ── */}
-      <VerticalAnchorNav pageTitle="TRANG CHỦ" sections={sections} />
+      <VerticalAnchorNav pageTitle={t("TRANG CHỦ")} sections={sections} />
 
       {/* ── POPUP THÔNG BÁO LẦN ĐẦU MỞ WEB (V1.0.0) ── */}
-      <WelcomeNoticeModal />
+      {/* Thông báo là lời tiếng Việt của admin: bản dịch không hiện. */}
+      {lang ? null : <WelcomeNoticeModal />}
 
       <Header scrolled={scrolled} />
 
@@ -79,6 +86,10 @@ const Home: FC<HomeProps> = ({ gallery, hero, dharma, welcome, quotes, news }) =
         <section id="hero">
           <Hero hero={hero} />
         </section>
+
+        {/* Section 1a: Khối tìm kiếm tĩnh, mở /tim-kiem */}
+        {/* Tìm kiếm, kho ảnh và biểu mẫu đăng ký chỉ có tiếng Việt: bản dịch không hiện lối vào. */}
+        {lang ? null : <HomeSearch assistant={assistant} />}
 
         {/* Section 1b: Lời chào, số liệu và Phật lịch (admin: Trang chủ) */}
         <WelcomeSection welcome={welcome} />

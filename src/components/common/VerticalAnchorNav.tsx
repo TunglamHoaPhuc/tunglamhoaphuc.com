@@ -2,6 +2,7 @@
 
 import React, { FC, useCallback, useEffect, useState } from "react";
 import { fitImage } from "@/utils/image";
+import { useT } from "@/components/public/ngon-ngu/NgonNgu";
 
 export interface AnchorSection {
   id: string;
@@ -34,6 +35,7 @@ export const VerticalAnchorNav: FC<VerticalAnchorNavProps> = ({
   showAfterScroll = 400,
   className = "",
 }) => {
+  const t = useT();
   const [pastThreshold, setPastThreshold] = useState(false);
   const [internalActiveId, setInternalActiveId] = useState<string>(sections[0]?.id || "");
   const [imageFailed, setImageFailed] = useState(false);
@@ -149,7 +151,7 @@ export const VerticalAnchorNav: FC<VerticalAnchorNavProps> = ({
         {!imageFailed && logoUrl ? (
           <img
             src={fitImage(logoUrl, 160)}
-            alt="Biểu tượng"
+            alt={t("Biểu tượng")}
             className="h-8 w-auto object-contain mb-1.5 flex-shrink-0 drop-shadow-[0_0_6px_rgba(242,193,78,0.4)]"
             onError={() => setImageFailed(true)}
           />

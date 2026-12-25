@@ -9,6 +9,7 @@ import { SectionHeader } from '@/components/common/SectionHeader';
 import { PostCard } from '@/components/common/PostCard';
 import { SectionTransitionOverlay } from '@/components/common/SectionTransitionOverlay';
 import { PostItem } from '@/types/post';
+import { useLang, useT } from '@/components/public/ngon-ngu/NgonNgu';
 
 // ─── Bộ thẻ dự phòng: chỉ hiện khi máy chủ không đọc được bài nào từ D1 (không có số lượt xem để khỏi nói sai) ─────────────
 const INITIAL_TOP_POSTS: PostItem[] = [
@@ -172,11 +173,15 @@ interface DharmaSectionProps {
  *   + Hover nhẹ nhàng mới hiển thị mô tả, ngày đăng và lượt xem
  */
 const DharmaSection: FC<DharmaSectionProps> = ({ sectionRef, posts }) => {
+  const t = useT();
+  // Bộ thẻ dự phòng là chữ Việt viết sẵn: bản dịch không có bài nào thì không vẽ khối.
+  const translated = useLang() !== null;
   // Số lượt xem là của D1, đã có sẵn trong trang đầu tiên (không tải thêm từ trình duyệt).
-  const topPosts = (posts?.length ? posts : INITIAL_TOP_POSTS).slice(0, 5);
+  const topPosts = (posts?.length || translated ? (posts ?? []) : INITIAL_TOP_POSTS).slice(0, 5);
 
   const featuredPost = topPosts[0];
   const sidePosts = topPosts.slice(1, 5);
+  if (!featuredPost) return null;
 
   return (
     <section
@@ -190,8 +195,8 @@ const DharmaSection: FC<DharmaSectionProps> = ({ sectionRef, posts }) => {
       <div className="max-w-[1280px] mx-auto relative z-10">
         {/* ── Section Header (Tiêu đề font UTM Niagara) ── */}
         <SectionHeader
-          title="DẤU ẤN HOẰNG PHÁP"
-          subtitle="Những bài viết được quan tâm & theo dõi nhiều nhất"
+          title={t("DẤU ẤN HOẰNG PHÁP")}
+          subtitle={t("Những bài viết được quan tâm & theo dõi nhiều nhất")}
           iconUrl="/images/icons/icon-dau-an-hoang-phap-160.webp"
         />
 
@@ -222,7 +227,7 @@ const DharmaSection: FC<DharmaSectionProps> = ({ sectionRef, posts }) => {
             className="group inline-flex items-center gap-2.5 px-6 md:px-8 py-3.5 rounded-full border border-[#F2C14E]/50 bg-[#2A1D14]/90 text-[#F2C14E] hover:text-[#2A1D14] hover:bg-[#F2C14E] transition-all duration-300 shadow-lg hover:shadow-[0_0_24px_rgba(242,193,78,0.5)] font-semibold text-xs md:text-sm tracking-wider uppercase"
             style={{ fontFamily: "'UTM Avo', sans-serif" }}
           >
-            <span>Khám Phá Dòng Chảy Hoằng Pháp</span>
+            <span>{t("Khám Phá Dòng Chảy Hoằng Pháp")}</span>
             <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
           </Link>
         </div>
