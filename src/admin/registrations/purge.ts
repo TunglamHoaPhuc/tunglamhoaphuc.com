@@ -10,11 +10,14 @@ const CHUNK = 200;
 export async function purgeExpired(db: AdminDb, now: Date): Promise<{ removed: number }> {
 	const today = vietnamParts(now).date;
 	const { days } = await readConfig(db);
+	// Nobody signs up after the end of a course, so a row younger than the days promised means that the course has a wrong date (a past year typed by
+	// mistake): it stays until somebody corrects the date. The rows are in no backup.
 	const expired = `SELECT r.id FROM registration r JOIN calendar_event e ON e.id = r.event_id
-		WHERE date(MAX(e.end_date, e.start_date), '+' || MIN(COALESCE(r.retention_days, ?), ?) || ' days') < ?`;
+		WHERE date(MAX(e.end_date, e.start_date), '+' || MIN(COALESCE(r.retention_days, ?), ?) || ' days') < ?
+		AND date(r.created_at, '+7 hours') NOT BETWEEN date(?, '-' || MIN(COALESCE(r.retention_days, ?), ?) || ' days') AND ?`;
 	let removed = 0;
 	for (;;) {
-		const { results } = await db.prepare(`SELECT r.id, r.event_id FROM registration r WHERE r.id IN (${expired} LIMIT ${CHUNK})`).bind(days, days, today).all();
+		const { results } = await db.prepare(`SELECT r.id, r.event_id FROM registration r WHERE r.id IN (${expired} LIMIT ${CHUNK})`).bind(days, days, today, today, days, days, today).all();
 		if (!results.length) break;
 		const ids = JSON.stringify(results.map((row) => num(row.id)));
 		const events = [...new Set(results.map((row) => text(row.event_id)))];
