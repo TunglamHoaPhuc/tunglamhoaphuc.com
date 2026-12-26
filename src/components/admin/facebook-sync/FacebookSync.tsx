@@ -62,7 +62,8 @@ export function FacebookSync() {
 	const [switching, setSwitching] = useState(false);
 	const [notice, setNotice] = useState("");
 	const [error, setError] = useState("");
-	const [savedVersion, setSavedVersion] = useState(0);
+	/** The version this page saved; null until it saves one (the settings nobody has saved are version 0). */
+	const [savedVersion, setSavedVersion] = useState<number | null>(null);
 	/** Goes up when the list of posts may have changed. */
 	const [round, setRound] = useState(0);
 	const [pictures, setPictures] = useState<{ done: number; all: number } | null>(null);
@@ -259,7 +260,7 @@ export function FacebookSync() {
 			</section>
 
 			{/* Rebuilt when somebody else's change arrives, so the form never sends an old version over it. */}
-			<FacebookSettings key={config.version} config={config} autoByName={data.autoByName} canEdit={can("facebookSync", "update")} onChanged={setTyping} saved={savedVersion === config.version} onSaved={async () => setSavedVersion((await load())?.config.version ?? 0)} />
+			<FacebookSettings key={config.version} config={config} autoByName={data.autoByName} canEdit={can("facebookSync", "update")} onChanged={setTyping} saved={savedVersion === config.version} onSaved={async () => setSavedVersion((await load())?.config.version ?? null)} />
 		</div>
 	);
 }

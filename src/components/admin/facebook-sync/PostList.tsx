@@ -64,6 +64,8 @@ function Post({ row }: { row: PostRow }) {
 	const { can } = useAdmin();
 	const status = STATUS[row.status];
 	const { post } = row;
+	/** Always https and Facebook's own: parsePosts keeps no other address. */
+	const publicHref = row.permalink;
 	return (
 		<li className="tq-fb-row">
 			{row.coverUrl ? <img className="tq-fb-cover" src={row.coverUrl} alt="" width={128} height={72} loading="lazy" /> : null}
@@ -86,8 +88,8 @@ function Post({ row }: { row: PostRow }) {
 					) : post?.gone ? (
 						<span className="tq-muted">Bài đã bị xóa. Đồng bộ không tạo lại.</span>
 					) : null}
-					{row.permalink ? (
-						<a href={row.permalink} target="_blank" rel="noopener noreferrer" aria-label={`Xem “${row.title}” trên Facebook (mở thẻ mới)`}>
+					{publicHref ? (
+						<a href={publicHref} target="_blank" rel="noopener noreferrer" aria-label={`Xem “${row.title}” trên Facebook (mở thẻ mới)`}>
 							Xem trên Facebook
 						</a>
 					) : null}
