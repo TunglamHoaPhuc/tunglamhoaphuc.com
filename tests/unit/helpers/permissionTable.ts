@@ -184,6 +184,10 @@ POST tri-tue/preview-token | pageTriTue.update
 PUT tri-tue/:block | pageTriTue.update
 POST tri-tue/:block/publish | pageTriTue.publish
 DELETE tri-tue/:block/draft | pageTriTue.update
+GET kho-anh | pageKhoAnh.view
+PUT kho-anh/:block | pageKhoAnh.update
+POST kho-anh/:block/publish | pageKhoAnh.publish
+DELETE kho-anh/:block/draft | pageKhoAnh.update
 GET series | series.view
 GET series/options | posts.view
 POST series | series.create
@@ -316,7 +320,7 @@ export const DOCS_GRANTS: Record<string, Record<string, string>> = {
 		registrations: EVERY,
 		youtubeSync: EVERY,
 		books: EVERY,
-		posts: EVERY, postGallery: EVERY, teachings: EVERY, pages: EVERY, categories: EVERY, menus: EVERY, media: EVERY, home: EVERY, pageTriTue: EVERY, series: EVERY, quoteImages: EVERY, quotes: EVERY, events: EVERY, statues: EVERY, areas: EVERY,
+		posts: EVERY, postGallery: EVERY, teachings: EVERY, pages: EVERY, categories: EVERY, menus: EVERY, media: EVERY, home: EVERY, pageTriTue: EVERY, pageKhoAnh: EVERY, series: EVERY, quoteImages: EVERY, quotes: EVERY, events: EVERY, statues: EVERY, areas: EVERY,
 		seo: EVERY, redirects: EVERY, settings: EVERY, users: EVERY, roles: EVERY, audit: "view", trash: EVERY, backup: EVERY, dashboard: "view",
 	},
 	"role-admin": {
@@ -327,7 +331,7 @@ export const DOCS_GRANTS: Record<string, Record<string, string>> = {
 		registrations: EVERY,
 		youtubeSync: "view,create,update",
 		books: EVERY,
-		posts: EVERY, postGallery: "view,update", teachings: EVERY, pages: EVERY, categories: EVERY, menus: EVERY, media: EVERY, home: EVERY, pageTriTue: EVERY, series: EVERY, quoteImages: EVERY, quotes: EVERY, events: EVERY, statues: EVERY, areas: EVERY,
+		posts: EVERY, postGallery: "view,update", teachings: EVERY, pages: EVERY, categories: EVERY, menus: EVERY, media: EVERY, home: EVERY, pageTriTue: EVERY, pageKhoAnh: EVERY, series: EVERY, quoteImages: EVERY, quotes: EVERY, events: EVERY, statues: EVERY, areas: EVERY,
 		seo: EVERY, redirects: EVERY, settings: "view,update", users: "view,create,update", roles: "view", audit: "view", trash: EVERY, dashboard: "view",
 	},
 	"role-editor": {
@@ -337,7 +341,7 @@ export const DOCS_GRANTS: Record<string, Record<string, string>> = {
 		youtubeSync: "view,create,update",
 		books: EVERY,
 		posts: EVERY, postGallery: "view,update", teachings: EVERY, pages: EVERY, categories: "view,create,update", menus: "view,create,update", media: "view,create,update,delete",
-		home: "view,update,publish", pageTriTue: "view,update,publish", series: "view,create,update,delete", quoteImages: "view,create,update,delete", quotes: "view,update,publish", events: EVERY, statues: EVERY, areas: EVERY, seo: "view,update", redirects: "view,update",
+		home: "view,update,publish", pageTriTue: "view,update,publish", pageKhoAnh: "view,update,publish", series: "view,create,update,delete", quoteImages: "view,create,update,delete", quotes: "view,update,publish", events: EVERY, statues: EVERY, areas: EVERY, seo: "view,update", redirects: "view,update",
 		trash: "view,update", dashboard: "view",
 	},
 	"role-author": {
@@ -347,7 +351,7 @@ export const DOCS_GRANTS: Record<string, Record<string, string>> = {
 		youtubeSync: "view",
 		books: "view",
 		posts: "view,create,update:own,delete:own", postGallery: "view,update", teachings: "view,create,update:own,delete:own", pages: "view,create,update:own,delete:own",
-		categories: "view", menus: "view", media: "view,create,update:own", home: "view", pageTriTue: "view", series: "view", quoteImages: "view", quotes: "view", events: "view", statues: "view", areas: "view",
+		categories: "view", menus: "view", media: "view,create,update:own", home: "view", pageTriTue: "view", pageKhoAnh: "view", series: "view", quoteImages: "view", quotes: "view", events: "view", statues: "view", areas: "view",
 		trash: "view:own", dashboard: "view",
 	},
 };
