@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import VanHoaScrollytelling from "@/components/van-hoa-viet-nam/VanHoaScrollytelling";
 import { vhShareImage } from "@/components/van-hoa-viet-nam/image";
+import { Hreflang } from "@/lib/ngon-ngu/seo";
+
+// Thẻ hreflang đọc các ngôn ngữ đang mở, nên trang phải làm mới như mọi trang có bản dịch.
+export const revalidate = 60;
 
 // Ảnh minh họa của khung đầu, qua kho ảnh của web và co về rộng 1200 (không trỏ thẳng ảnh gốc nặng).
 const OG_IMAGE = vhShareImage(
@@ -33,5 +37,10 @@ export const metadata: Metadata = {
 };
 
 export default function VanHoaVietNamPage() {
-	return <VanHoaScrollytelling />;
+	return (
+		<>
+			<Hreflang path="/van-hoa-viet-nam" />
+			<VanHoaScrollytelling />
+		</>
+	);
 }
