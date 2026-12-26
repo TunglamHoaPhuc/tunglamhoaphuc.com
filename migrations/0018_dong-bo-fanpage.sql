@@ -38,10 +38,9 @@ CREATE TABLE `facebook_run` (
 -- Khóa lượt chạy: mỗi lúc chỉ có một dòng 'running'; quá expires_at thì lượt sau được thu lại khóa.
 CREATE UNIQUE INDEX `facebook_run_one` ON `facebook_run` (`status`) WHERE `status` = 'running';--> statement-breakpoint
 CREATE INDEX `facebook_run_started` ON `facebook_run` (`started_at`);--> statement-breakpoint
--- The sample roles that are in the database get the new module at the level they have for "Đồng bộ YouTube" (migration 0014). A role somebody
--- made gets nothing: the owner grants it on the screen Vai trò. Rows only added; running it twice changes nothing.
+-- The sample roles that are in the database get the new module at the level they have at this moment for "Đồng bộ YouTube": a right the owner
+-- took away there is not given here. A role somebody made gets nothing: the owner grants it on the screen Vai trò. Rows only added; running it
+-- twice changes nothing.
 INSERT OR IGNORE INTO `role_permission` (`role_id`, `module`, `action`, `scope`)
-SELECT `role`.`id`, 'facebookSync', `a`.`value`, 'all' FROM `role` JOIN json_each('["view","create","update","delete","publish"]') AS `a`
-	WHERE `role`.`id` = 'role-super-admin'
-		OR (`role`.`id` IN ('role-admin', 'role-editor') AND `a`.`value` IN ('view', 'create', 'update'))
-		OR (`role`.`id` = 'role-author' AND `a`.`value` = 'view');
+SELECT `role_id`, 'facebookSync', `action`, `scope` FROM `role_permission`
+	WHERE `module` = 'youtubeSync' AND `role_id` IN ('role-super-admin', 'role-admin', 'role-editor', 'role-author');

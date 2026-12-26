@@ -129,6 +129,19 @@ describe("a run", () => {
 		expect(rows(w, "SELECT 1 FROM facebook_post WHERE gallery_pending = 1")).toEqual([]);
 	});
 
+	it("keeps the photos waiting when the person of the next run may not touch galleries", async () => {
+		const { w, run } = await start([POSTS[0]]);
+		await run();
+		w.raw.exec("UPDATE facebook_post SET gallery_pending = 1; UPDATE post SET album_id = NULL, gallery_count = 0, version = 1 WHERE id <> 'post-1060'; DELETE FROM revision WHERE entity_type = 'post' AND version = 2");
+		const { ctx, by } = await actor(w);
+		const permissions = new Map(by.permissions as Map<string, unknown>);
+		permissions.delete("postGallery.update");
+		await runSync(ctx, { ...by, permissions } as Authed, w.deps.media, "manual");
+		expect(rows(w, "SELECT 1 FROM facebook_post WHERE gallery_pending = 1")).toHaveLength(1);
+		await run();
+		expect(drafts(w)[0].gallery_count).toBe(3);
+	});
+
 	it("loses the whole batch, the draft included, when the post got its row at the last moment", async () => {
 		const { w, facebook, run } = await start([POSTS[2]]);
 		facebook.before = (url) => {
@@ -152,11 +165,12 @@ describe("a run", () => {
 		expect(drafts(w)[0]).toMatchObject({ gallery_count: 2 });
 		expect((await list("error"))[0].imageError).toContain("Thiếu 1 ảnh");
 		facebook.before = null;
-		w.raw.exec("DELETE FROM facebook_post");
+		// One of the two photos kept is a person's own upload; the other was left by a run that was cut off.
+		w.raw.exec("DELETE FROM facebook_post; UPDATE media SET original_filename = 'anh-cua-toi.jpg' WHERE id = (SELECT MAX(id) FROM media WHERE original_filename LIKE 'le-vu-lan%')");
 		expect((await run()).data).toMatchObject({ created: 1 });
 		expect(drafts(w)[1].thumbnail_media_id).toBe(drafts(w)[0].thumbnail_media_id);
-		// Only the one photo that is new is this sync's to compress.
-		expect((await state()).pictures).toHaveLength(1);
+		// The new one and the one left behind are this sync's to compress, never the person's.
+		expect((await state()).pictures).toHaveLength(2);
 	});
 
 	it("tries a post that failed again, and never keeps a new one waiting for it", async () => {

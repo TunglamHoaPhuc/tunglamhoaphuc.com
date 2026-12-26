@@ -177,20 +177,23 @@ async function work(run: Run, config: SyncConfig): Promise<void> {
 
 	const fresh: FacebookPost[] = [];
 	const failed: FacebookPost[] = [];
-	for (const post of await readPosts(run, config)) {
-		const known = await ctx.db.prepare("SELECT status FROM facebook_post WHERE fb_id = ?").bind(post.id).first();
-		if (!known) fresh.push(post);
-		else if (text(known.status) === "error") failed.push(post);
+	const posts = await readPosts(run, config);
+	// One query for all of them: a run has a limited number of queries on D1.
+	const { results } = await ctx.db.prepare("SELECT fb_id, status FROM facebook_post WHERE fb_id IN (SELECT value FROM json_each(?))").bind(JSON.stringify(posts.map((post) => post.id))).all();
+	const known = new Map(results.map((row) => [text(row.fb_id), text(row.status)]));
+	for (const post of posts) {
+		if (!known.has(post.id)) fresh.push(post);
+		else if (known.get(post.id) === "error") failed.push(post);
 		else counts.existing++;
 	}
 	// The oldest first, so the newest post ends at the top of the list of drafts. Those that failed before come last: they never keep a new one waiting.
 	const byDate = (a: FacebookPost, b: FacebookPost) => (a.publishedAt ?? "").localeCompare(b.publishedAt ?? "");
 	for (const post of [...fresh.sort(byDate), ...failed.sort(byDate)]) {
-		await goOn(run);
 		if (counts.created + counts.failed >= MAX_DRAFTS) {
 			run.left++;
 			continue;
 		}
+		await goOn(run);
 		const holder = await postHolding(ctx.db, post);
 		if (holder) {
 			counts.existing++;
@@ -243,15 +246,20 @@ async function storePictures(run: Run, post: FacebookPost, title: string): Promi
 	const month = vietnamMonth(post.publishedAt ? new Date(post.publishedAt) : ctx.now());
 	for (const [index, address] of wanted.entries()) {
 		await goOn(run);
+		let name = "";
 		try {
 			const { bytes, ext } = await fetchPicture(address);
-			const name = `${slugify(title, 50) || "fanpage"}-${index + 1}.${ext}`;
+			name = `${slugify(title, 50) || "fanpage"}-${index + 1}.${ext}`;
 			pictures.push({ id: (await uploadMedia(ctx, by, media, { bytes, filename: name, alt: title, title: title.slice(0, 200), photoMonth: month })).id, isNew: true });
 		} catch (error) {
-			// The library has this very file already: its copy is used, and left as it is.
+			// The library has this very file already: its copy is used, and left as it is. Unless a run that was cut off put it there: the same file
+			// under the very name this post gives it. Then it is still this sync's to compress.
 			const same = error instanceof ApiError && error.code === "duplicate" ? error.fields?.id : undefined;
 			if (!same) errors.push(friendly(error, run.token, "Không lưu được ảnh vào thư viện."));
-			else if (!pictures.some((picture) => picture.id === same)) pictures.push({ id: same, isNew: false });
+			else if (!pictures.some((picture) => picture.id === same)) {
+				const ours = await ctx.db.prepare("SELECT 1 AS n FROM media WHERE id = ? AND version = 1 AND original_filename = ?").bind(same, name).first();
+				pictures.push({ id: same, isNew: Boolean(ours) });
+			}
 		}
 	}
 	const said = [
@@ -316,7 +324,9 @@ async function finishGalleries({ ctx, by, notes, token }: Run, only?: string): P
 			await saveGallery({ ...ctx, db: withStatements(ctx.db, [done("")]) }, by, text(row.p_id), { version: num(row.version) || 1, items }, { summary: `Ảnh từ Fanpage (${items.length} ảnh)` });
 		} catch (error) {
 			const said = friendly(error, token, "Chưa đưa được ảnh vào thư viện ảnh của bài. Lượt sau sẽ thử lại.");
-			if (error instanceof ApiError) await done(`Chưa đưa được ảnh vào thư viện ảnh của bài: ${said}`).run();
+			// This person may not touch galleries: the photos wait for a run by somebody who may.
+			if (error instanceof ApiError && error.status === 403) notes.push(`Chưa đưa được ảnh vào thư viện ảnh của bài: ${said}`);
+			else if (error instanceof ApiError) await done(`Chưa đưa được ảnh vào thư viện ảnh của bài: ${said}`).run();
 			else notes.push(said);
 		}
 	}

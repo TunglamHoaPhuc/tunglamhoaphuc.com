@@ -18,14 +18,24 @@ describe("migration 0018", () => {
 		expect(sql.replace(/^--.*$/gm, "")).not.toMatch(/\b(ALTER|DROP|DELETE\s+FROM|UPDATE\s+`?\w+`?\s+SET)\b/i);
 	});
 
-	it("gives the sample roles what the catalogue gives them, a role somebody made nothing, and may run twice for the rights", () => {
+	it("gives the sample roles what they have for YouTube, a role somebody made nothing, and may run twice for the rights", () => {
 		const db = before();
 		for (const id of [...SYSTEM_ROLES.map((role) => role.id), "role-custom"]) db.prepare("INSERT INTO role (id, name) VALUES (?, ?)").run(id, id);
+		const give = db.prepare("INSERT INTO role_permission (role_id, module, action, scope) VALUES (?, 'youtubeSync', ?, 'all')");
+		for (const role of SYSTEM_ROLES) for (const key of role.grants.keys()) if (key.startsWith("youtubeSync.")) give.run(role.id, key.split(".")[1]);
+		give.run("role-custom", "view");
 		db.exec(sql);
 		db.exec(sql.slice(sql.indexOf("INSERT OR IGNORE INTO `role_permission`")));
 		for (const role of SYSTEM_ROLES) expect(grants(db, role.id, "facebookSync")).toEqual([...role.grants.keys()].filter((key) => key.startsWith("facebookSync.")).map((key) => key.split(".")[1]).sort());
 		expect(grants(db, "role-custom", "facebookSync")).toEqual([]);
 		expect(db.prepare("PRAGMA foreign_key_check").all()).toEqual([]);
+	});
+
+	it("does not give back what the owner took from a sample role", () => {
+		const db = before();
+		db.exec("INSERT INTO role (id, name) VALUES ('role-editor', 'Editor'); INSERT INTO role_permission (role_id, module, action, scope) VALUES ('role-editor', 'youtubeSync', 'view', 'all')");
+		db.exec(sql);
+		expect(grants(db, "role-editor", "facebookSync")).toEqual(["view"]);
 	});
 
 	it("lets one run be running, and any number be finished", () => {
