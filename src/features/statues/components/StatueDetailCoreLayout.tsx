@@ -397,7 +397,7 @@ export const StatueDetailCoreLayout: FC<StatueDetailCoreLayoutProps> = ({ statue
 
               <div
                 className={`relative z-10 text-sm text-[#FFE5A3] leading-relaxed text-left sm:text-justify space-y-4 ${
-                  expandedSummary ? "" : "line-clamp-6"
+                  expandedSummary ? "" : "max-h-[9.25rem] overflow-hidden [mask-image:linear-gradient(to_bottom,#000_6.75rem,transparent_9.25rem)]"
                 }`}
                 style={{ fontFamily: "'UTM Avo', sans-serif" }}
               >
