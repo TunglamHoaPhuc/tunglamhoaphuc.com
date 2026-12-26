@@ -54,7 +54,7 @@ export const missingTable = (error: unknown): boolean => /no such table: faceboo
 export const notReady = () => new ApiError(503, "not_ready", "Cơ sở dữ liệu chưa có bảng của phần đồng bộ Fanpage (migration 0018). Hãy báo người vận hành.");
 
 /** One run and what it works with. */
-type Run = { ctx: AuthContext; by: Authed; media: MediaStore | undefined; id: string; counts: Counts; /** What went wrong on the way. */ notes: string[]; /** Posts left for the next run. */ left: number; token: string };
+type Run = { ctx: AuthContext; by: Authed; media: MediaStore | undefined; id: string; counts: Counts; /** What went wrong on the way. */ notes: string[]; /** Posts left for the next run. */ left: number; /** Drafts made without all their photos. */ bare: number; token: string };
 
 function friendly(error: unknown, token = "", otherwise = "Có lỗi ở máy chủ khi tạo bản nháp. Lượt sau sẽ thử lại."): string {
 	if (error instanceof FacebookError || error instanceof ApiError) return maskToken(error.message, token);
@@ -89,16 +89,17 @@ export async function runSync(ctx: AuthContext, by: Authed, media: MediaStore | 
 	if (!isReady(config)) throw new ApiError(409, "no_token", NO_TOKEN);
 	if (!config.enabled) throw new ApiError(409, "sync_off", STOPPED);
 	if (!can(by.permissions, "posts", "create")) throw new ApiError(403, "forbidden", "Đồng bộ tạo bài nháp, nên cần cả quyền tạo Bài viết.");
-	const run: Run = { ctx, by, media, id: await openRun(ctx, by, mode), counts: { scanned: 0, found: 0, created: 0, existing: 0, failed: 0 }, notes: [], left: 0, token: "" };
+	const run: Run = { ctx, by, media, id: await openRun(ctx, by, mode), counts: { scanned: 0, found: 0, created: 0, existing: 0, failed: 0 }, notes: [], left: 0, bare: 0, token: "" };
 	const { counts } = run;
 	let status: RunStatus;
 	let message: string;
 	let reason = "";
 	try {
 		await work(run, config);
-		status = counts.failed || run.notes.length ? "partial" : "ok";
+		status = counts.failed || run.bare || run.notes.length ? "partial" : "ok";
 		message = [
 			...(counts.failed ? [`${counts.failed} bài chưa tạo được bản nháp, xem lỗi ở từng bài. Lượt sau sẽ thử lại.`] : []),
+			...(run.bare ? [`${run.bare} bản nháp thiếu ảnh, xem ở từng bài rồi thêm ảnh trong bài.`] : []),
 			...run.notes,
 			...(run.left ? [`Còn ${run.left} bài có #web, lượt sau lấy tiếp.`] : []),
 		].join(" ");
@@ -210,7 +211,7 @@ async function work(run: Run, config: SyncConfig): Promise<void> {
 
 /** The post (in the trash too: somebody put it there on purpose) whose text links to this very post of the Page. */
 async function postHolding(db: AdminDb, post: FacebookPost): Promise<string | null> {
-	const row = await db.prepare("SELECT id FROM post WHERE instr(content_html, ?1) > 0 ORDER BY deleted_at IS NOT NULL, created_at LIMIT 1").bind(post.permalink).first();
+	const row = await db.prepare("SELECT id FROM post WHERE instr(replace(content_html, '&amp;', '&'), ?1) > 0 ORDER BY deleted_at IS NOT NULL, created_at LIMIT 1").bind(post.permalink).first();
 	return row ? text(row.id) : null;
 }
 
@@ -230,11 +231,11 @@ async function note({ ctx, id }: Run, post: FacebookPost, what: { status: "exist
 }
 
 /** The photos in the library, by the same way a picture is uploaded; the browser makes them WebP with the smaller copies after the run (src/components/admin/youtube-sync/covers.ts). */
-async function storePictures(run: Run, post: FacebookPost, title: string): Promise<{ pictures: StoredPicture[]; error: string }> {
+async function storePictures(run: Run, post: FacebookPost, title: string): Promise<{ pictures: StoredPicture[]; error: string; missing: boolean }> {
 	const { ctx, by, media } = run;
-	if (!post.images.length) return { pictures: [], error: "" };
-	if (!media) return { pictures: [], error: "Kho ảnh chưa được cấu hình trên máy chủ này." };
-	if (!can(by.permissions, "media", "create")) return { pictures: [], error: "Tài khoản chạy đồng bộ không có quyền tải ảnh lên thư viện." };
+	if (!post.images.length) return { pictures: [], error: "", missing: false };
+	if (!media) return { pictures: [], error: "Kho ảnh chưa được cấu hình trên máy chủ này.", missing: true };
+	if (!can(by.permissions, "media", "create")) return { pictures: [], error: "Tài khoản chạy đồng bộ không có quyền tải ảnh lên thư viện.", missing: true };
 	// Without the right to a post's gallery there is only room for the cover.
 	const wanted = post.images.slice(0, can(by.permissions, "postGallery", "update") ? MAX_IMAGES : 1);
 	const pictures: StoredPicture[] = [];
@@ -257,14 +258,14 @@ async function storePictures(run: Run, post: FacebookPost, title: string): Promi
 		errors.length ? `Thiếu ${errors.length} ảnh. ${[...new Set(errors)].slice(0, 2).join(" ")}` : "",
 		post.images.length > wanted.length ? `Bài có ${post.images.length} ảnh, chỉ lấy ${wanted.length} ảnh đầu.` : "",
 	];
-	return { pictures, error: said.filter(Boolean).join(" ") };
+	return { pictures, error: said.filter(Boolean).join(" "), missing: errors.length > 0 };
 }
 
 /** False when another run made the draft in the meantime. */
 async function makeDraft(run: Run, post: FacebookPost): Promise<boolean> {
 	const { ctx, by } = run;
 	const draft = draftOf(post);
-	const { pictures, error: imageError } = await storePictures(run, post, draft.title);
+	const { pictures, error: imageError, missing } = await storePictures(run, post, draft.title);
 	// Fetching the photos took a while: ask once more before anything is made.
 	await goOn(run);
 	const now = ctx.now().toISOString();
@@ -292,6 +293,7 @@ async function makeDraft(run: Run, post: FacebookPost): Promise<boolean> {
 		if (/UNIQUE constraint failed: facebook_post/i.test(error instanceof Error ? error.message : "")) return false;
 		throw error;
 	}
+	if (missing) run.bare++;
 	if (pictures.length > 1) await finishGalleries(run, post.id);
 	return true;
 }

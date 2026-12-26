@@ -148,7 +148,7 @@ describe("a run", () => {
 	it("keeps the draft when a photo cannot be had, and says so; uses the library's own copy when it has the file", async () => {
 		const { w, facebook, run, list, state } = await start([POSTS[0]]);
 		facebook.before = (url) => (url.pathname.includes("/3_1") ? new Response("", { status: 403 }) : undefined);
-		expect((await run()).data).toMatchObject({ created: 1 });
+		expect((await run()).data).toMatchObject({ status: "partial", created: 1, message: expect.stringContaining("1 bản nháp thiếu ảnh") });
 		expect(drafts(w)[0]).toMatchObject({ gallery_count: 2 });
 		expect((await list("error"))[0].imageError).toContain("Thiếu 1 ảnh");
 		facebook.before = null;

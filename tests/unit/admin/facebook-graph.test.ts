@@ -88,6 +88,15 @@ describe("pictures", () => {
 		await expect(fetchPicture(address)).rejects.toThrow(/không thuộc máy chủ ảnh/);
 		expect(facebook.asked).toEqual([]);
 	});
+	it("asks again for a picture that did not come", async () => {
+		const facebook = fakeFacebook();
+		let times = 0;
+		facebook.before = () => {
+			if (!times++) throw new TypeError("fetch failed");
+		};
+		expect((await fetchPicture("https://scontent.xx.fbcdn.net/a.jpg")).ext).toBe("png");
+		expect(facebook.asked).toHaveLength(2);
+	});
 	it("looks at the bytes, not the name, follows no redirect, reads no giant, and is not sent the token", async () => {
 		const facebook = fakeFacebook();
 		const address = "https://scontent.xx.fbcdn.net/a.jpg";

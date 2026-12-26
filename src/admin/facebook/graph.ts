@@ -6,6 +6,8 @@
 //   fields       https://developers.facebook.com/docs/graph-api/reference/post/ (message, created_time, permalink_url)
 //   photos       https://developers.facebook.com/docs/graph-api/reference/story-attachment/ (media_type, media, subattachments)
 //   errors       https://developers.facebook.com/docs/graph-api/guides/error-handling/ (190 token; 10 and 200-299 permission)
+//   the header   https://developers.facebook.com/documentation/business-messaging/messenger-platform/marketing-messages-on-messenger/grow-marketing-messages-audience
+//                ("Authorization: Bearer" with a Page token)
 // The token goes in the Authorization header, never in an address: addresses end up in logs. Facebook's own words are not passed on (they may
 // hold the token); the screen gets ours, with the code.
 import { MAX_IMAGE_BYTES, sniffImage } from "../media/files";
@@ -118,17 +120,20 @@ async function postsOnce(pageId: string, token: string, after: string | null): P
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** One page of the Page's published posts, the newest first. Asked three times at most, and only when Facebook itself faltered. */
-export async function fetchPosts(pageId: string, token: string, after: string | null): Promise<PostsPage> {
+/** Asked three times at most, and only when Facebook itself faltered. */
+async function patiently<T>(ask: () => Promise<T>): Promise<T> {
 	for (let attempt = 1; ; attempt++) {
 		try {
-			return await postsOnce(pageId, token, after);
+			return await ask();
 		} catch (error) {
 			if (!(error instanceof FacebookError) || error.kind !== "retry" || attempt >= 3) throw error;
 			await wait(RETRY_WAIT_MS * attempt);
 		}
 	}
 }
+
+/** One page of the Page's published posts, the newest first. */
+export const fetchPosts = (pageId: string, token: string, after: string | null): Promise<PostsPage> => patiently(() => postsOnce(pageId, token, after));
 
 /** Facebook's picture servers only (scontent-….fbcdn.net), over https, no port and no name in front. */
 export function pictureUrl(address: string): URL | null {
@@ -144,7 +149,7 @@ export function pictureUrl(address: string): URL | null {
 export async function fetchPicture(address: string): Promise<{ bytes: Uint8Array; ext: string }> {
 	const url = pictureUrl(address);
 	if (!url) throw new FacebookError("Địa chỉ ảnh không thuộc máy chủ ảnh của Facebook nên hệ thống không tải.");
-	const { status, bytes } = await get(url, MAX_PICTURE_BYTES);
+	const { status, bytes } = await patiently(() => get(url, MAX_PICTURE_BYTES));
 	if (status !== 200) throw new FacebookError(`Facebook không trả ảnh (mã lỗi ${status}).`);
 	const kind = sniffImage(bytes);
 	if (!kind) throw new FacebookError("Tệp ảnh Facebook gửi về không đọc được.");

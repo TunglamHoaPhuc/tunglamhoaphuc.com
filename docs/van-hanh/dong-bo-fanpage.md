@@ -8,6 +8,7 @@ Màn: **Nội dung › Đồng bộ Fanpage** (`/quan-tri/dong-bo-fanpage`). Tí
 - Mỗi bài thành một **bản nháp** trong Dòng Chảy Hoằng Pháp, chưa có chuyên mục. Biên tập viên mở bài, chọn chuyên mục, sửa tiêu đề rồi mới xuất bản.
 - Tiêu đề là dòng đầu của bài. Ảnh vào Thư viện Media: ảnh đầu làm ảnh bìa, bài nhiều ảnh thì vào thư viện ảnh của bài, tối đa 20 ảnh.
 - Mỗi lượt tạo tối đa 5 bản nháp; còn lại lượt sau lấy tiếp. Bài đã lấy không lấy lại, kể cả khi bản nháp đã bị xóa.
+- Ảnh tải lỗi vẫn có bản nháp. Lượt chạy ghi "Xong, có lỗi", bài đó nằm trong mục "Có lỗi"; thêm ảnh bằng tay trong bài, lượt sau không tải lại.
 - Không lấy video, ảnh của liên kết được chia sẻ và bình luận.
 - Máy chủ không nén được ảnh. Trình duyệt của người bấm "Đồng bộ ngay" nén ảnh sang WebP ngay sau lượt chạy, nên giữ trang mở tới khi xong. Sau lượt tự động, mở màn này rồi bấm "Nén … ảnh sang WebP".
 
