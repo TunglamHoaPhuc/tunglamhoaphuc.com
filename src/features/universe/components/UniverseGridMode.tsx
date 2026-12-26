@@ -7,6 +7,7 @@ import { Map as MapIcon, LayoutGrid } from "lucide-react";
 import type { V3Area } from "@/lib/v3-data";
 import { CategoryFilter, SortOption } from "@/components/common/CategoryFilter";
 import { CARD_WIDTHS, fitProps } from '@/features/universe/image-props';
+import { useLang, useT } from "@/components/public/ngon-ngu/NgonNgu";
 
 interface UniverseGridModeProps {
   /** Các khu vực đang hiển thị (D1), theo thứ tự biên tập. */
@@ -22,13 +23,6 @@ function toSentenceCase(str?: string): string {
   return lower.charAt(0).toUpperCase() + lower.slice(1);
 }
 
-
-const SORT_OPTIONS: SortOption[] = [
-  { id: "newest", label: "Mới nhất" },
-  { id: "oldest", label: "Cũ nhất" },
-  { id: "a-z", label: "Từ A đến Z" },
-  { id: "z-a", label: "Từ Z đến A" },
-];
 
 export function formatTitleWithSmartPairs(title: string): React.ReactNode {
   if (!title) return '';
@@ -62,11 +56,13 @@ const EAGER_CARDS = 2;
 
 const UniverseAreaCard = React.memo(({ area, eager = false }: UniverseAreaCardProps) => {
   const displayTitle = formatTitleWithSmartPairs(area.name);
+  const vi = useLang() ? "vi" : undefined;
 
   return (
     <Link
       prefetch={false}
       href={`/vu-tru-phat-giao/${area.slug}`}
+      lang={vi}
       className="group relative rounded-xl overflow-hidden border border-[#F2C14E]/30 bg-[#25170E] hover:border-[#F2C14E] transition-all duration-300 shadow-xl flex flex-col h-full hover:-translate-y-1 transform-gpu will-change-transform"
     >
       {/* 1. THUMBNAIL IMAGE FRAME (aspect-[1.618/1] Golden Ratio) */}
@@ -123,6 +119,14 @@ const UniverseAreaCard = React.memo(({ area, eager = false }: UniverseAreaCardPr
 UniverseAreaCard.displayName = "UniverseAreaCard";
 
 export const UniverseGridMode: FC<UniverseGridModeProps> = ({ areas, viewMode, onToggleViewMode }) => {
+  const t = useT();
+  const vi = useLang() ? "vi" : undefined;
+  const sortOptions: SortOption[] = [
+    { id: "newest", label: t("Mới nhất") },
+    { id: "oldest", label: t("Cũ nhất") },
+    { id: "a-z", label: t("Từ A đến Z") },
+    { id: "z-a", label: t("Từ Z đến A") },
+  ];
   const [activeCategory, setActiveCategory] = useState("all");
   const [currentSort, setCurrentSort] = useState("newest");
   const [isExpanded, setIsExpanded] = useState(false);
@@ -153,8 +157,8 @@ export const UniverseGridMode: FC<UniverseGridModeProps> = ({ areas, viewMode, o
   const categories = useMemo(() => {
     const temples = new Map<string, string>();
     for (const area of areas) if (!temples.has(area.temple)) temples.set(area.temple, area.templeName);
-    return [{ id: "all", label: "Tất cả" }, ...[...temples].map(([id, label]) => ({ id, label }))];
-  }, [areas]);
+    return [{ id: "all", label: t("Tất cả") }, ...[...temples].map(([id, label]) => ({ id, label, lang: vi }))];
+  }, [areas, t, vi]);
 
   const is2dActive = viewMode === "2d" || viewMode === "map";
 
@@ -182,7 +186,7 @@ export const UniverseGridMode: FC<UniverseGridModeProps> = ({ areas, viewMode, o
             }}
           >
             <MapIcon className="w-3.5 h-3.5" />
-            <span>SƠ ĐỒ 2D</span>
+            <span>{t("SƠ ĐỒ 2D")}</span>
           </button>
 
           <button
@@ -197,7 +201,7 @@ export const UniverseGridMode: FC<UniverseGridModeProps> = ({ areas, viewMode, o
             }}
           >
             <LayoutGrid className="w-3.5 h-3.5" />
-            <span>DẠNG LƯỚI GRID</span>
+            <span>{t("DẠNG LƯỚI GRID")}</span>
           </button>
         </div>
       </div>
@@ -209,7 +213,7 @@ export const UniverseGridMode: FC<UniverseGridModeProps> = ({ areas, viewMode, o
             style={{ fontFamily: "'UTM Classic Antiqua', 'UTM ClassizismAntiqua', serif" }}
             className="text-2xl md:text-3xl font-normal text-white uppercase tracking-wider mb-4"
           >
-            LỰA CHỌN DANH MỤC
+            {t("LỰA CHỌN DANH MỤC")}
           </h2>
         </div>
 
@@ -220,10 +224,10 @@ export const UniverseGridMode: FC<UniverseGridModeProps> = ({ areas, viewMode, o
             setActiveCategory(cat);
             setIsExpanded(false);
           }}
-          sortOptions={SORT_OPTIONS}
+          sortOptions={sortOptions}
           currentSort={currentSort}
           onSelectSort={setCurrentSort}
-          sortLabel="Phân loại"
+          sortLabel={t("Phân loại")}
         />
       </div>
 
@@ -244,7 +248,7 @@ export const UniverseGridMode: FC<UniverseGridModeProps> = ({ areas, viewMode, o
                 className="px-8 py-3 min-h-11 rounded-full bg-[#2C1C11] border border-[#F2C14E]/60 text-[#F2C14E] text-sm sm:text-xs font-bold hover:bg-[#F2C14E] hover:text-[#2C1C11] transition-all cursor-pointer shadow-lg uppercase tracking-wider"
                 style={{ fontFamily: "'UTM Avo', sans-serif" }}
               >
-                {isExpanded ? "THU GỌN KHU VỰC" : "XEM THÊM KHU VỰC"}
+                {isExpanded ? t("THU GỌN KHU VỰC") : t("XEM THÊM KHU VỰC")}
               </button>
             </div>
           )}

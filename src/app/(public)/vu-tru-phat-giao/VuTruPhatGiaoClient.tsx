@@ -8,9 +8,12 @@ import { UniverseGridMode } from '@/features/universe/components/UniverseGridMod
 import type { V3Area } from '@/lib/v3-data';
 import type { MapSpot } from '@/lib/v3-areas';
 import { fitImage, getImageUrl } from '@/utils/image';
+import { useLang, useT } from '@/components/public/ngon-ngu/NgonNgu';
 
 // Khu vực và các điểm trên sơ đồ do máy chủ đọc từ D1 (page.tsx): khu vực ẩn hay đã xóa không có trong lưới lẫn sơ đồ.
 export default function VuTruPhatGiaoClient({ areas, spots }: { areas: V3Area[]; spots: MapSpot[] }) {
+  const t = useT();
+  const lang = useLang();
   const [viewMode, setViewMode] = useState<'grid' | '2d'>('grid');
 
   // Lấy ảnh khu vực tiêu biểu (Tam Bảo - Đại Hùng Bảo Điện) làm nền Header
@@ -65,7 +68,7 @@ export default function VuTruPhatGiaoClient({ areas, spots }: { areas: V3Area[];
                   style={{ fontFamily: "'UTM Niagara', sans-serif" }}
                   className="text-5xl sm:text-6xl md:text-7xl font-normal text-[#ffde59] uppercase tracking-wider drop-shadow-[0_0_18px_rgba(242,193,78,0.7)] whitespace-nowrap flex-shrink-0"
                 >
-                  VŨ TRỤ PHẬT GIÁO
+                  {t('Vũ Trụ Phật Giáo').toUpperCase()}
                 </h1>
                 <div className="flex-1 h-[1px] bg-gradient-to-l from-transparent via-[#F2C14E]/50 to-[#F2C14E]" />
               </div>
@@ -74,7 +77,8 @@ export default function VuTruPhatGiaoClient({ areas, spots }: { areas: V3Area[];
                 style={{ fontFamily: "'UTM Avo', sans-serif" }}
                 className="text-sm md:text-base text-[#e3d2c1] tracking-wide font-normal max-w-2xl mx-auto px-4 leading-relaxed text-balance text-center"
               >
-                Sơ đồ không gian kiến&nbsp;trúc &amp; Hệ&nbsp;thống tự&nbsp;viện Tùng&nbsp;Lâm&nbsp;Hòa&nbsp;Phúc.
+                {/* Bản tiếng Việt có dấu cách không ngắt để giữ các từ ghép trên một dòng. */}
+                {lang ? t('Sơ đồ không gian kiến trúc & hệ thống tự viện Tùng Lâm Hòa Phúc.') : <>Sơ đồ không gian kiến&nbsp;trúc &amp; Hệ&nbsp;thống tự&nbsp;viện Tùng&nbsp;Lâm&nbsp;Hòa&nbsp;Phúc.</>}
               </p>
             </div>
           </div>

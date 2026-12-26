@@ -6,6 +6,7 @@ import { liveAreas } from '@/lib/v3-live';
 import VuTruPhatGiaoClient from './VuTruPhatGiaoClient';
 import type { Metadata } from 'next';
 import { pageMetadata } from '@/lib/v3-seo';
+import { Hreflang } from '@/lib/ngon-ngu/seo';
 
 export const revalidate = 60;
 
@@ -17,5 +18,10 @@ export const metadata: Metadata = pageMetadata({
 
 export default async function VuTruPhatGiaoPage() {
   const [areas, statues] = await Promise.all([liveAreas(), liveStatueRecords()]);
-  return <VuTruPhatGiaoClient areas={areas} spots={mapSpotsOf(areas, statues)} />;
+  return (
+    <>
+      <Hreflang path="/vu-tru-phat-giao" />
+      <VuTruPhatGiaoClient areas={areas} spots={mapSpotsOf(areas, statues)} />
+    </>
+  );
 }
