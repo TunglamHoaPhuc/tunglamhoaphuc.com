@@ -7,6 +7,7 @@ import { liveTongChiList } from '@/lib/v3-live';
 import TongChiTuHocClient from './TongChiTuHocClient';
 import type { Metadata } from 'next';
 import { pageMetadata } from '@/lib/v3-seo';
+import { Hreflang } from '@/lib/ngon-ngu/seo';
 
 export const revalidate = 60;
 
@@ -21,6 +22,7 @@ export default async function TongChiTuHocPage() {
   const sections = buildTongChiSections(list);
   return (
     <NavPanelProvider data={{ tongChi: buildTongChiNavGroups(list) }}>
+      <Hreflang path="/tong-chi-tu-hoc" />
       <TongChiTuHocClient sections={sections} navItems={tongChiNavItems(sections)} introHtml={introHtml(TONG_CHI_INTRO)} />
     </NavPanelProvider>
   );

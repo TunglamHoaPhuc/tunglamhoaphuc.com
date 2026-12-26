@@ -1,23 +1,32 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { SectionData } from '@/types/tong-chi-tu-hoc';
 import { SubNavbar } from '@/components/tong-chi-tu-hoc/SubNavbar';
 import { SidebarNav } from '@/components/tong-chi-tu-hoc/SidebarNav';
 import { HeroBanner } from '@/components/tong-chi-tu-hoc/HeroBanner';
 import { SectionCarousel } from '@/components/tong-chi-tu-hoc/SectionCarousel';
 import { PageIntro } from '@/components/tong-chi-tu-hoc/PageIntro';
+import { useLang, useT } from '@/components/public/ngon-ngu/NgonNgu';
 
 // Các khối và lời mở đầu do máy chủ dựng từ D1 (page.tsx); trang không tự đi lấy gì thêm.
 export default function TongChiTuHocClient({
   sections,
-  navItems,
+  navItems: items,
   introHtml,
 }: {
   sections: SectionData[];
   navItems: { id: string; label: string }[];
   introHtml: string;
 }) {
+  const t = useT();
+  const lang = useLang();
+  const pageTitle = t('Tông Chỉ Tu Học').toUpperCase();
+  // Ở bản dịch: mục đầu trang mang tên trang, các mục còn lại là tên nhóm do admin nhập nên vẫn là chữ Việt.
+  const navItems = useMemo(
+    () => (lang ? items.map((item) => (item.id === 'tong-chi-tu-hoc' ? { ...item, label: pageTitle } : { ...item, lang: 'vi' })) : items),
+    [lang, items, pageTitle],
+  );
   const [activeSection, setActiveSection] = useState('tong-chi-tu-hoc');
   const [isScrolled, setIsScrolled] = useState(false);
 
@@ -79,14 +88,14 @@ export default function TongChiTuHocClient({
         activeSection={activeSection}
         isScrolled={isScrolled}
         onScrollToSection={scrollToSection}
-        pageTitle="TÔNG CHỈ TU HỌC"
+        pageTitle={pageTitle}
         navItems={navItems}
       />
       <SidebarNav
         activeSection={activeSection}
         isScrolled={isScrolled}
         onScrollToSection={scrollToSection}
-        pageTitle="TÔNG CHỈ TU HỌC"
+        pageTitle={pageTitle}
         navItems={navItems}
       />
 
@@ -94,11 +103,13 @@ export default function TongChiTuHocClient({
         {/* Banner chính */}
         <HeroBanner
           emblemUrl="/images/icons/icon-tong-chi-tu-hoc-256.webp"
-          emblemAlt="Biểu tượng Tông Chỉ Tu Học"
+          emblemAlt={t('Biểu tượng Tông Chỉ Tu Học')}
+          title={pageTitle}
+          subtitle={t('Tùng Lâm Hòa Phúc').toUpperCase()}
         />
 
         {/* Khối mô tả trang đầy đủ không bị cắt */}
-        <PageIntro description={introHtml} />
+        <PageIntro description={introHtml} lang={lang ? 'vi' : undefined} />
 
         <main className="max-w-6xl mx-auto space-y-16 py-8 relative">
           <div className="relative z-10 space-y-16">

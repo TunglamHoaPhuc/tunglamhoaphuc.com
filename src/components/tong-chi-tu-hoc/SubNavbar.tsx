@@ -7,10 +7,13 @@ import { ChevronDown, ListTree } from 'lucide-react';
 import { NAV_ITEMS } from '@/data/tong-chi-tu-hoc-data';
 import { NavDropdownPanel } from './NavDropdownPanel';
 import { fitImage } from '@/utils/image';
+import { useHref, useT } from '@/components/public/ngon-ngu/NgonNgu';
 
 interface NavItem {
   id: string;
   label: string;
+  /** `vi` khi nhãn là chữ Việt nằm trong một bản dịch. */
+  lang?: string;
 }
 
 interface SubNavbarProps {
@@ -34,6 +37,8 @@ export function SubNavbar({
   navItems = NAV_ITEMS,
   logoUrl,
 }: SubNavbarProps) {
+  const t = useT();
+  const href = useHref();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isTocOpen, setIsTocOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -47,13 +52,13 @@ export function SubNavbar({
     ? '/vu-tru-phat-giao'
     : isHoangPhap
     ? '/dong-chay-hoang-phap'
-    : '/tong-chi-tu-hoc';
+    : href('/tong-chi-tu-hoc');
 
   const homeTitle = isUniverse
     ? 'Quay về trang Vũ Trụ Phật Giáo'
     : isHoangPhap
     ? 'Quay về trang Dòng Chảy Hoằng Pháp'
-    : 'Quay về trang Tông Chỉ Tu Học';
+    : t('Quay về trang Tông Chỉ Tu Học');
 
   const logoSrc = logoUrl || (
     isHoangPhap
@@ -117,7 +122,7 @@ export function SubNavbar({
             }}
             style={{ fontFamily: "'UTM Niagara', sans-serif" }}
             className="group/title flex-1 min-w-0 text-xl sm:text-2xl text-[#ffde59] hover:text-white tracking-wide uppercase drop-shadow-[0_0_10px_rgba(255,222,89,0.4)] flex items-center justify-start gap-1.5 my-auto cursor-pointer px-1.5 py-0.5 min-h-11 rounded-xl hover:bg-[#F2C14E]/10 transition-colors text-left leading-[1.1]"
-            title="Bấm để xem danh mục nội dung"
+            title={t('Bấm để xem danh mục nội dung')}
           >
             <span className="line-clamp-2">{pageTitle}</span>
             <ChevronDown
@@ -135,8 +140,8 @@ export function SubNavbar({
                 setIsDropdownOpen(false);
               }}
               aria-expanded={isTocOpen}
-              aria-label="Mục lục trang"
-              title="Mục lục trang"
+              aria-label={t('Mục lục trang')}
+              title={t('Mục lục trang')}
               className={`w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 my-auto cursor-pointer border transition-colors ${
                 isTocOpen
                   ? 'bg-[#FFDE59] text-[#1C120A] border-[#FFDE59]'
@@ -164,7 +169,7 @@ export function SubNavbar({
               style={{ fontFamily: "'UTM Avo', sans-serif" }}
             >
               <p className="px-2 pb-1.5 mb-1 border-b border-[#F2C14E]/30 text-xs font-bold uppercase tracking-wider text-[#F2C14E]">
-                Mục lục trang
+                {t('Mục lục trang')}
               </p>
               <ul className="max-h-[min(22rem,60svh)] overflow-y-auto overscroll-contain space-y-1">
                 {navItems.map((item) => {
@@ -173,6 +178,7 @@ export function SubNavbar({
                     <li key={item.id}>
                       <button
                         type="button"
+                        lang={item.lang}
                         onClick={() => {
                           setIsTocOpen(false);
                           onScrollToSection(item.id);

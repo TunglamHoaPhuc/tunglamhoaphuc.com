@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ChevronRight, CheckCircle2, BookOpen, Compass } from 'lucide-react';
 import { useSiteChrome } from '@/components/public/SiteChrome';
+import { useLang, useT } from '@/components/public/ngon-ngu/NgonNgu';
 import { defaultTongChiGroup } from '@/lib/tong-chi-sections';
 import { useNavPanelData } from './NavPanelData';
 
@@ -16,6 +17,8 @@ interface NavDropdownPanelProps {
 
 export function NavDropdownPanel({ pageTitle = '', activeSection = '', onClose }: NavDropdownPanelProps) {
   const pathname = usePathname() || '';
+  const t = useT();
+  const vi = useLang() ? 'vi' : undefined;
   // Khu vực đang hiển thị ở D1 (bố cục gốc đọc một lần); khu vực ẩn hay đã xóa không có trong bảng này.
   const { areas: visibleAreas } = useSiteChrome();
   // Bài Tông Chỉ và Dòng chảy đang hiển thị ở D1 (máy chủ đọc ở trang, đưa xuống qua NavPanelProvider).
@@ -257,6 +260,7 @@ export function NavDropdownPanel({ pageTitle = '', activeSection = '', onClose }
             <button
               key={cat.slug}
               type="button"
+              lang={vi}
               onClick={() => setSelectedCat(cat.slug)}
               style={{ fontFamily: "'UTM Avo', sans-serif" }}
               className={`px-3 py-2.5 sm:px-2 sm:py-1 rounded-lg text-xs sm:text-[10px] font-bold tracking-wider uppercase whitespace-nowrap transition-all cursor-pointer border ${
@@ -277,16 +281,17 @@ export function NavDropdownPanel({ pageTitle = '', activeSection = '', onClose }
           <BookOpen className="w-4 h-4 text-[#F2C14E] shrink-0" />
           <span
             style={{ fontFamily: "'UTM Avo', sans-serif" }}
+            lang={activeGroup ? vi : undefined}
             className="text-xs sm:text-[11px] font-bold text-[#F2C14E] uppercase tracking-wider truncate"
           >
-            {activeGroup?.name ?? 'TÔNG CHỈ TU HỌC'}
+            {activeGroup?.name ?? t('Tông Chỉ Tu Học').toUpperCase()}
           </span>
         </div>
         <span
           style={{ fontFamily: "'UTM Avo', sans-serif" }}
           className="px-2 py-0.5 rounded-full bg-[#3A2718] border border-[#F2C14E]/40 text-xs sm:text-[10px] font-bold text-[#ffde59] shrink-0"
         >
-          {currentCategoryArticles.length} bài
+          {t('{n} bài', { n: currentCategoryArticles.length })}
         </span>
       </div>
 
@@ -322,7 +327,7 @@ export function NavDropdownPanel({ pageTitle = '', activeSection = '', onClose }
                   #{art.number}
                 </div>
 
-                <div className="min-w-0">
+                <div lang={vi} className="min-w-0">
                   <h4
                     style={{ fontFamily: "'UTM Avo', sans-serif" }}
                     className={`text-[13px] uppercase font-bold tracking-wider leading-snug truncate transition-colors ${
@@ -348,7 +353,7 @@ export function NavDropdownPanel({ pageTitle = '', activeSection = '', onClose }
                   className="px-1.5 py-0.5 rounded bg-[#F2C14E] text-[#1C120A] text-xs sm:text-[9px] font-bold uppercase shrink-0 flex items-center gap-1 shadow-sm"
                 >
                   <CheckCircle2 className="w-2.5 h-2.5" />
-                  <span>Đang xem</span>
+                  <span>{t('Đang xem')}</span>
                 </span>
               ) : (
                 <ChevronRight className="w-4 h-4 text-[#F2C14E]/60 group-hover:text-[#F2C14E] group-hover:translate-x-0.5 transition-all shrink-0" />
@@ -359,7 +364,7 @@ export function NavDropdownPanel({ pageTitle = '', activeSection = '', onClose }
 
         {currentCategoryArticles.length === 0 && (
           <p style={{ fontFamily: "'UTM Avo', sans-serif" }} className="px-2 py-3 text-xs sm:text-[11px] text-[#c9b896]/80 italic">
-            Chưa có bài nào đang hiển thị.
+            {t('Chưa có bài nào đang hiển thị.')}
           </p>
         )}
       </div>
