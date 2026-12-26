@@ -36,7 +36,7 @@ const visible = (html: string) =>
 		.replace(/<[^>]*>/g, " ");
 const noVietnamese = (html: string) => assert.doesNotMatch(visible(html), VIETNAMESE);
 const render = (node: ReactNode) => renderToStaticMarkup(node);
-const inEnglish = (node: ReactNode) => render(createElement(LangProvider, { lang: "en", strings: EN, children: node }));
+const inEnglish = (node: ReactNode) => render(createElement(() => LangProvider({ lang: "en", strings: EN, children: node })));
 const done = (over: Record<string, unknown> = {}) => toArticle({ title: "Approved", summary: "Short", subtitle: "Sub", contentHtml: "<p>x</p>", ...over }) as ApprovedArticle;
 
 test("fill và translator: điền {n}, chữ khách gõ có ngoặc nhọn thì giữ nguyên", () => {
