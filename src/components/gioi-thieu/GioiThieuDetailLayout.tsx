@@ -24,9 +24,11 @@ interface Props {
   detail: GioiThieuTopicDetail;
   others: OtherAboutTopic[];
   slug?: string;
+  /** Phần kể chuyện của trang Lịch sử, đặt ngay dưới đầu trang; trang khác không truyền. */
+  keChuyen?: React.ReactNode;
 }
 
-export function GioiThieuDetailLayout({ detail: topic, others }: Props) {
+export function GioiThieuDetailLayout({ detail: topic, others, keChuyen }: Props) {
 
   const t = useT();
   const href = useHref();
@@ -90,6 +92,8 @@ export function GioiThieuDetailLayout({ detail: topic, others }: Props) {
             </p>
           </div>
         </div>
+
+        {keChuyen}
 
         {/* ── MAIN CONTENT CONTAINER ── */}
         <div className="max-w-[1200px] mx-auto px-4 md:px-8 mt-10 space-y-12">

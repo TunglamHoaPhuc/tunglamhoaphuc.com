@@ -3,7 +3,9 @@
 // (gioi-thieu/[slug]); sáu địa chỉ cũ chỉ là lớp mỏng gọi lại đúng hàm này.
 import { GioiThieuDetailLayout } from '@/components/gioi-thieu/GioiThieuDetailLayout';
 import { TieuSuSuToOdysseyView } from '@/components/gioi-thieu/TieuSuSuToOdysseyView';
+import { KeChuyen } from '@/components/ke-chuyen/KeChuyen';
 import JsonLd from '@/components/public/JsonLd';
+import { khungLichSu } from '@/lib/ke-chuyen/lich-su';
 import { Hreflang } from '@/lib/ngon-ngu/seo';
 import { breadcrumbJsonLd } from '@/lib/v3-jsonld';
 import { liveAbout } from '@/lib/v3-live';
@@ -17,12 +19,22 @@ export async function AboutTopicPage({ slug }: { slug: string }) {
   const topic = topics.find((t) => t.slug === slug);
   if (!topic) return notFoundOrMoved(`/gioi-thieu/${slug}`);
   const others = topics.filter((t) => t.slug !== topic.slug).map(({ id, slug: otherSlug, title, tag }) => ({ id, slug: otherSlug, title, tag }));
+  // Trang Lịch sử đủ 7 mốc có chữ và ảnh thì kể chuyện theo khung; các mốc và ảnh đã nằm trong khung không lặp lại bên dưới.
+  const khung = await khungLichSu(topic);
+  const daDung = new Set(khung?.map((k) => k.anh.src));
   return (
     <>
       <JsonLd data={breadcrumbJsonLd([{ name: 'Giới thiệu', path: '/gioi-thieu' }, { name: topic.title, path: `/gioi-thieu/${topic.slug}` }])} />
       <Hreflang path={`/gioi-thieu/${topic.slug}`} item={{ kind: 'page', id: topic.id }} />
       {slug === SU_TO_SLUG ? (
         <TieuSuSuToOdysseyView detail={topic} others={others} slug={slug} />
+      ) : khung ? (
+        <GioiThieuDetailLayout
+          detail={{ ...topic, milestones: [], galleryImages: topic.galleryImages.filter((g) => !daDung.has(g.url)) }}
+          others={others}
+          slug={slug}
+          keChuyen={<KeChuyen id="lich-su" tieuDe="DẤU MỐC LỊCH SỬ & CÔNG HẠNH" khung={khung} kieu="canh" taiNgay />}
+        />
       ) : (
         <GioiThieuDetailLayout detail={topic} others={others} slug={slug} />
       )}
