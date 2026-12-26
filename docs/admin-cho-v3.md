@@ -31,7 +31,7 @@ Cũng đã nối: bài (ghim, lời dẫn, bài liên quan, trường riêng, SE
 
 - Chữ phụ, ảnh của từng khung đầu trang: Hero V3 là video toàn khung, chưa có chỗ vẽ ảnh khung. Ảnh dải bên cạnh video của khối Lời chào và hộp "Chư Tôn Đức" cũng chưa vẽ.
 - Đại lễ cố định (Tết, Phật Đản, Vu Lan…) không còn tự hiện trên lịch nếu admin chưa tạo thành sự kiện (www cũng không tự sinh).
-- "Kho ảnh tư liệu" (Galaxy timeline): chữ và ảnh mẫu viết sẵn, admin chưa có màn hình nào cho nó; nên ẩn nút mở nó hoặc thêm màn "ảnh theo mốc".
+- "Kho ảnh tư liệu": nút ở đầu trang chủ dẫn tới `/kho-anh`, dòng thời gian lấy năm thật từ bài có album. Nhãn, mô tả, ảnh từng năm và tiêu đề, lời dẫn, ảnh đầu trang chưa sửa được trong admin (`DongThoiGian` đã chừa chỗ nhận). Tệp `GalaxyTimelineGallery.tsx` không còn được dùng.
 - Trợ lý Phật học (thanh tìm kiếm AI) là bản trả lời soạn sẵn, hai liên kết trong đó sai (`/tong-chi-tu-hoc/bo-de-tam`, `/#lich-tu`).
 - Bảo tượng nổi bật: admin chưa có cờ `featured` cho tượng (V3 giữ 4 mã chọn sẵn).
 - Thứ tự nhóm Tông Chỉ (gắn với ảnh nền của thiết kế 5 nhóm); trang tượng chưa vẽ ảnh nhiều góc, thông số, tượng liên quan; chân trang không vẽ menu chân trang; V3 chưa có `sitemap.xml` và đang `noindex` (phải bỏ khi V3 thành trang chính).

@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { DEFAULT_COVER, Hero, Pic } from "@/features/khoa-tu/parts";
 import { formatNumber } from "@/lib/format";
-import { byYear, KHO_ANH_PATH, KHO_ANH_TEXT, KHO_ANH_TITLE, type KhoAnhBo } from "@/lib/kho-anh";
+import { byYear, KHO_ANH_PATH, KHO_ANH_TEXT, KHO_ANH_TITLE, yearsOfSets, type KhoAnhBo } from "@/lib/kho-anh";
+import { DongThoiGian, type CauHinhKhoAnh } from "./DongThoiGian";
 import { SetView } from "./SetView";
 
 const COVER_SIZES = "(min-width: 900px) 520px, 100vw";
@@ -22,10 +23,10 @@ const VAN_HOA = {
 	cover: "/anh-goc/media-tunglamhoaphuc/tunglamhoaphuc2/11-van-hoa-viet-nam/van-hoa-soi-duong-minh-hoa.webp",
 };
 
-export function SetListPage({ sets }: { sets: KhoAnhBo[] }) {
+export function SetListPage({ sets, config }: { sets: KhoAnhBo[]; config?: CauHinhKhoAnh }) {
 	return (
 		<div className="tt-root kt-root">
-			<Hero image={null} title={KHO_ANH_TITLE} text={KHO_ANH_TEXT} crumbs={[{ label: "Trang chủ", href: "/" }, { label: KHO_ANH_TITLE }]} />
+			<DongThoiGian years={yearsOfSets(sets)} title={config?.title?.trim() || KHO_ANH_TITLE} text={config?.text?.trim() || KHO_ANH_TEXT} image={config?.image} imagePosition={config?.imagePosition} config={config?.years} />
 			<div className="tt-container tt-section">
 				<ul className="kt-serieses">
 					{sets.map((set) => (

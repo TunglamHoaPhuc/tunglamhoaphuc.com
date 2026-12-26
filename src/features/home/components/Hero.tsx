@@ -3,7 +3,6 @@
 import { FC, useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { Sparkles, BookOpen, Calendar, Search, Volume2, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
-import GalaxyTimelineGallery from "./GalaxyTimelineGallery";
 import { useHref, useLang, useT } from "@/components/public/ngon-ngu/NgonNgu";
 import type { HomeHero } from "@/lib/v3-home-content";
 import type { HeroFrame } from "@/lib/v3-home-hero";
@@ -142,7 +141,8 @@ const CONTROL_CLASS = "inline-flex items-center justify-center w-11 h-11 md:w-9 
 // Khung chữ, nút và video là của admin (home.hero, home.welcome); thiếu hoặc sai thì giữ chữ và video sẵn có (lib/v3-home-content.ts).
 export const Hero: FC<{ hero: HomeHero }> = ({ hero }) => {
   const t = useT();
-  const [isGalaxyOpen, setIsGalaxyOpen] = useState(false);
+  // Kho ảnh chỉ có tiếng Việt: ở bản dịch thì không dẫn sang.
+  const lang = useLang();
   const playerRef = useRef<any>(null);
 
   const frames = hero.frames;
@@ -364,8 +364,9 @@ export const Hero: FC<{ hero: HomeHero }> = ({ hero }) => {
           </Link>
 
           {/* 2. KHO ẢNH TƯ LIỆU */}
-          <button
-            onClick={() => setIsGalaxyOpen(true)}
+          {lang ? null : (
+          <Link prefetch={false}
+            href="/kho-anh"
             className="min-h-11 px-2 md:px-5 py-2 md:py-2.5 rounded-full text-[11px] md:text-xs font-bold uppercase tracking-normal md:tracking-wider flex flex-col md:flex-row items-center justify-center gap-1 md:gap-2 text-center transition-all hover:scale-105 md:whitespace-nowrap flex-shrink-0"
             style={{
               background: "rgba(42,29,20,0.85)",
@@ -376,7 +377,8 @@ export const Hero: FC<{ hero: HomeHero }> = ({ hero }) => {
           >
             <Sparkles className="w-4 h-4 text-[#F2C14E] flex-shrink-0" />
             <span className="md:whitespace-nowrap">{t("KHO ẢNH TƯ LIỆU")}</span>
-          </button>
+          </Link>
+          )}
 
           {/* 3. ẤN PHẨM PHẬT GIÁO */}
           <Link prefetch={false}
@@ -411,7 +413,7 @@ export const Hero: FC<{ hero: HomeHero }> = ({ hero }) => {
           {/* 5. TÌM KIẾM & THAM VẤN */}
           <Link prefetch={false}
             href="/tim-kiem"
-            className="min-h-11 px-2 md:px-5 py-2 md:py-2.5 rounded-full text-[11px] md:text-xs font-bold uppercase tracking-normal md:tracking-wider flex flex-col md:flex-row items-center justify-center gap-1 md:gap-2 text-center transition-all hover:scale-105 md:whitespace-nowrap flex-shrink-0"
+            className={`${lang ? "col-span-2 md:col-span-1 " : ""}min-h-11 px-2 md:px-5 py-2 md:py-2.5 rounded-full text-[11px] md:text-xs font-bold uppercase tracking-normal md:tracking-wider flex flex-col md:flex-row items-center justify-center gap-1 md:gap-2 text-center transition-all hover:scale-105 md:whitespace-nowrap flex-shrink-0`}
             style={{
               background: "rgba(42,29,20,0.85)",
               border: "1px solid rgba(242,193,78,0.5)",
@@ -429,9 +431,6 @@ export const Hero: FC<{ hero: HomeHero }> = ({ hero }) => {
 
       {/* ── Soft Gradient at Bottom of Hero: Seamlessly merges video into page background behind content ── */}
       <div className="absolute bottom-0 inset-x-0 h-32 md:h-44 bg-gradient-to-t from-[#1A120B] via-[#1A120B]/85 to-transparent pointer-events-none z-0" />
-
-      {/* ── Pop-up Galaxy Timeline Gallery Modal ── */}
-      {isGalaxyOpen && <GalaxyTimelineGallery onClose={() => setIsGalaxyOpen(false)} />}
     </section>
   );
 };

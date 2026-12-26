@@ -63,3 +63,57 @@
 @media (min-width: 1500px) {
 	.ka-bar__in { padding-left: 200px; }
 }
+
+/* ── Dòng thời gian ở đầu /kho-anh (DongThoiGian). Mặc định là danh sách thường: đủ năm, đủ liên kết. ── */
+.ka-orbit { position: relative; isolation: isolate; padding-block: 48px 32px; text-align: center; background: radial-gradient(ellipse 70% 55% at 50% 62%, rgba(242, 193, 78, 0.1), transparent 70%), var(--tt-dark); border-bottom: 1px solid var(--tt-line); }
+.tt-root .ka-orbit__bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--ka-pos, center); opacity: 0.2; z-index: -1; }
+.ka-time { margin-top: 16px; }
+.ka-map, .ka-hint__pick { display: none; }
+.ka-hint { margin-top: 8px; font-size: 15px; color: var(--tt-mute); }
+.ka-nam { max-width: 1040px; margin: 16px auto 0; padding: 24px; text-align: left; border: 1px solid var(--tt-line); border-radius: var(--tt-radius); background: var(--tt-bg); }
+.ka-nam__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; }
+.ka-nam__head h2 { font-family: var(--tt-display); font-size: clamp(48px, 7vw, 72px); line-height: 1; font-weight: 400; letter-spacing: 0.04em; color: var(--tt-accent-2); scroll-margin: 96px 0 240px; }
+.ka-nam__label { font-family: var(--tt-serif); font-size: clamp(19px, 2vw, 24px); color: var(--tt-ink); }
+.ka-nam__count { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--tt-accent); }
+.ka-nam__text { margin-top: 8px; max-width: 65ch; }
+.ka-covers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
+.ka-covers li { overflow: hidden; aspect-ratio: 4 / 3; border-radius: var(--tt-radius); background: var(--tt-dark); }
+.tt-root .ka-covers img { width: 100%; height: 100%; object-fit: cover; }
+.ka-nam__sets { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.ka-nam__sets .ka-chip { padding-block: 8px; text-align: center; }
+
+@media (scripting: enabled) {
+	.ka-nam:not([data-open]) { display: none; }
+	.ka-hint__pick { display: inline; }
+	/* Hẹp: dải năm cuộn ngang. */
+	.ka-map { display: block; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: var(--tt-line) transparent; }
+	.ka-map__curve { display: none; }
+	.ka-marks { display: flex; width: max-content; margin-inline: auto; gap: 8px; padding: 32px 8px 24px; }
+	.ka-mark a { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 72px; min-height: 44px; color: var(--tt-body); animation: ka-in 0.5s ease-out both; animation-delay: calc(var(--i) * 40ms); }
+	.ka-mark__dot { display: block; width: 56px; height: 56px; overflow: hidden; border: 2px solid var(--tt-accent); border-radius: 50%; background: var(--tt-card); transition: transform 0.2s, box-shadow 0.2s; }
+	.tt-root .ka-mark__dot img { width: 100%; height: 100%; object-fit: cover; }
+	.ka-mark__year { font-family: var(--tt-display); font-size: 28px; line-height: 1.2; letter-spacing: 0.05em; font-variant-numeric: tabular-nums; }
+	.ka-mark a:hover .ka-mark__dot { transform: scale(1.08); }
+	.ka-mark a:active .ka-mark__dot { transform: scale(0.97); }
+	.ka-mark a[aria-current] { color: var(--tt-accent-2); }
+	.ka-mark a[aria-current] .ka-mark__dot { transform: scale(1.18); box-shadow: 0 0 0 5px rgba(242, 193, 78, 0.22), 0 0 28px rgba(242, 193, 78, 0.6); }
+}
+/* Rộng: mốc đứng trên đường cong, chỗ đứng tính theo số mốc (--x, --y). Nhiều năm quá thì cuộn ngang. */
+@media (scripting: enabled) and (min-width: 900px) {
+	.ka-map__in { position: relative; margin-top: 16px; height: 320px; min-width: calc(var(--n) * 76px); }
+	.ka-map__curve { display: block; position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+	.ka-map__curve path { fill: none; stroke: var(--tt-accent); stroke-width: 1.5; stroke-dasharray: 6 6; opacity: 0.55; vector-effect: non-scaling-stroke; }
+	.ka-marks { display: block; width: auto; margin: 0; padding: 0; }
+	/* Tâm của hình tròn (cao 56px) nằm đúng trên đường cong. */
+	.ka-mark { position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -28px); }
+}
+@media (min-width: 700px) {
+	.ka-covers { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+/* Giảm chuyển động: chỉ bỏ hiệu ứng, bố cục đóng mở giữ nguyên. */
+@media (prefers-reduced-motion: reduce) {
+	.ka-orbit .ka-mark a { animation: none; }
+	.ka-orbit .ka-mark__dot, .ka-orbit .ka-chip { transition: none; }
+	.ka-orbit .ka-mark a:is(:hover, :active, [aria-current]) .ka-mark__dot { transform: none; }
+}
+@keyframes ka-in { from { opacity: 0; transform: translateY(10px); } }
