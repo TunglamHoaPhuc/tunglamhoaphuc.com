@@ -5,11 +5,12 @@ import { GioiThieuDetailLayout } from '@/components/gioi-thieu/GioiThieuDetailLa
 import { TieuSuSuToOdysseyView } from '@/components/gioi-thieu/TieuSuSuToOdysseyView';
 import { KeChuyen } from '@/components/ke-chuyen/KeChuyen';
 import JsonLd from '@/components/public/JsonLd';
-import { khungLichSu } from '@/lib/ke-chuyen/lich-su';
+import { boAnhDaDung, khungLichSu } from '@/lib/ke-chuyen/lich-su';
 import { Hreflang } from '@/lib/ngon-ngu/seo';
 import { breadcrumbJsonLd } from '@/lib/v3-jsonld';
 import { liveAbout } from '@/lib/v3-live';
 import { notFoundOrMoved } from '@/lib/v3-redirect';
+import { getImageUrl } from '@/utils/image';
 
 /** Slug của chủ đề có giao diện riêng (hành trình Sư Tổ); mọi chủ đề khác dùng bố cục chung. */
 export const SU_TO_SLUG = 'tieu-su-su-to';
@@ -30,7 +31,12 @@ export async function AboutTopicPage({ slug }: { slug: string }) {
         <TieuSuSuToOdysseyView detail={topic} others={others} slug={slug} />
       ) : khung ? (
         <GioiThieuDetailLayout
-          detail={{ ...topic, milestones: [], galleryImages: topic.galleryImages.filter((g) => !daDung.has(g.url)) }}
+          detail={{
+            ...topic,
+            milestones: [],
+            galleryImages: topic.galleryImages.filter((g) => !daDung.has(getImageUrl(g.url))),
+            mainContentHtml: boAnhDaDung(topic.mainContentHtml, daDung),
+          }}
           others={others}
           slug={slug}
           keChuyen={<KeChuyen id="lich-su" tieuDe="DẤU MỐC LỊCH SỬ & CÔNG HẠNH" khung={khung} kieu="canh" taiNgay />}

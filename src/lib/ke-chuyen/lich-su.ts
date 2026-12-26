@@ -63,6 +63,14 @@ export function anhTrongBai(html: string): AnhCoChuThich[] {
 	return tim;
 }
 
+/** Thân bài bỏ những ảnh đã lên khung, để không hiện hai lần; mọi chữ khác giữ nguyên. */
+export function boAnhDaDung(html: string, daDung: ReadonlySet<string>): string {
+	return html.replace(/<figure\b[\s\S]*?<\/figure>\s*/gi, (figure) => {
+		const [anh] = anhTrongBai(figure);
+		return anh && daDung.has(getImageUrl(anh.src)) ? "" : figure;
+	});
+}
+
 /** Cạnh dài đọc từ đuôi ảnh thu nhỏ của WordPress ("-668x444.jpg"). */
 function canhTheoTen(src: string): number | undefined {
 	const so = /-(\d{2,5})x(\d{2,5})\.[a-z]+$/i.exec(src);

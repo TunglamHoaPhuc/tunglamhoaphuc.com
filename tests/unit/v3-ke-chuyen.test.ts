@@ -7,7 +7,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { TIEN_TRINH_BAO_TANG } from "@/data/tien-trinh-bao-tang";
 import { khungCanTai, type KhungKeChuyen } from "@/lib/ke-chuyen/khung";
-import { anhTrongBai, docKichThuoc, ghepLichSu, khungLichSu, LICH_SU_SLUG } from "@/lib/ke-chuyen/lich-su";
+import { anhTrongBai, boAnhDaDung, docKichThuoc, ghepLichSu, khungLichSu, LICH_SU_SLUG } from "@/lib/ke-chuyen/lich-su";
 import { dungTienTrinh, type ChangTienTrinh } from "@/lib/ke-chuyen/tien-trinh";
 import type { D1Like } from "@/lib/tlhp-content/sources/d1";
 
@@ -69,6 +69,13 @@ test("ảnh biết là nhỏ thì không dùng; có ảnh lớn khác cùng nhã
 test("anhTrongBai chỉ lấy ảnh có chú thích, kể cả khi figure nằm trong khối khác", () => {
 	assert.deepEqual(anhTrongBai('<p><img src="/anh-goc/s2-cnv03/a.webp" /></p><figure><img src="/anh-goc/s2-cnv03/b.webp" /></figure><blockquote><figure><img src="/anh-goc/s2-cnv03/c.webp" /><figcaption><strong>Năm 2008</strong>: x</figcaption></figure></blockquote>'), [{ src: "/anh-goc/s2-cnv03/c.webp", chuThich: "Năm 2008: x" }]);
 	assert.deepEqual(anhTrongBai("chữ thường"), []);
+});
+
+test("ảnh đã lên khung không lặp lại trong bài; chữ và ảnh khác giữ nguyên", () => {
+	const anh = (ten: string) => `<figure class="x"><img src="/anh-goc/s2-cnv03/${ten}.webp" /><figcaption>Năm 2008: x</figcaption></figure>`;
+	const html = `<p>Trước</p>${anh("a")}<p>Giữa</p>${anh("b")}<p>Sau</p>`;
+	assert.equal(boAnhDaDung(html, new Set(["/anh-goc/s2-cnv03/a.webp"])), `<p>Trước</p><p>Giữa</p>${anh("b")}<p>Sau</p>`);
+	assert.equal(boAnhDaDung(html, new Set()), html);
 });
 
 /** D1 giả: ghi lại câu hỏi, trả các dòng media khớp. */

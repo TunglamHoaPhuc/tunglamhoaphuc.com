@@ -26,8 +26,8 @@
 .kc-tieu-de { margin-top: 4px; font-size: clamp(24px, 2.4vw, 32px); letter-spacing: 0.02em; color: #f2c14e; }
 .kc-the p { margin-top: 12px; font-size: 16px; line-height: 1.7; }
 .kc-the .kc-cau { font-size: 18px; line-height: 1.55; color: #ffe5a3; text-wrap: balance; }
-.kc-lien-ket { display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: 12px; }
-.kc-lien-ket a { scroll-margin-top: calc(var(--kc-dau) + 16px); display: inline-flex; align-items: center; min-height: 44px; color: #f2c14e; text-decoration: underline; text-decoration-color: rgba(242, 193, 78, 0.4); text-underline-offset: 5px; transition: color 0.15s, text-decoration-color 0.15s; }
+.kc-lien-ket { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 12px; }
+.kc-lien-ket a { scroll-margin-top: calc(var(--kc-dau) + 16px); display: inline-flex; align-items: center; min-height: 44px; padding-block: 6px; color: #f2c14e; text-decoration: underline; text-decoration-color: rgba(242, 193, 78, 0.4); text-underline-offset: 5px; transition: color 0.15s, text-decoration-color 0.15s; }
 .kc-lien-ket a:hover { color: #ffde59; text-decoration-color: currentColor; }
 .kc-nguon { max-width: 900px; margin: 32px auto 0; padding-inline: 16px; font-size: 14px; line-height: 1.6; text-align: center; color: #c9b896; }
 
