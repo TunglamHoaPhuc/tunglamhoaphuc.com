@@ -12,6 +12,7 @@ import "./eventSeries/routes";
 import "./topics/routes";
 import "./registrations/routes";
 import "./youtube/routes";
+import "./facebook/routes";
 import "./translations/routes";
 import "./books/routes";
 import "./ops/routes";

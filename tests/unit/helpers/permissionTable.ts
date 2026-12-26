@@ -238,6 +238,10 @@ PUT youtube-sync/config | youtubeSync.update
 POST youtube-sync/run | youtubeSync.create
 POST youtube-sync/videos/:id/apply | youtubeSync.update
 POST youtube-sync/videos/:id/dismiss | youtubeSync.update
+GET facebook-sync | facebookSync.view
+GET facebook-sync/posts | facebookSync.view
+PUT facebook-sync/config | facebookSync.update
+POST facebook-sync/run | facebookSync.create
 GET books | books.view
 POST books | books.create
 POST books/pdf | books.update
@@ -319,6 +323,7 @@ export const DOCS_GRANTS: Record<string, Record<string, string>> = {
 		eventSeries: EVERY,
 		registrations: EVERY,
 		youtubeSync: EVERY,
+		facebookSync: EVERY,
 		books: EVERY,
 		posts: EVERY, postGallery: EVERY, teachings: EVERY, pages: EVERY, categories: EVERY, menus: EVERY, media: EVERY, home: EVERY, pageTriTue: EVERY, pageKhoAnh: EVERY, series: EVERY, quoteImages: EVERY, quotes: EVERY, events: EVERY, statues: EVERY, areas: EVERY,
 		seo: EVERY, redirects: EVERY, settings: EVERY, users: EVERY, roles: EVERY, audit: "view", trash: EVERY, backup: EVERY, dashboard: "view",
@@ -330,6 +335,7 @@ export const DOCS_GRANTS: Record<string, Record<string, string>> = {
 		eventSeries: EVERY,
 		registrations: EVERY,
 		youtubeSync: "view,create,update",
+		facebookSync: "view,create,update",
 		books: EVERY,
 		posts: EVERY, postGallery: "view,update", teachings: EVERY, pages: EVERY, categories: EVERY, menus: EVERY, media: EVERY, home: EVERY, pageTriTue: EVERY, pageKhoAnh: EVERY, series: EVERY, quoteImages: EVERY, quotes: EVERY, events: EVERY, statues: EVERY, areas: EVERY,
 		seo: EVERY, redirects: EVERY, settings: "view,update", users: "view,create,update", roles: "view", audit: "view", trash: EVERY, dashboard: "view",
@@ -339,6 +345,7 @@ export const DOCS_GRANTS: Record<string, Record<string, string>> = {
 		translations: EVERY,
 		eventSeries: EVERY,
 		youtubeSync: "view,create,update",
+		facebookSync: "view,create,update",
 		books: EVERY,
 		posts: EVERY, postGallery: "view,update", teachings: EVERY, pages: EVERY, categories: "view,create,update", menus: "view,create,update", media: "view,create,update,delete",
 		home: "view,update,publish", pageTriTue: "view,update,publish", pageKhoAnh: "view,update,publish", series: "view,create,update,delete", quoteImages: "view,create,update,delete", quotes: "view,update,publish", events: EVERY, statues: EVERY, areas: EVERY, seo: "view,update", redirects: "view,update",
@@ -349,6 +356,7 @@ export const DOCS_GRANTS: Record<string, Record<string, string>> = {
 		translations: "view,update",
 		eventSeries: "view",
 		youtubeSync: "view",
+		facebookSync: "view",
 		books: "view",
 		posts: "view,create,update:own,delete:own", postGallery: "view,update", teachings: "view,create,update:own,delete:own", pages: "view,create,update:own,delete:own",
 		categories: "view", menus: "view", media: "view,create,update:own", home: "view", pageTriTue: "view", pageKhoAnh: "view", series: "view", quoteImages: "view", quotes: "view", events: "view", statues: "view", areas: "view",
