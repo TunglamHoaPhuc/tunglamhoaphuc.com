@@ -18,6 +18,7 @@ import { cleanPosition, IMAGE_WIDTH, imageAt } from "../../libs/content/media";
 import { renderContent } from "../../libs/content/normalize";
 import { tongChiMarkdown, type BodyTarget } from "../../libs/content/tongChiBody";
 import { extraMediaUses, parseExtra } from "./extra";
+import { galleryOfSnapshot, galleryVersions, restoreGallery } from "./gallery";
 import { assertSeriesFits } from "./series";
 import { type HtmlNode, markdownOf, mediaIdsIn, parseSafe, plainText, serialize, textOf } from "./html";
 import { checkFrom, checkTo } from "../../libs/redirects";
@@ -1099,7 +1100,10 @@ export async function trashItem(ctx: AuthContext, by: Authed, kind: Kind, id: st
 
 export async function revisionsOf(ctx: AuthContext, kind: Kind, id: string) {
 	await findRow(ctx, kind, id);
-	return listRevisions(ctx, kind.entityType, id);
+	const list = await listRevisions(ctx, kind.entityType, id);
+	if (kind.table !== "post") return list;
+	const galleries = await galleryVersions(ctx, id);
+	return list.map((item) => (galleries.has(item.version) ? { ...item, gallery: true } : item));
 }
 
 export async function revisionOf(ctx: AuthContext, kind: Kind, id: string, version: number) {
@@ -1124,9 +1128,14 @@ export async function compareRevisions(ctx: AuthContext, kind: Kind, id: string,
 }
 
 /** Puts an old version's content back as a new version (the status stays as it is now). */
-export async function restoreRevision(ctx: AuthContext, by: Authed, kind: Kind, id: string, version: number, expected?: number): Promise<ContentDetail> {
+export async function restoreRevision(ctx: AuthContext, by: Authed, kind: Kind, id: string, version: number, expected?: number): Promise<ContentDetail & { restoredGallery?: { count: number; missing: number } }> {
 	const row = await findRow(ctx, kind, id);
 	const old = await getRevision(ctx, kind.entityType, id, version);
+	const pictures = kind.table === "post" ? galleryOfSnapshot(old.snapshot) : null;
+	if (pictures) {
+		const restoredGallery = await restoreGallery(ctx, by, id, version, pictures, expected);
+		return { ...(await getItem(ctx, by, kind, id)), restoredGallery };
+	}
 	const snapshot = (old.snapshot ?? {}) as State;
 	const input: State = {};
 	for (const key of editableKeys(kind)) if (key in snapshot) input[key] = snapshot[key];

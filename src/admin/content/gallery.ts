@@ -71,20 +71,26 @@ export async function getGallery(ctx: AuthContext, by: Authed, postId: string): 
 
 const invalidItems = (message: string) => new ApiError(400, "invalid", message, { items: message });
 
-async function checkEntries(ctx: AuthContext, items: GalleryEntry[]): Promise<void> {
-	if (items.length > MAX_GALLERY) throw invalidItems(`Thư viện tối đa ${MAX_GALLERY} ảnh.`);
-	const ids = items.map((item) => item.mediaId);
-	if (new Set(ids).size !== ids.length) throw invalidItems("Có ảnh được chọn hai lần.");
+/** The ids of `ids` that are still in the library. */
+async function stillThere(ctx: AuthContext, ids: string[]): Promise<Set<string>> {
 	const found = new Set<string>();
 	for (let start = 0; start < ids.length; start += ID_CHUNK) {
 		const chunk = ids.slice(start, start + ID_CHUNK);
 		const { results } = await ctx.db.prepare(`SELECT id FROM media WHERE deleted_at IS NULL AND id IN (${chunk.map(() => "?").join(", ")})`).bind(...chunk).all();
 		for (const row of results) found.add(text(row.id));
 	}
+	return found;
+}
+
+async function checkEntries(ctx: AuthContext, items: GalleryEntry[]): Promise<void> {
+	if (items.length > MAX_GALLERY) throw invalidItems(`Thư viện tối đa ${MAX_GALLERY} ảnh.`);
+	const ids = items.map((item) => item.mediaId);
+	if (new Set(ids).size !== ids.length) throw invalidItems("Có ảnh được chọn hai lần.");
+	const found = await stillThere(ctx, ids);
 	if (ids.some((id) => !found.has(id))) throw invalidItems("Có ảnh không còn trong thư viện.");
 }
 
-export async function saveGallery(ctx: AuthContext, by: Authed, postId: string, input: { version: number; items: GalleryEntry[] }): Promise<GalleryState> {
+export async function saveGallery(ctx: AuthContext, by: Authed, postId: string, input: { version: number; items: GalleryEntry[] }, opts: { summary?: string; action?: string } = {}): Promise<GalleryState> {
 	const row = await findPost(ctx, postId);
 	if (!can(by.permissions, "postGallery", "update")) throw forbidden();
 	if (!can(by.permissions, "posts", "update", { userId: by.user.id, ownerId: ownerOf(row) })) throw forbidden();
@@ -126,10 +132,10 @@ export async function saveGallery(ctx: AuthContext, by: Authed, postId: string, 
 	statements.push(
 		ctx.db.prepare("UPDATE post SET album_id = ?, gallery_count = ?, version = version + 1, updated_at = ?, updated_by = ? WHERE id = ? AND version = ? AND deleted_at IS NULL").bind(albumId, items.length, stamp, by.user.id, postId, version),
 		// The unique (entity, id, version) index of `revision` is what rejects a second editor saving at the same moment: the whole batch is undone.
-		revisionStatement(ctx, by, "post", postId, version + 1, { gallery: { albumId, items } }, `Sửa thư viện ảnh (${items.length} ảnh)`),
+		revisionStatement(ctx, by, "post", postId, version + 1, { gallery: { albumId, items } }, opts.summary ?? `Sửa thư viện ảnh (${items.length} ảnh)`),
 		// "post_gallery", not "post": the call deletes every usage of (entity type, id), and the post's own save writes "post".
 		...replaceUsageStatements(ctx, "post_gallery", postId, items.map((item) => ({ mediaId: item.mediaId, field: "album" }))),
-		audit(ctx, by, { action: "post.gallery.update", entityType: "post", entityId: postId, before: { albumId: existing, mediaIds: before }, after: { albumId, mediaIds: items.map((item) => item.mediaId) } }),
+		audit(ctx, by, { action: `post.gallery.${opts.action ?? "update"}`, entityType: "post", entityId: postId, before: { albumId: existing, mediaIds: before }, after: { albumId, mediaIds: items.map((item) => item.mediaId) } }),
 	);
 	try {
 		await ctx.db.batch(statements);
@@ -139,4 +145,30 @@ export async function saveGallery(ctx: AuthContext, by: Authed, postId: string, 
 		throw error;
 	}
 	return getGallery(ctx, by, postId);
+}
+
+// A save of the gallery is a version of the post that keeps only the gallery: { gallery: { albumId, items } }.
+
+/** The gallery a version keeps, or null for a version of the text. */
+export function galleryOfSnapshot(snapshot: unknown): GalleryEntry[] | null {
+	const items = (snapshot as { gallery?: { items?: unknown } } | null)?.gallery?.items;
+	return Array.isArray(items) ? items.map((item: Partial<GalleryEntry>) => ({ mediaId: text(item?.mediaId), title: text(item?.title), caption: text(item?.caption) })) : null;
+}
+
+/** Which versions of a post are versions of its gallery; told by how the snapshot begins, so that no whole snapshot is read. */
+export async function galleryVersions(ctx: AuthContext, postId: string): Promise<Set<number>> {
+	const { results } = await ctx.db.prepare(`SELECT version FROM revision WHERE entity_type = 'post' AND entity_id = ? AND substr(snapshot, 1, 11) = '{"gallery":'`).bind(postId).all();
+	return new Set(results.map((row) => num(row.version)));
+}
+
+/** Puts the pictures of an old version back as a new version. A picture deleted from the library since is left out and counted. */
+export async function restoreGallery(ctx: AuthContext, by: Authed, postId: string, from: number, old: GalleryEntry[], expected?: number): Promise<{ count: number; missing: number }> {
+	const row = await findPost(ctx, postId);
+	const found = await stillThere(ctx, old.map((item) => item.mediaId));
+	const items = old.filter((item) => found.has(item.mediaId));
+	const missing = old.length - items.length;
+	if (old.length && !items.length) throw new ApiError(409, "gone", `Các ảnh của phiên bản ${from} đã bị xóa khỏi kho Media nên không khôi phục được.`);
+	const summary = `Khôi phục thư viện ảnh của phiên bản ${from} (${items.length} ảnh${missing ? `, thiếu ${missing} ảnh đã xóa` : ""})`;
+	await saveGallery(ctx, by, postId, { version: expected ?? (num(row.version) || 1), items }, { summary, action: "restore" });
+	return { count: items.length, missing };
 }

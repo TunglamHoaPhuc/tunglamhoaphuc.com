@@ -10,7 +10,7 @@ import { MediaPicker } from "../media/MediaPicker";
 import { useDebounced, useLoader } from "../media/imageTools";
 import { Alert, Badge, Button, errorText, Loading, TextField, when } from "../ui";
 import { youtubeId } from "./editorLogic";
-import type { Comparison, KindName, MediaPreview, Milestone, RelatedItem, Revision } from "./types";
+import type { Comparison, KindName, MediaPreview, Milestone, RelatedItem, RestoredGallery, Revision } from "./types";
 
 // ------------------------------------------------------------------ a picture field
 
@@ -348,7 +348,7 @@ function Diff({ before, after }: { before: string; after: string }) {
 	);
 }
 
-export function RevisionPanel({ kind, id, version, canRestore, guard = (go) => go(), onRestored }: { kind: KindName; id: string; version: number; canRestore: boolean; /** Runs the restore at once, or after the person agrees to drop unsaved changes. */ guard?: (go: () => void) => void; onRestored: () => void }) {
+export function RevisionPanel({ kind, id, version, canRestore, guard = (go) => go(), onRestored }: { kind: KindName; id: string; version: number; canRestore: boolean; /** Runs the restore at once, or after the person agrees to drop unsaved changes. */ guard?: (go: () => void, gallery: boolean) => void; onRestored: (gallery?: RestoredGallery) => void }) {
 	const list = useLoader(() => api<Revision[]>("GET", `${kind}/${encodeURIComponent(id)}/revisions`), `rev-${id}-${version}`);
 	const [pick, setPick] = useState<number[]>([]);
 	const [comparison, setComparison] = useState<Comparison | null>(null);
@@ -372,10 +372,10 @@ export function RevisionPanel({ kind, id, version, canRestore, guard = (go) => g
 		setBusy(true);
 		setMessage(null);
 		try {
-			await api("POST", `${kind}/${encodeURIComponent(id)}/revisions/${target}/restore`, { version });
+			const answer = await api<{ restoredGallery?: RestoredGallery }>("POST", `${kind}/${encodeURIComponent(id)}/revisions/${target}/restore`, { version });
 			setConfirm(null);
 			setComparison(null);
-			onRestored();
+			onRestored(answer.restoredGallery);
 		} catch (error) {
 			setMessage({ kind: "error", text: errorText(error) });
 		} finally {
@@ -417,8 +417,8 @@ export function RevisionPanel({ kind, id, version, canRestore, guard = (go) => g
 								{canRestore && item.version !== version ? (
 									confirm === item.version ? (
 										<span role="group" aria-label={`Xác nhận khôi phục bản ${item.version}`} style={{ display: "inline-flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
-											<span>Khôi phục nội dung bản {item.version} thành phiên bản mới?</span>
-											<Button busy={busy} onClick={() => guard(() => void restore(item.version))}>
+											<span>{item.gallery ? `Khôi phục thư viện ảnh của bản ${item.version} thành phiên bản mới? Nội dung bài giữ nguyên.` : `Khôi phục nội dung bản ${item.version} thành phiên bản mới?`}</span>
+											<Button busy={busy} onClick={() => guard(() => void restore(item.version), !!item.gallery)}>
 												Khôi phục
 											</Button>
 											<Button variant="secondary" onClick={() => setConfirm(null)}>

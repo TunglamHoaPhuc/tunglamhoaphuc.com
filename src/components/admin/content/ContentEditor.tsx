@@ -32,7 +32,7 @@ import { ExtraFields, MediaField, MilestonesEditor, RelatedPanel, RevisionPanel 
 import { RichEditor, type EditorValue } from "./RichEditor";
 import { clearDraft, draftKey, readDraft, writeDraft, type LocalDraft } from "./localDraft";
 import { isoToVietnamInput, vietnamInputToIso, vietnamToday } from "./time";
-import { KIND_UI, STATUS_LABELS, STATUS_TONES, type ContentDetail, type KindName, type MediaPreview, type Milestone, type Options } from "./types";
+import { KIND_UI, STATUS_LABELS, STATUS_TONES, type ContentDetail, type KindName, type MediaPreview, type Milestone, type Options, type RestoredGallery } from "./types";
 
 type Form = Record<string, unknown>;
 
@@ -198,6 +198,16 @@ export function ContentEditor({ kind, id }: { kind: KindName; id: string | null 
 	const guard = useLeaveGuard((dirty || galleryLeft.changed) && editable);
 	/** For what replaces the text on this page: the gallery of an article that exists stays as it is, so only the words are asked about. */
 	const askAboutWords = (go: () => void) => (wordsDirty ? guard.ask(go, true) : go());
+	/** Restoring a version of the gallery reads both the text and the gallery again, so what is not saved of either is asked about. */
+	const askAboutRestore = (go: () => void, ofGallery: boolean) => (ofGallery ? guard.ask(go) : askAboutWords(go));
+	const [galleryRound, setGalleryRound] = useState(0);
+	const restored = async (pictures?: RestoredGallery) => {
+		await load();
+		if (!pictures) return setNotice({ kind: "success", text: "Đã khôi phục thành phiên bản mới." });
+		setGalleryRound((now) => now + 1);
+		setGalleryLeft({ changed: false, uploading: false });
+		setNotice({ kind: "success", text: `Đã khôi phục thư viện ảnh (${pictures.count} ảnh).${pictures.missing ? ` ${pictures.missing} ảnh đã bị xóa khỏi kho Media nên không đưa về được.` : ""}` });
+	};
 	const loss = guard.inPage
 		? { words: true, gallery: false, uploading: false }
 		: id === null
@@ -714,7 +724,7 @@ export function ContentEditor({ kind, id }: { kind: KindName; id: string | null 
 					{kind === "posts" && id && detail ? <RelatedPanel postId={detail.id} initial={detail.related ?? []} disabled={!editable} /> : null}
 					{kind === "posts" && id && can("postGallery", "view") ? (
 						<Section title="Thư viện ảnh" id="thu-vien-anh">
-							<PostGalleryPanel postId={id} disabled={!editable} versions={versions} onSaved={gallerySaved} onUnsaved={setGalleryLeft} />
+							<PostGalleryPanel key={galleryRound} postId={id} disabled={!editable} versions={versions} onSaved={gallerySaved} onUnsaved={setGalleryLeft} />
 						</Section>
 					) : null}
 					{kind === "posts" && !id && can("postGallery", "view") && can("postGallery", "update") && can("posts", "update") ? (
@@ -985,7 +995,7 @@ export function ContentEditor({ kind, id }: { kind: KindName; id: string | null 
 						</Section>
 					</fieldset>
 
-					{id && detail ? <RevisionPanel kind={kind} id={detail.id} version={detail.version} canRestore={detail.canUpdate} guard={askAboutWords} onRestored={() => void load().then(() => setNotice({ kind: "success", text: "Đã khôi phục thành phiên bản mới." }))} /> : null}
+					{id && detail ? <RevisionPanel kind={kind} id={detail.id} version={detail.version} canRestore={detail.canUpdate} guard={askAboutRestore} onRestored={(pictures) => void restored(pictures)} /> : null}
 
 					{id && detail ? (
 						<Section title="Thao tác khác" id="thao-tac">

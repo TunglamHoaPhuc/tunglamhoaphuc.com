@@ -144,6 +144,8 @@ export type Options = {
 
 export type Counts = Record<Status | "all", number>;
 
-export type Revision = { version: number; summary: string; createdBy: string | null; createdByName: string; createdAt: string };
+export type Revision = { version: number; summary: string; createdBy: string | null; createdByName: string; createdAt: string; /** A version of the picture gallery only (posts). */ gallery?: boolean };
+/** What restoring a version of the gallery put back, and how many of its pictures are no longer in the library. */
+export type RestoredGallery = { count: number; missing: number };
 export type RevisionFull = Revision & { snapshot: Record<string, unknown> | null };
 export type Comparison = { a: RevisionFull; b: RevisionFull; changed: string[]; labels: Record<string, string> };
