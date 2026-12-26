@@ -2,10 +2,13 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { ChevronDown, Check } from 'lucide-react';
+import { useT } from '@/components/public/ngon-ngu/NgonNgu';
 
 export interface CategoryItem {
   id: string;
   label: string;
+  /** "vi" ở bản dịch khi tên chưa có bản dịch. */
+  lang?: string;
 }
 
 export interface SortOption {
@@ -34,6 +37,7 @@ export function CategoryFilter({
   sortLabel = 'Phân loại',
   className = '',
 }: CategoryFilterProps) {
+  const t = useT();
   const [isCategoryDropdownOpen, setIsCategoryDropdownOpen] = useState(false);
   const [isSortDropdownOpen, setIsSortDropdownOpen] = useState(false);
   const [visibleCount, setVisibleCount] = useState<number>(categories.length);
@@ -108,6 +112,7 @@ export function CategoryFilter({
               <button
                 key={cat.id}
                 type="button"
+                lang={cat.lang}
                 onClick={() => onSelectCategory(cat.id)}
                 style={{ fontFamily: "'UTM Avo', sans-serif" }}
                 className={`pb-2.5 -mb-[10px] min-h-11 md:min-h-0 inline-flex items-end text-xs sm:text-sm tracking-wide capitalize whitespace-nowrap transition-all cursor-pointer flex-shrink-0 ${
@@ -134,7 +139,7 @@ export function CategoryFilter({
                     : 'text-white hover:text-[#F2C14E] border-transparent font-normal'
                 }`}
               >
-                <span>{activeOverflowCat ? activeOverflowCat.label : 'Lựa chọn'}</span>
+                <span lang={activeOverflowCat?.lang}>{activeOverflowCat ? activeOverflowCat.label : t('Lựa chọn')}</span>
                 <ChevronDown className={`w-3.5 h-3.5 text-[#F2C14E] transition-transform duration-300 ${isCategoryDropdownOpen ? 'rotate-180' : ''}`} />
               </button>
 
@@ -160,7 +165,7 @@ export function CategoryFilter({
                             : 'text-[#e3d2c1] hover:text-[#F2C14E] hover:bg-[#4a321a]/50'
                         }`}
                       >
-                        <span>{cat.label}</span>
+                        <span lang={cat.lang}>{cat.label}</span>
                         {isActive && <Check className="w-4 h-4 text-[#F2C14E]" />}
                       </button>
                     );
