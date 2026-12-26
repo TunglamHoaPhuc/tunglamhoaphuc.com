@@ -73,7 +73,7 @@ export function boAnhDaDung(html: string, daDung: ReadonlySet<string>): string {
 
 /** Cạnh dài đọc từ đuôi ảnh thu nhỏ của WordPress ("-668x444.jpg"). */
 function canhTheoTen(src: string): number | undefined {
-	const so = /-(\d{2,5})x(\d{2,5})\.[a-z]+$/i.exec(src);
+	const so = src.match(/-(\d{2,5})x(\d{2,5})\.[a-z]+$/i);
 	return so ? Math.max(Number(so[1]), Number(so[2])) : undefined;
 }
 
