@@ -66,7 +66,8 @@ export default function VuTruPhatGiaoClient({ areas, spots }: { areas: V3Area[];
                 <div className="flex-1 h-[1px] bg-gradient-to-r from-transparent via-[#F2C14E]/50 to-[#F2C14E]" />
                 <h1
                   style={{ fontFamily: "'UTM Niagara', sans-serif" }}
-                  className="text-5xl sm:text-6xl md:text-7xl font-normal text-[#ffde59] uppercase tracking-wider drop-shadow-[0_0_18px_rgba(242,193,78,0.7)] whitespace-nowrap flex-shrink-0"
+                  // Tên dịch có thể dài hơn tên tiếng Việt: ở điện thoại được xuống dòng.
+                  className={`text-5xl sm:text-6xl md:text-7xl font-normal text-[#ffde59] uppercase tracking-wider drop-shadow-[0_0_18px_rgba(242,193,78,0.7)] ${lang ? 'sm:whitespace-nowrap sm:shrink-0' : 'whitespace-nowrap flex-shrink-0'}`}
                 >
                   {t('Vũ Trụ Phật Giáo').toUpperCase()}
                 </h1>

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { createElement, type ReactElement } from "react";
+import { createElement, type ComponentProps, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import StatueListClient, { type StatueListItem } from "@/app/(public)/bao-tuong-phat-giao/StatueListClient";
 import { LangProvider } from "@/components/public/ngon-ngu/NgonNgu";
@@ -17,7 +17,7 @@ import type { V3Area } from "@/lib/v3-data";
 
 const FULL: Strings = Object.fromEntries(FIXED_STRINGS.map((text) => [text, `EN ${text}`]));
 const plain = (node: ReactElement) => renderToStaticMarkup(node);
-const english = (node: ReactElement) => renderToStaticMarkup(createElement(LangProvider, { lang: "en", strings: FULL, children: node }));
+const english = (node: ReactElement) => renderToStaticMarkup(createElement(LangProvider, { lang: "en", strings: FULL } as ComponentProps<typeof LangProvider>, node));
 
 test("bốn trang danh sách có địa chỉ ở bản dịch, trang con vẫn về bản tiếng Việt", () => {
 	assert.deepEqual(TRANSLATED_LISTS, ["/tong-chi-tu-hoc", "/vu-tru-phat-giao", "/bao-tuong-phat-giao", "/van-hoa-viet-nam"]);
@@ -78,6 +78,8 @@ test("Bảo Tượng: tiếng Việt giữ nguyên chữ, bản dịch đổi kh
 	assert.doesNotMatch(vi, /lang=/);
 	const en = english(list);
 	for (const text of ["EN BẢO TƯỢNG PHẬT GIÁO", "EN 3 Bảo tượng", "EN 1 Tôn tượng", "EN LỰA CHỌN:", "EN Chưa xếp chúng hội", "EN Nghệ thuật Phật giáo"]) assert.ok(en.includes(text), text);
+	assert.match(vi, /<h1 [^>]*tracking-wider [^>]* whitespace-nowrap flex-shrink-0">/);
+	assert.match(en, /<h1 [^>]* sm:whitespace-nowrap sm:shrink-0">/, "tên dịch dài được xuống dòng ở điện thoại");
 	assert.match(en, /<h2 lang="vi"[^>]*>Chư Phật</);
 	assert.match(en, /<div lang="vi"[^>]*><h3[^>]*>Tượng a</);
 	assert.ok(en.includes('href="/bao-tuong/a"'), "trang tượng chưa có bản dịch");
