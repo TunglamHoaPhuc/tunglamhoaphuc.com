@@ -294,7 +294,7 @@ function readCsvFile(file: string): string {
 	try {
 		return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(readFileSync(file));
 	} catch (error) {
-		if (error instanceof TypeError) throw new Error(`${file} không phải UTF-8. Trong Excel, lưu lại bằng kiểu "CSV UTF-8 (Comma delimited)".`);
+		if (error instanceof TypeError) throw new Error(`${file} không phải UTF-8. Trong Excel, lưu lại bằng kiểu "CSV UTF-8 (Comma delimited)".`, { cause: error });
 		throw error;
 	}
 }
@@ -312,7 +312,7 @@ function main() {
 		try {
 			writeFileSync(file, csv, { flag: "wx" });
 		} catch (error) {
-			if ((error as NodeJS.ErrnoException).code === "EEXIST") throw new Error(`${resolve(file)} đã có và có thể đã được đánh dấu: chọn thư mục khác.`);
+			if ((error as NodeJS.ErrnoException).code === "EEXIST") throw new Error(`${resolve(file)} đã có và có thể đã được đánh dấu: chọn thư mục khác.`, { cause: error });
 			throw error;
 		}
 		console.log(`${count} bài nghi thuộc Quỳnh Nhai, ghi ở ${resolve(file)}`);
