@@ -19,7 +19,7 @@ export function categoriesIn(categories: DongChayCategoryInfo[], strings: String
 	const t = translator(strings);
 	const known = new Map(
 		Object.entries({
-			"Cộng Tu": t("Cộng Tu"),
+			"Cộng Tu Định Kỳ": t("Cộng Tu Định Kỳ"),
 			"Khóa Lễ Truyền Thống": t("Khóa Lễ Truyền Thống"),
 			"Đại Lễ Sự Kiện": t("Đại Lễ Sự Kiện"),
 			"Tịnh Độ Nhân Gian": t("Tịnh Độ Nhân Gian"),

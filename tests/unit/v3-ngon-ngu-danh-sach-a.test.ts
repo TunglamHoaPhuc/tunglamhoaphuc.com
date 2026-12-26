@@ -61,7 +61,7 @@ test("địa chỉ và menu: trang Trí Tuệ và trang tìm kiếm có ở bả
 
 const post = (id: string): DongChayArticle => ({ id, slug: id, title: `Bài ${id}`, subtitle: "Phụ đề", date: "2026-01-02", category: "cong-tu", subCategory: "", templeLogo: "tung-lam-hoa-phuc", templeName: "", views: 0, thumbnailUrl: "/images/a.webp", summary: "Tóm ý" });
 const CATEGORIES = [
-	{ id: "cong-tu", label: "Cộng tu", name: "CỘNG TU", iconSrc: "/i.webp" },
+	{ id: "cong-tu", label: "Cộng tu định kỳ", name: "CỘNG TU ĐỊNH KỲ", iconSrc: "/i.webp" },
 	{ id: "moi", label: "Chuyên mục mới", name: "CHUYÊN MỤC MỚI", iconSrc: "/i.webp" },
 ];
 
@@ -69,7 +69,7 @@ test("Dòng Chảy: bài đã duyệt hiện bản dịch, bài và chuyên mụ
 	const items = [articleIn(post("a"), done()), articleIn(post("b"), undefined)];
 	assert.deepEqual([items[0].title, items[0].summary, items[0].lang, items[1].title, items[1].lang], ["Approved", "Short", undefined, "Bài b", "vi"]);
 	const categories = categoriesIn(CATEGORIES, EN);
-	assert.deepEqual(categories.map(({ label, lang }) => [label, lang]), [[EN["Cộng Tu"], undefined], ["Chuyên mục mới", "vi"]]);
+	assert.deepEqual(categories.map(({ label, lang }) => [label, lang]), [[EN["Cộng Tu Định Kỳ"], undefined], ["Chuyên mục mới", "vi"]]);
 	const initial = { items, total: 30, page: 1, pageCount: 3, category: "all", sort: "newest" as const };
 	const html = inEnglish(createElement(DongChayHoangPhapClient, { initial, categories }));
 	noVietnamese(html);

@@ -179,6 +179,7 @@ export const INTERFACE_GROUPS: { label: string; strings: string[] }[] = [
 			"Ghi dấu hành trình phụng sự nhân sinh & hoằng dương chánh pháp của Tùng Lâm Hòa Phúc.",
 			"LỰA CHỌN DANH MỤC",
 			"Tất cả",
+			"Cộng Tu Định Kỳ",
 			"Tịnh Độ Nhân Gian",
 			"Lựa chọn",
 			"Phân loại",
