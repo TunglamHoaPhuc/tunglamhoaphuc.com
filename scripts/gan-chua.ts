@@ -214,8 +214,8 @@ function snapshotSql(temple: string): string {
 }
 
 /** Bốn câu của một lần đổi temple `from` -> `to` khi bài đang ở `version`. Câu UPDATE đứng cuối: ba câu trước dùng cùng điều kiện với nó. */
-function changeSql(id: string, version: number, from: string, to: string, summary: string): string[] {
-	const guard = `id = ${quote(id)} AND version = ${version} AND temple = ${quote(from)} AND deleted_at IS NULL`;
+function changeSql(id: string, version: number, from: string, to: string, summary: string, only = ""): string[] {
+	const guard = `id = ${quote(id)} AND version = ${version} AND temple = ${quote(from)} AND deleted_at IS NULL${only}`;
 	const revision = "INSERT INTO revision (entity_type, entity_id, version, snapshot, summary, created_by, created_at)";
 	return [
 		`${revision} SELECT 'post', id, version, ${snapshotSql(from)}, CASE WHEN created_by <> '' THEN 'Bản trước khi sửa' ELSE 'Bản nhập từ web cũ' END, NULLIF(created_by, ''), COALESCE(NULLIF(updated_at, ''), NULLIF(created_at, ''), ${NOW}) FROM post WHERE ${guard} AND NOT EXISTS (SELECT 1 FROM revision r WHERE r.entity_type = 'post' AND r.entity_id = post.id AND r.version = post.version);`,
@@ -225,10 +225,14 @@ function changeSql(id: string, version: number, from: string, to: string, summar
 	];
 }
 
+const APPLIED = "Gán chùa theo danh sách nhà chùa đánh dấu";
+/** Chỉ lùi đúng lần ghi của script này: bài do người khác tự gán trên admin sau lúc đọc version thì để yên. */
+const OURS = ` AND EXISTS (SELECT 1 FROM revision r WHERE r.entity_type = 'post' AND r.entity_id = post.id AND r.version = post.version AND r.summary = ${quote(APPLIED)})`;
+
 export function buildSql(changes: Change[]): { apply: string[]; rollback: string[] } {
 	return {
-		apply: changes.flatMap((item) => changeSql(item.id, item.version, item.from, item.to, "Gán chùa theo danh sách nhà chùa đánh dấu")),
-		rollback: changes.flatMap((item) => changeSql(item.id, item.version + 1, item.to, item.from, "Lùi lần gán chùa theo danh sách")),
+		apply: changes.flatMap((item) => changeSql(item.id, item.version, item.from, item.to, APPLIED)),
+		rollback: changes.flatMap((item) => changeSql(item.id, item.version + 1, item.to, item.from, "Lùi lần gán chùa theo danh sách", OURS)),
 	};
 }
 

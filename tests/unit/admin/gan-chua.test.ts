@@ -140,6 +140,14 @@ describe("the SQL", () => {
 		expect(one().temple).toBe("quynh-nhai");
 	});
 
+	it("does not undo what somebody chose on the admin after the version was read", () => {
+		const { apply, rollback } = change();
+		w.raw.exec("UPDATE post SET temple = 'quynh-nhai', version = version + 1 WHERE id = 'post-1060'");
+		expect(run(apply)).toBe(0);
+		expect(run(rollback)).toBe(0);
+		expect(one().temple).toBe("quynh-nhai");
+	});
+
 	it("gives no SQL function more than the 32 arguments D1 takes", () => {
 		const limits = (w.raw as unknown as { limits: { functionArg: number } }).limits;
 		limits.functionArg = 32;
