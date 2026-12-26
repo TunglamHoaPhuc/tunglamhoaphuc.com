@@ -3,7 +3,7 @@
 import { getContentRepository } from "@/lib/tlhp-content/repository";
 import { searchIndex } from "@/lib/v3-search-index";
 import { type SearchText, searchTexts } from "@/lib/v3-search-text";
-import { buildPassages, createFinder, type Found } from "./passages";
+import { buildPassages, createFinder, type Found, stillShown } from "./passages";
 
 let kept: { texts: SearchText[]; find: (question: string) => Found } | undefined;
 
@@ -11,5 +11,5 @@ export async function findPassages(question: string): Promise<Found> {
 	const repo = await getContentRepository();
 	const [index, texts] = await Promise.all([searchIndex(repo), searchTexts(repo)]);
 	if (kept?.texts !== texts) kept = { texts, find: createFinder(buildPassages(index, texts)) };
-	return kept.find(question);
+	return stillShown(kept.find(question), index);
 }
