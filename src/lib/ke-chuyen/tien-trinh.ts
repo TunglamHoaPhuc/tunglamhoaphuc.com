@@ -26,7 +26,7 @@ export interface TienTrinh {
 	nguonAnh: string[];
 }
 
-export function dungTienTrinh(chang: readonly ChangTienTrinh[], tuong: readonly Pick<StatueRecord, "slug" | "name" | "imgUrl">[]): TienTrinh | null {
+export function dungTienTrinh(chang: readonly ChangTienTrinh[], tuong: readonly Pick<StatueRecord, "slug" | "name" | "subtitle" | "imgUrl">[]): TienTrinh | null {
 	if (chang.length !== SO_CHANG) return null;
 	const theoSlug = new Map(tuong.map((t) => [t.slug, t]));
 	const ra: TienTrinh = { khung: [], nguonAnh: [] };
@@ -44,7 +44,8 @@ export function dungTienTrinh(chang: readonly ChangTienTrinh[], tuong: readonly 
 			doan: tachDoan(c.chu),
 			cau: c.cau.trim() || undefined,
 			anh: { src, alt: c.anh.alt?.trim() || cuaTuong?.name || c.ten },
-			lienKet: cacTuong.flatMap((t) => (t ? [{ href: `/bao-tuong/${t.slug}`, ten: t.name }] : [])),
+			// Nhiều tượng trùng tên (Đức Phật Thích Ca Mâu Ni): thêm dòng phụ để phân biệt.
+			lienKet: cacTuong.flatMap((t) => (t ? [{ href: `/bao-tuong/${t.slug}`, ten: [t.name, t.subtitle?.trim()].filter(Boolean).join(": ") }] : [])),
 		});
 		ra.nguonAnh.push(`${nhan}: ${c.anh.nguon.trim()}`);
 	}

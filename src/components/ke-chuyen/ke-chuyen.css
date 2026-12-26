@@ -18,6 +18,7 @@
 .kc-anh img { width: 100%; height: 100%; object-fit: cover; }
 .kc--tuong .kc-anh img { object-fit: contain; }
 .kc-chu { position: relative; z-index: 1; margin-top: -40px; padding-inline: 16px; }
+.kc--tuong .kc-chu { margin-top: 16px; }
 .kc-the { max-width: 640px; margin-inline: auto; padding: 20px; border: 1px solid rgba(242, 193, 78, 0.4); border-radius: 16px; background: #25170e; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35); overflow-wrap: anywhere; }
 .kc-the h3 { font-family: 'UTM Niagara', serif; font-weight: 400; line-height: 1.15; }
 .kc-nhan, .kc-tieu-de { display: block; text-wrap: balance; }
@@ -34,6 +35,10 @@
 @media (max-width: 767px) {
   .kc--tuong { --kc-dau: 120px; }
 }
+/* Trang khu vực có menu dọc cố định sát mép trái từ 768px: chừa chỗ, và đặt dòng thời gian bên phải. */
+@media (min-width: 768px) {
+  .kc--tuong .kc-than { padding-inline: 104px 16px; }
+}
 
 @media (min-width: 1024px) {
   .kc-truc { z-index: 2; }
@@ -48,23 +53,28 @@
   .kc--canh .kc-than > * { grid-area: 1 / 1; }
   .kc--canh .kc-truc { width: 220px; margin-left: max(32px, calc((100vw - 1360px) / 2)); }
   .kc--canh .kc-anh { height: 72svh; }
-  .kc--canh .kc-anh::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to right, rgba(26, 18, 11, 0.88), rgba(26, 18, 11, 0.5) 260px, transparent 520px); }
+  .kc--canh .kc-anh::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to right, rgba(26, 18, 11, 0.9), rgba(26, 18, 11, 0.78) 200px, transparent 520px); }
   .kc--canh .kc-chu { max-width: 1360px; margin-inline: auto; padding-inline: 270px 32px; }
   .kc--canh .kc-the { width: min(480px, 100%); margin-inline: 0; }
   .kc--canh .kc-khung:nth-child(even) .kc-the { margin-left: auto; }
 
-  .kc--tuong .kc-than { grid-template-columns: 160px minmax(0, 1fr); gap: 24px; max-width: 1280px; margin-inline: auto; padding-inline: 16px; }
+  .kc--tuong .kc-than { grid-template-columns: minmax(0, 1fr) 130px; gap: 32px; max-width: 1480px; margin-inline: auto; padding-inline: 104px 32px; }
+  .kc--tuong .kc-truc { order: 2; }
   .kc--tuong .kc-khung { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 32px; align-items: center; }
   .kc--tuong .kc-anh { height: 72svh; border: 1px solid rgba(242, 193, 78, 0.3); border-radius: 16px; }
   .kc--tuong .kc-chu { margin: 0; padding: 0; }
   .kc--tuong .kc-khung:nth-child(even) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
   .kc--tuong .kc-khung:nth-child(even) .kc-anh { order: 2; }
 }
+/* Nhãn của menu dọc chìa ra tới 176px. */
+@media (min-width: 1280px) {
+  .kc--tuong .kc-than { padding-left: 192px; }
+}
 
 @media (prefers-reduced-motion: no-preference) and (min-height: 560px) {
   /* `overflow-x: hidden` biến body và khối ngoài của trang khu vực thành khung cuộn riêng, sticky không dính; `clip` vẫn chặn tràn ngang. */
   body:has(.kc), .md\:overflow-x-hidden:has(.kc) { overflow-x: clip; }
-  .kc-anh { position: sticky; top: var(--kc-dau); }
+  .kc--canh .kc-anh { position: sticky; top: var(--kc-dau); }
   .kc-khung + .kc-khung { margin-top: 0; }
   .kc-khung { padding-bottom: 32px; }
 }
@@ -75,7 +85,7 @@
   .kc--canh .kc-anh { align-self: start; height: calc(100svh - var(--kc-dau)); }
   .kc--canh .kc-chu { width: 100%; margin-top: 0; padding-block: 40svh 44svh; }
   .kc--tuong .kc-khung { align-items: start; padding-bottom: 0; }
-  .kc--tuong .kc-anh { top: calc(var(--kc-dau) + 24px); height: calc(100svh - var(--kc-dau) - 48px); }
+  .kc--tuong .kc-anh { position: sticky; top: calc(var(--kc-dau) + 24px); height: calc(100svh - var(--kc-dau) - 48px); }
   .kc--tuong .kc-chu { padding-block: 28svh 36svh; }
 }
 /* Bố cục rộng đứng yên (giảm chuyển động, màn hình thấp): dòng thời gian nằm trên đầu phần, không đè lên ảnh. */

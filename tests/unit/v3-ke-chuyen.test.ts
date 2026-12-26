@@ -149,6 +149,8 @@ test("đủ 8 chặng thì dựng khung, ảnh và liên kết lấy từ tượ
 	assert.equal(ra?.khung.length, 8);
 	assert.deepEqual(ra!.khung[0].lienKet, [{ href: "/bao-tuong/tuong-I", ten: "Tượng mẫu I" }]);
 	assert.deepEqual(ra!.khung[0].anh, { src: tuong[0].imgUrl, alt: "Tượng mẫu I" });
+	const phu = dungTienTrinh(chang(), tuong.map((t) => ({ ...t, subtitle: "Khổ Hạnh" })));
+	assert.equal(phu!.khung[0].lienKet![0].ten, "Tượng mẫu I: Khổ Hạnh", "tượng trùng tên phân biệt được nhờ dòng phụ");
 	assert.equal(ra!.khung[1].tieuDe, "Chặng mẫu II (thế kỷ 10)");
 	assert.deepEqual(ra!.nguonAnh.slice(0, 2), ["Chặng I: Ảnh mẫu", "Chặng II: Kho mẫu"]);
 });
