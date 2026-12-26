@@ -6,6 +6,9 @@ import { CalendarDays, Clock, MapPin, Phone } from "lucide-react";
 import { FaFacebook, FaGlobe, FaInstagram, FaTiktok, FaUsers, FaYoutube } from "react-icons/fa6";
 import PlainHero from "@/components/public/PlainHero";
 import { contactGroups, formatPhone } from "@/lib/contact-format";
+import { fill, type T } from "@/lib/ngon-ngu/chu";
+import { hrefIn } from "@/lib/ngon-ngu/dia-chi";
+import type { Lang } from "@/lib/ngon-ngu/giao-dien";
 import type { ContactPageData } from "@/lib/v3-contact";
 import type { SocialNetwork } from "@/lib/v3-menu";
 
@@ -44,38 +47,39 @@ function Card({ icon: Icon, title, children }: { icon: ComponentType<{ className
   );
 }
 
-export default function ContactView({ data }: { data: ContactPageData }) {
+/** `t` và `lang` chỉ có ở bản dịch (app/[lang]); trang tiếng Việt giữ đúng chữ viết ở đây. */
+export default function ContactView({ data, t = fill, lang = null }: { data: ContactPageData; t?: T; lang?: Lang | null }) {
   const main = data.phones[0];
   const groups = contactGroups(data.phones);
   return (
     <div className="min-h-screen bg-[#2A1D14] text-[#e3d2c1] selection:bg-[#F2C14E] selection:text-black">
       <main className="pb-12 md:pb-16">
-        <PlainHero title="Liên hệ">{data.slogan}</PlainHero>
+        <PlainHero title={t("Liên hệ")}>{data.slogan}</PlainHero>
 
         <div className="max-w-[1280px] mx-auto px-4 md:px-10 mt-8 flex flex-col gap-10">
           {!data.known ? (
             <p className="rounded-2xl border border-[#F2C14E]/30 bg-[#25170E] p-5 text-sm text-[#e3d2c1]" style={AVO} role="status">
-              Thông tin liên hệ đang được cập nhật. Kính mời quý vị xem lịch khóa tu, cộng tu và đại lễ ở mục Lịch tu học.
+              {t("Thông tin liên hệ đang được cập nhật. Kính mời quý vị xem lịch khóa tu, cộng tu và đại lễ ở mục Lịch tu học.")}
             </p>
           ) : null}
 
           <section aria-labelledby="thong-tin-lien-he">
             <h2 id="thong-tin-lien-he" className="sr-only">
-              Thông tin liên hệ
+              {t("Thông tin liên hệ")}
             </h2>
             <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 list-none p-0 m-0">
               {data.address ? (
-                <Card icon={MapPin} title="Địa chỉ">
+                <Card icon={MapPin} title={t("Địa chỉ")}>
                   <p>{data.address}</p>
                   {data.mapsUrl ? (
                     <a className={LINK} href={data.mapsUrl} target="_blank" rel="noopener noreferrer">
-                      Chỉ đường<span className="sr-only"> (mở Google Maps trong thẻ mới)</span>
+                      {t("Chỉ đường")}<span className="sr-only">{` ${t("(mở Google Maps trong thẻ mới)")}`}</span>
                     </a>
                   ) : null}
                 </Card>
               ) : null}
               {main ? (
-                <Card icon={Phone} title="Gọi điện">
+                <Card icon={Phone} title={t("Gọi điện")}>
                   <p>{`${main.role}: ${main.name}`}</p>
                   <a className={LINK} href={`tel:${main.phone}`}>
                     {formatPhone(main.phone)}
@@ -83,25 +87,25 @@ export default function ContactView({ data }: { data: ContactPageData }) {
                 </Card>
               ) : null}
               {data.openingHours ? (
-                <Card icon={Clock} title="Giờ mở cửa">
+                <Card icon={Clock} title={t("Giờ mở cửa")}>
                   <p>{data.openingHours}</p>
                 </Card>
               ) : null}
-              <Card icon={CalendarDays} title="Khóa tu, cộng tu">
-                <p>Lịch khóa tu, cộng tu và đại lễ trong năm.</p>
-                <Link className={LINK} href="/lich-tu-hoc">
-                  Xem lịch tu học
+              <Card icon={CalendarDays} title={t("Khóa tu, cộng tu")}>
+                <p>{t("Lịch khóa tu, cộng tu và đại lễ trong năm.")}</p>
+                <Link className={LINK} href={hrefIn(lang, "/lich-tu-hoc")}>
+                  {t("Xem lịch tu học")}
                 </Link>
               </Card>
             </ul>
           </section>
 
           {groups.length > 0 || data.mapEmbedUrl ? (
-            <section className="grid grid-cols-1 lg:grid-cols-2 gap-8" aria-label="Danh bạ và bản đồ">
+            <section className="grid grid-cols-1 lg:grid-cols-2 gap-8" aria-label={t("Danh bạ và bản đồ")}>
               {groups.length > 0 ? (
                 <div className={`${CARD} gap-4`}>
                   <h2 className="text-3xl font-normal text-[#F2C14E] uppercase tracking-wide" style={NIAGARA}>
-                    Danh bạ
+                    {t("Danh bạ")}
                   </h2>
                   {groups.map(({ role, people }) => (
                     <div key={role} className="flex flex-col gap-1">
@@ -127,7 +131,7 @@ export default function ContactView({ data }: { data: ContactPageData }) {
                 <div className={`${CARD} gap-0 p-0 overflow-hidden ${groups.length === 0 ? "lg:col-span-2" : ""}`}>
                   <iframe
                     src={data.mapEmbedUrl}
-                    title={data.title ? `Bản đồ đường đến ${data.title}` : "Bản đồ đường đến chùa"}
+                    title={data.title ? t("Bản đồ đường đến {name}", { name: data.title }) : t("Bản đồ đường đến chùa")}
                     loading="lazy"
                     referrerPolicy="no-referrer-when-downgrade"
                     allowFullScreen
@@ -143,7 +147,7 @@ export default function ContactView({ data }: { data: ContactPageData }) {
                         target="_blank"
                         rel="noopener noreferrer"
                       >
-                        Mở Google Maps<span className="sr-only"> (mở trong thẻ mới)</span>
+                        {t("Mở Google Maps")}<span className="sr-only">{` ${t("(mở trong thẻ mới)")}`}</span>
                       </a>
                     ) : null}
                   </div>
@@ -155,7 +159,7 @@ export default function ContactView({ data }: { data: ContactPageData }) {
           {data.social.length > 0 ? (
             <section aria-labelledby="mang-xa-hoi">
               <h2 id="mang-xa-hoi" className="text-3xl font-normal text-[#F2C14E] uppercase tracking-wide mb-4" style={NIAGARA}>
-                Trang chính thức
+                {t("Trang chính thức")}
               </h2>
               <ul className="flex flex-wrap gap-3 list-none p-0 m-0">
                 {data.social.map(({ label, url, network }) => {
@@ -171,7 +175,7 @@ export default function ContactView({ data }: { data: ContactPageData }) {
                       >
                         <Icon className="w-4 h-4" />
                         <span>{label}</span>
-                        <span className="sr-only"> (mở trong thẻ mới)</span>
+                        <span className="sr-only">{` ${t("(mở trong thẻ mới)")}`}</span>
                       </a>
                     </li>
                   );
