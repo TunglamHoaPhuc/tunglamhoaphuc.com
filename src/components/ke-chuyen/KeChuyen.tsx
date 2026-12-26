@@ -97,6 +97,7 @@ export function KeChuyen({ id, tieuDe, khung, kieu, taiNgay = false, nguonAnh = 
                   {k.doan.map((d, j) => (
                     <p key={j}>{d}</p>
                   ))}
+                  {k.chuThich ? <p className="kc-chu-thich">Ảnh: {k.chuThich}</p> : null}
                   {k.lienKet?.length ? (
                     <ul className="kc-lien-ket">
                       {k.lienKet.map((l) => (

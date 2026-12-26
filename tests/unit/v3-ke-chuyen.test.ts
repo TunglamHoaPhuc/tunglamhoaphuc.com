@@ -76,6 +76,9 @@ test("ảnh đã lên khung không lặp lại trong bài; chữ và ảnh khác
 	const html = `<p>Trước</p>${anh("a")}<p>Giữa</p>${anh("b")}<p>Sau</p>`;
 	assert.equal(boAnhDaDung(html, new Set(["/anh-goc/s2-cnv03/a.webp"])), `<p>Trước</p><p>Giữa</p>${anh("b")}<p>Sau</p>`);
 	assert.equal(boAnhDaDung(html, new Set()), html);
+	const haiAnh = `<figure><img src="/anh-goc/s2-cnv03/a.webp" /><img src="/anh-goc/s2-cnv03/c.webp" /><figcaption>Năm 2008: x</figcaption></figure>`;
+	assert.equal(boAnhDaDung(haiAnh, new Set(["/anh-goc/s2-cnv03/a.webp"])), haiAnh, "ảnh thứ hai không được mất");
+	assert.ok(ghepLichSu(topic())?.every((k) => k.chuThich === k.anh.alt), "chú thích vẫn đọc được trong khung");
 });
 
 /** D1 giả: ghi lại câu hỏi, trả các dòng media khớp. */
@@ -112,7 +115,7 @@ test("kích thước ảnh đọc từ thư viện: theo khóa R2 và theo đị
 	assert.deepEqual([...(await docKichThuoc(db, [anhSo(0), anhSo(1), anhSo(2), cu]))], [[anhSo(0), 2000], [cu, 900]]);
 });
 
-test("khungLichSu: chỉ cho trang Lịch sử, chỉ hỏi D1 khi đã đủ mốc và ảnh, D1 lỗi thì vẫn dùng ảnh", async () => {
+test("khungLichSu: chỉ cho trang Lịch sử, chỉ hỏi D1 khi đã đủ mốc và ảnh, D1 lỗi thì giữ bố cục cũ", async () => {
 	assert.equal(await khungLichSu(topic({ slug: "su-phu-tru-tri" }), khongD1), null);
 	const nho = mediaDb([{ r2_key: "cms/mau-3.webp", url: null, width: 800, height: 600 }]);
 	assert.equal(await khungLichSu(topic(), async () => nho.db), null);
@@ -122,7 +125,7 @@ test("khungLichSu: chỉ cho trang Lịch sử, chỉ hỏi D1 khi đã đủ m�
 	const loi = console.error;
 	console.error = () => {};
 	try {
-		assert.equal((await khungLichSu(topic(), () => Promise.reject(new Error("D1"))))?.length, 7);
+		assert.equal(await khungLichSu(topic(), () => Promise.reject(new Error("D1"))), null);
 	} finally {
 		console.error = loi;
 	}

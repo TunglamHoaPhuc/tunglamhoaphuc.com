@@ -12,6 +12,8 @@ export interface KhungKeChuyen {
 	/** Câu ngắn chữ lớn đi kèm, nếu có. */
 	cau?: string;
 	anh: { src: string; alt: string };
+	/** Chú thích của ảnh, hiện dưới phần chữ. */
+	chuThich?: string;
 	/** Các trang mở được từ khung này. */
 	lienKet?: { href: string; ten: string }[];
 }

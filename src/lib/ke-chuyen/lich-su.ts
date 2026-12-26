@@ -63,11 +63,11 @@ export function anhTrongBai(html: string): AnhCoChuThich[] {
 	return tim;
 }
 
-/** Thân bài bỏ những ảnh đã lên khung, để không hiện hai lần; mọi chữ khác giữ nguyên. */
+/** Thân bài bỏ những ảnh đã lên khung, để không hiện hai lần (chú thích của chúng hiện trong khung). Figure có từ hai ảnh thì giữ cả. */
 export function boAnhDaDung(html: string, daDung: ReadonlySet<string>): string {
 	return html.replace(/<figure\b[\s\S]*?<\/figure>\s*/gi, (figure) => {
 		const [anh] = anhTrongBai(figure);
-		return anh && daDung.has(getImageUrl(anh.src)) ? "" : figure;
+		return anh && figure.match(/<img\b/gi)?.length === 1 && daDung.has(getImageUrl(anh.src)) ? "" : figure;
 	});
 }
 
@@ -96,7 +96,8 @@ export function ghepLichSu(topic: ChuDe, kichThuoc: KichThuoc = new Map()): Khun
 		const anh = nhom[i].find(({ src }) => (kichThuoc.get(src) ?? canhTheoTen(src) ?? Infinity) >= CANH_DAI_TOI_THIEU);
 		if (!anh) return null;
 		const nhan = moc.year.trim();
-		khung.push({ id: `moc-${i + 1}`, nhan, tieuDe: moc.title.trim(), doan: tachDoan(moc.description), anh: { src: getImageUrl(anh.src), alt: boNhan(anh.chuThich, nhan) || moc.title.trim() || nhan } });
+		const chuThich = boNhan(anh.chuThich, nhan);
+		khung.push({ id: `moc-${i + 1}`, nhan, tieuDe: moc.title.trim(), doan: tachDoan(moc.description), anh: { src: getImageUrl(anh.src), alt: chuThich || moc.title.trim() || nhan }, chuThich });
 	}
 	return khung;
 }
@@ -121,7 +122,8 @@ export async function docKichThuoc(db: D1Like, srcs: string[]): Promise<KichThuo
 	return ra;
 }
 
-/** Bảy khung cho trang đang mở. Chỉ hỏi kích thước khi chữ và ảnh đã đủ, nên dữ liệu hiện nay không tốn thêm lượt đọc nào. */
+/** Bảy khung cho trang đang mở. Chỉ hỏi kích thước khi chữ và ảnh đã đủ, nên dữ liệu hiện nay không tốn thêm lượt đọc nào.
+ * D1 lỗi thì giữ bố cục cũ: không đoán cỡ ảnh, để ảnh nhỏ không bị phủ hết màn hình. */
 export async function khungLichSu(topic: ChuDe & { slug: string }, db: () => Promise<D1Like | null> = siteDb): Promise<KhungKeChuyen[] | null> {
 	const nhom = topic.slug === LICH_SU_SLUG ? anhTheoMoc(topic) : null;
 	if (!nhom) return null;
@@ -131,6 +133,7 @@ export async function khungLichSu(topic: ChuDe & { slug: string }, db: () => Pro
 		if (kho) kichThuoc = await docKichThuoc(kho, nhom.flat().map((a) => a.src));
 	} catch (error) {
 		console.error("lich-su: không đọc được kích thước ảnh", error);
+		return null;
 	}
 	return ghepLichSu(topic, kichThuoc);
 }
