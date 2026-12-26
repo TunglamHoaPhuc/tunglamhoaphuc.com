@@ -2404,6 +2404,111 @@ button.tq-cd-chip:hover {
 	}
 }
 
+/* ---- Đồng bộ Fanpage (RV-20.8), the shape of Đồng bộ YouTube ---- */
+.tq-fb .tq-panel {
+	margin-bottom: 16px;
+}
+.tq-fb-state {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 12px;
+}
+.tq-fb-filters {
+	margin-bottom: 12px;
+}
+.tq-fb-said:focus {
+	outline: none;
+}
+.tq-fb-said:focus-visible .tq-alert {
+	outline: 2px solid var(--tq-gold);
+	outline-offset: 2px;
+}
+.tq-fb-list {
+	display: grid;
+	gap: 8px;
+	margin: 0 0 12px;
+	padding: 0;
+	list-style: none;
+}
+.tq-fb-row {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px 14px;
+	padding: 12px 14px;
+	border: 1px solid var(--tq-line);
+	border-radius: 10px;
+	background: var(--tq-deep);
+}
+.tq-fb-text {
+	flex: 1 1 0;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+.tq-fb-text > p {
+	margin: 0 0 6px;
+}
+.tq-fb-text > span,
+.tq-fb .tq-check .tq-hint {
+	display: block;
+}
+.tq-fb-cover {
+	flex: none;
+	width: 128px;
+	height: 72px;
+	object-fit: cover;
+	border-radius: 6px;
+	background: var(--tq-line-soft);
+}
+.tq .tq-fb-title {
+	margin: 0 0 6px;
+	font-size: 1rem;
+	font-weight: 700;
+}
+.tq-fb-links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 18px;
+}
+.tq-fb-links a {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+}
+.tq-fb-fields {
+	min-width: 0;
+	margin: 0 0 12px;
+	padding: 0;
+	border: 0;
+}
+.tq-fb .tq-check {
+	min-height: 44px;
+}
+.tq-fb .tq-check input {
+	flex: none;
+}
+@media (max-width: 699px) {
+	/* 44px on the screen, after the admin's own zoom */
+	.tq-fb .tq-btn,
+	.tq-fb .tq-input,
+	.tq-fb .tq-check,
+	.tq-fb-links a {
+		min-height: calc(44px / var(--tq-zoom));
+	}
+	.tq-fb-row {
+		flex-direction: column;
+		align-items: stretch;
+	}
+	.tq-fb-row > .tq-badge {
+		align-self: flex-start;
+	}
+	.tq-fb-cover {
+		width: 100%;
+		height: auto;
+		aspect-ratio: 16 / 9;
+	}
+}
+
 /* Bản dịch (RV-13): the Vietnamese original beside its translation */
 .tq-bd-langs {
 	display: flex;
