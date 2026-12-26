@@ -10,7 +10,8 @@
 // the same folder). A picture uploaded in the new admin has no month in its path: there it is the month of created_at, in Vietnam. A leap
 // month cannot be read from a path; only a person can choose it.
 //
-// Writes <dir>/photo-month.sql (one UPDATE per line) and <dir>/photo-month-rollback.sql. Every UPDATE says `photo_month IS NULL`, so a month
+// Writes <dir>/photo-month.sql (one UPDATE per line, to read) and photo-month.json (the same, to apply with `cf d1 query --batch @file`;
+// docs/van-hanh/d1.md section 6 says why not --sql), and photo-month-rollback.sql / .json. Every UPDATE says `photo_month IS NULL`, so a month
 // somebody chose is never written over and running the file twice changes nothing more. No other column is touched.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
@@ -81,8 +82,10 @@ function main() {
 	const rows = readRows(db, file);
 	const { apply, rollback, found, kept, unknown, byMonth } = buildSql(rows);
 	mkdirSync(out, { recursive: true });
-	writeFileSync(join(out, "photo-month.sql"), `${apply.join("\n")}\n`);
-	writeFileSync(join(out, "photo-month-rollback.sql"), `${rollback.join("\n")}\n`);
+	for (const [name, statements] of Object.entries({ "photo-month": apply, "photo-month-rollback": rollback })) {
+		writeFileSync(join(out, `${name}.sql`), `${statements.join("\n")}\n`);
+		writeFileSync(join(out, `${name}.json`), JSON.stringify(statements.map((sql) => ({ sql })), null, 1));
+	}
 	const years = new Map<string, number>();
 	for (const [month, ids] of byMonth) years.set(month.slice(0, 4), (years.get(month.slice(0, 4)) ?? 0) + ids.length);
 	const share = rows.length ? (((found + kept) / rows.length) * 100).toFixed(2) : "0";
