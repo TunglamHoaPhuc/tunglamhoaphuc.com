@@ -22,6 +22,7 @@ export const MODULES = {
 	eventSeries: "Dòng sự kiện và khóa tu",
 	registrations: "Đăng ký khóa tu",
 	youtubeSync: "Đồng bộ YouTube",
+	facebookSync: "Đồng bộ Fanpage",
 	translations: "Bản dịch",
 	books: "Sách",
 	statues: "Bảo tượng",
@@ -123,6 +124,7 @@ export const SYSTEM_ROLES: SystemRole[] = [
 			eventSeries: ALL,
 			registrations: ALL, // dữ liệu cá nhân: chỉ Super Admin và Admin
 			youtubeSync: ["view", "create", "update"],
+			facebookSync: ["view", "create", "update"],
 			translations: ALL,
 			books: ALL,
 			quotes: ALL,
@@ -156,6 +158,7 @@ export const SYSTEM_ROLES: SystemRole[] = [
 			topics: ["view", "create", "update", "delete"],
 			eventSeries: ALL,
 			youtubeSync: ["view", "create", "update"],
+			facebookSync: ["view", "create", "update"],
 			translations: ALL,
 			books: ALL,
 			quotes: ["view", "update", "publish"],
@@ -183,6 +186,7 @@ export const SYSTEM_ROLES: SystemRole[] = [
 			topics: ["view"],
 			eventSeries: ["view"],
 			youtubeSync: ["view"],
+			facebookSync: ["view"],
 			translations: ["view", "update"], // dịch (lưu nháp), không duyệt
 			books: ["view"],
 			quotes: ["view"],

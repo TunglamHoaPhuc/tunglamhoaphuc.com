@@ -1233,3 +1233,53 @@ export const assistantUsage = sqliteTable("assistant_usage", {
 	day: text("day").primaryKey(),
 	asked: integer("asked").notNull().default(0),
 });
+
+// ------------------------------------------------------------------ đồng bộ Fanpage (RV-20.8, migration 0018)
+
+/** Every #web post of the Page the sync has met, one row each: the primary key is what keeps two runs from making two drafts. The drafts are ordinary posts. */
+export const facebookPost = sqliteTable(
+	"facebook_post",
+	{
+		fbId: text("fb_id").primaryKey(),
+		title: text("title").notNull().default(""),
+		permalink: text("permalink").notNull().default(""),
+		publishedAt: text("published_at"),
+		/** draft: a draft was made from it; existing: an older post links to it; error: tried again next run. */
+		status: text("status", { enum: ["draft", "existing", "error"] }).notNull(),
+		postId: text("post_id"),
+		/** The library pictures of the draft, in order; `isNew` for those this sync put there. */
+		media: json<{ id: string; isNew: boolean }[]>("media").notNull().default(EMPTY_LIST),
+		/** The draft is there, its picture gallery not yet: the next run finishes it. */
+		galleryPending: boolean("gallery_pending").notNull().default(false),
+		imageError: text("image_error").notNull().default(""),
+		error: text("error").notNull().default(""),
+		runId: text("run_id"),
+		createdAt: text("created_at").notNull(),
+		updatedAt: text("updated_at").notNull(),
+	},
+	(table) => [index("facebook_post_status").on(table.status, table.publishedAt), index("facebook_post_post").on(table.postId)],
+);
+
+/** The runs of the sync. The partial unique index lets one row be "running": it is the lock, given up at `expiresAt`. */
+export const facebookRun = sqliteTable(
+	"facebook_run",
+	{
+		id: text("id").primaryKey(),
+		mode: text("mode", { enum: ["manual", "auto"] }).notNull(),
+		status: text("status", { enum: ["running", "ok", "partial", "error", "stopped"] }).notNull(),
+		/** token, permission: Facebook refused the token, and the screen warns until a run goes well or a new token is put in. */
+		reason: text("reason").notNull().default(""),
+		/** Posts read; `found` is how many of them carry #web. */
+		scanned: integer("scanned").notNull().default(0),
+		found: integer("found").notNull().default(0),
+		created: integer("created").notNull().default(0),
+		existing: integer("existing").notNull().default(0),
+		failed: integer("failed").notNull().default(0),
+		message: text("message").notNull().default(""),
+		startedAt: text("started_at").notNull(),
+		expiresAt: text("expires_at").notNull(),
+		finishedAt: text("finished_at"),
+		userId: text("user_id"),
+	},
+	(table) => [uniqueIndex("facebook_run_one").on(table.status).where(sql`${table.status} = 'running'`), index("facebook_run_started").on(table.startedAt)],
+);

@@ -127,6 +127,13 @@
       "when": 1798200017000,
       "tag": "0017_trang-kho-anh-quyen",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1798200018000,
+      "tag": "0018_dong-bo-fanpage",
+      "breakpoints": true
     }
   ]
 }
