@@ -44,11 +44,13 @@ export type TtItem = {
 	partCount: number;
 	/** Chỉ bài pháp âm có ghi thời lượng. */
 	duration: string;
+	/** "vi" ở bản dịch khi mục chưa có bản dịch đã duyệt. */
+	lang?: string;
 };
 
 export type TtKindEntry = { kind: Kind; label: string; count: number; anchor: string; href: string; enabled: boolean };
 
-export type TtReadingCard = { id: string; title: string; text: string; ctaLabel: string; ctaHref: string; image: TtImage | null };
+export type TtReadingCard = { id: string; title: string; text: string; ctaLabel: string; ctaHref: string; image: TtImage | null; lang?: string };
 
 export type TtSection =
 	| { id: "featured"; items: TtItem[] }
