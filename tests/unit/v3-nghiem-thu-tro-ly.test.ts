@@ -73,7 +73,7 @@ test("tệp câu hỏi: bỏ tiêu đề, dòng trống và dòng ví dụ; lo�
 test("chỉ chạy với máy này; máy khác phải được cho phép đúng tên", () => {
 	assert.equal(targetOf("http://localhost:3105").href, "http://localhost:3105/api/public/tro-ly");
 	assert.equal(targetOf("http://[::1]:3105/api/public/tro-ly").pathname, "/api/public/tro-ly");
-	for (const [address, allowed] of [["https://www.example.test"], ["https://localhost.example.test"], ["https://www.example.test", "v3.example.test"], ["http://localhost@example.test"], ["file:///c:/x"]]) assert.throws(() => targetOf(address, allowed), undefined, address);
+	for (const [address, allowed] of [["https://www.example.test"], ["https://localhost.example.test"], ["https://www.example.test", "v3.example.test"], ["http://localhost@example.test"], ["file:///c:/x"]]) assert.throws(() => targetOf(address, allowed), /không phải máy này|phải bắt đầu/, address);
 	assert.equal(targetOf("https://v3.example.test", "v3.example.test").origin, "https://v3.example.test");
 });
 
