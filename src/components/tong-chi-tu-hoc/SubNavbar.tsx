@@ -7,7 +7,7 @@ import { ChevronDown, ListTree } from 'lucide-react';
 import { NAV_ITEMS } from '@/data/tong-chi-tu-hoc-data';
 import { NavDropdownPanel } from './NavDropdownPanel';
 import { fitImage } from '@/utils/image';
-import { useHref, useT } from '@/components/public/ngon-ngu/NgonNgu';
+import { useHref, useLang, useT } from '@/components/public/ngon-ngu/NgonNgu';
 
 interface NavItem {
   id: string;
@@ -39,6 +39,8 @@ export function SubNavbar({
 }: SubNavbarProps) {
   const t = useT();
   const href = useHref();
+  const lang = useLang();
+  const tocLabel: { 'aria-label'?: string } = lang ? { 'aria-label': t('Mục lục trang') } : {};
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isTocOpen, setIsTocOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -140,7 +142,8 @@ export function SubNavbar({
                 setIsDropdownOpen(false);
               }}
               aria-expanded={isTocOpen}
-              aria-label={t('Mục lục trang')}
+              aria-label="Mục lục trang"
+              {...tocLabel}
               title={t('Mục lục trang')}
               className={`w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 my-auto cursor-pointer border transition-colors ${
                 isTocOpen

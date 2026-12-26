@@ -144,6 +144,8 @@ export const Hero: FC<{ hero: HomeHero }> = ({ hero }) => {
   const href = useHref();
   // Kho ảnh chỉ có tiếng Việt: ở bản dịch thì không dẫn sang.
   const lang = useLang();
+  // Bản dịch: nút Đăng ký cộng tu về khối Lịch của trang chủ cùng ngôn ngữ.
+  const calendar: { href?: string } = lang ? { href: href("/lich-tu-hoc") } : {};
   const playerRef = useRef<any>(null);
 
   const frames = hero.frames;
@@ -398,7 +400,8 @@ export const Hero: FC<{ hero: HomeHero }> = ({ hero }) => {
 
           {/* 4. ĐĂNG KÝ CỘNG TU */}
           <Link prefetch={false}
-            href={href("/lich-tu-hoc")}
+            href="/lich-tu-hoc"
+            {...calendar}
             className="min-h-11 px-2 md:px-5 py-2 md:py-2.5 rounded-full text-[11px] md:text-xs font-bold uppercase tracking-normal md:tracking-wider flex flex-col md:flex-row items-center justify-center gap-1 md:gap-2 text-center transition-all hover:scale-105 md:whitespace-nowrap flex-shrink-0"
             style={{
               background: "rgba(42,29,20,0.85)",
