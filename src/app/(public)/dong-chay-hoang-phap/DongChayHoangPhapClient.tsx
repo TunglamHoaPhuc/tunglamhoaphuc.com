@@ -9,6 +9,7 @@ import { PostCard } from '@/components/common/PostCard';
 import { PostItem } from '@/types/post';
 import { fitImage, getImageUrl } from '@/utils/image';
 import { imageSrcSet } from '@/lib/tlhp-content/media';
+import { useHref, useLang, useT, type T } from '@/components/public/ngon-ngu/NgonNgu';
 
 /** Hình nền đầu trang chỉ là lớp mờ 30% sau chữ: bậc 640 (điện thoại) và 1280 (máy tính), không cần nét, không được tranh băng thông với chữ. */
 const HEADER_BG_WIDTH = 640;
@@ -16,12 +17,13 @@ const HEADER_BG_WIDTHS = [640, 1280] as const;
 
 type SortOption = 'newest' | 'oldest' | 'a-z' | 'z-a';
 
-const SORT_OPTIONS: { id: SortOption; label: string }[] = [
-  { id: 'newest', label: 'Mới nhất' },
-  { id: 'oldest', label: 'Cũ nhất' },
-  { id: 'a-z', label: 'Từ A đến Z' },
-  { id: 'z-a', label: 'Từ Z đến A' },
+const sortOptions = (t: T): { id: SortOption; label: string }[] => [
+  { id: 'newest', label: t('Mới nhất') },
+  { id: 'oldest', label: t('Cũ nhất') },
+  { id: 'a-z', label: t('Từ A đến Z') },
+  { id: 'z-a', label: t('Từ Z đến A') },
 ];
+const SORTS: readonly SortOption[] = ['newest', 'oldest', 'a-z', 'z-a'];
 
 type View = { page: number; category: string; sort: SortOption };
 
@@ -34,7 +36,7 @@ function viewFromLocation(): View {
   return {
     page: Number.isFinite(page) && page >= 1 ? Math.floor(page) : 1,
     category: q.get('danh-muc') || 'all',
-    sort: sort && SORT_OPTIONS.some((o) => o.id === sort) ? sort : 'newest',
+    sort: sort && SORTS.includes(sort) ? sort : 'newest',
   };
 }
 
@@ -51,12 +53,15 @@ const sameView = (a: View, b: View) => a.page === b.page && a.category === b.cat
 
 // `categories`: các chuyên mục đang có bài ở D1 (tên và icon do admin đặt), máy chủ dựng ở page.tsx.
 export default function DongChayHoangPhapClient({ initial, categories }: { initial: DongChayPage; categories: DongChayCategoryInfo[] }) {
+  const t = useT();
+  const lang = useLang();
+  const href = useHref();
   const [data, setData] = useState<DongChayPage>(initial);
   const [view, setView] = useState<View>({ page: initial.page, category: initial.category, sort: initial.sort });
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const gridTopRef = useRef<HTMLDivElement>(null);
-  const filterCategories = useMemo(() => [{ id: 'all', label: 'Tất cả' }, ...categories.map(({ id, label }) => ({ id, label }))], [categories]);
+  const filterCategories = useMemo(() => [{ id: 'all', label: t('Tất cả') }, ...categories.map(({ id, label, lang }) => ({ id, label, lang }))], [categories, t]);
   const requestRef = useRef(0);
 
   const load = useCallback(async (next: View) => {
@@ -65,7 +70,7 @@ export default function DongChayHoangPhapClient({ initial, categories }: { initi
     setLoading(true);
     setFailed(false);
     try {
-      const res = await fetch(`/api/public/dong-chay${viewToQuery(next) || '?trang=1'}`);
+      const res = await fetch(`/api/public/dong-chay${viewToQuery(next) || '?trang=1'}${lang ? `&ngon-ngu=${lang}` : ''}`);
       if (!res.ok) throw new Error(String(res.status));
       const json = (await res.json()) as DongChayPage;
       if (id !== requestRef.current) return;
@@ -76,7 +81,7 @@ export default function DongChayHoangPhapClient({ initial, categories }: { initi
     } finally {
       if (id === requestRef.current) setLoading(false);
     }
-  }, []);
+  }, [lang]);
 
   // Mở trang bằng một địa chỉ có ?trang=…, và nút Lùi/Tiến của trình duyệt.
   useEffect(() => {
@@ -136,7 +141,7 @@ export default function DongChayHoangPhapClient({ initial, categories }: { initi
               style={{ fontFamily: "'UTM Niagara', sans-serif" }}
               className="text-5xl sm:text-6xl md:text-7xl font-normal text-[#ffde59] uppercase tracking-wider drop-shadow-[0_0_18px_rgba(242,193,78,0.7)] whitespace-nowrap flex-shrink-0"
             >
-              DÒNG CHẢY HOẰNG PHÁP
+              {lang ? t('Dòng Chảy Hoằng Pháp') : 'DÒNG CHẢY HOẰNG PHÁP'}
             </h1>
             <div className="flex-1 h-[1px] bg-gradient-to-l from-transparent via-[#F2C14E]/50 to-[#F2C14E]" />
           </div>
@@ -145,7 +150,8 @@ export default function DongChayHoangPhapClient({ initial, categories }: { initi
             style={{ fontFamily: "'UTM Avo', sans-serif" }}
             className="text-sm md:text-base text-[#e3d2c1] tracking-wide font-normal max-w-2xl mx-auto px-4 leading-relaxed text-balance"
           >
-            Ghi dấu hành trình phụng&nbsp;sự nhân&nbsp;sinh &amp; hoằng&nbsp;dương chánh&nbsp;pháp của Tùng&nbsp;Lâm&nbsp;Hòa&nbsp;Phúc.
+            {/* Bản tiếng Việt giữ các dấu cách không ngắt dòng. */}
+            {lang ? t('Ghi dấu hành trình phụng sự nhân sinh & hoằng dương chánh pháp của Tùng Lâm Hòa Phúc.') : <>Ghi dấu hành trình phụng&nbsp;sự nhân&nbsp;sinh &amp; hoằng&nbsp;dương chánh&nbsp;pháp của Tùng&nbsp;Lâm&nbsp;Hòa&nbsp;Phúc.</>}
           </p>
         </div>
       </div>
@@ -158,7 +164,7 @@ export default function DongChayHoangPhapClient({ initial, categories }: { initi
               style={{ fontFamily: "'UTM Classic Antiqua', 'UTM ClassizismAntiqua', serif" }}
               className="text-2xl md:text-3xl font-normal text-white uppercase tracking-wider mb-4"
             >
-              LỰA CHỌN DANH MỤC
+              {t('LỰA CHỌN DANH MỤC')}
             </h2>
           </div>
 
@@ -166,10 +172,10 @@ export default function DongChayHoangPhapClient({ initial, categories }: { initi
             categories={filterCategories}
             activeCategory={view.category}
             onSelectCategory={(category) => go({ ...view, category, page: 1 })}
-            sortOptions={SORT_OPTIONS}
+            sortOptions={sortOptions(t)}
             currentSort={view.sort}
             onSelectSort={(sortId) => go({ ...view, sort: sortId as SortOption, page: 1 })}
-            sortLabel="Phân loại"
+            sortLabel={t('Phân loại')}
           />
         </div>
 
@@ -177,28 +183,28 @@ export default function DongChayHoangPhapClient({ initial, categories }: { initi
         <div className="mb-12" aria-busy={loading}>
           {failed && (
             <div role="alert" className="mb-8 rounded-xl border border-[#F2C14E]/50 bg-[#3a2718] px-5 py-4 text-sm flex flex-wrap items-center gap-3">
-              <span>Không tải được danh sách bài. Kiểm tra kết nối rồi thử lại.</span>
+              <span>{t('Không tải được danh sách bài. Kiểm tra kết nối rồi thử lại.')}</span>
               <button
                 type="button"
                 onClick={() => load(view)}
                 className="px-4 py-2.5 min-h-11 sm:min-h-0 sm:py-1.5 rounded-lg border border-[#F2C14E] text-[#F2C14E] hover:bg-[#6B4B2A] font-bold"
               >
-                Thử lại
+                {t('Thử lại')}
               </button>
             </div>
           )}
 
           {data.items.length === 0 ? (
-            <p className="text-center py-16 text-[#e3d2c1]/80">Danh mục này chưa có bài viết.</p>
+            <p className="text-center py-16 text-[#e3d2c1]/80">{t('Danh mục này chưa có bài viết.')}</p>
           ) : (
             <div className={`grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-10 transition-opacity duration-300 ${loading ? 'opacity-50' : ''}`}>
               {data.items.map((art, index) => (
-                <PostCard key={art.id} post={mapArticleToPostItem(art, categories)} variant="golden" priority={index === 0} />
+                <PostCard key={art.id} post={mapArticleToPostItem(art, categories, href)} variant="golden" priority={index === 0} />
               ))}
             </div>
           )}
 
-          <Pagination page={data.page} pageCount={data.pageCount} total={data.total} disabled={loading} onPage={(page) => go({ ...view, page })} />
+          <Pagination t={t} page={data.page} pageCount={data.pageCount} total={data.total} disabled={loading} onPage={(page) => go({ ...view, page })} />
         </div>
       </main>
     </div>
@@ -218,12 +224,14 @@ function pageList(page: number, pageCount: number): (number | '…')[] {
 }
 
 function Pagination({
+  t,
   page,
   pageCount,
   total,
   disabled,
   onPage,
 }: {
+  t: T;
   page: number;
   pageCount: number;
   total: number;
@@ -235,9 +243,9 @@ function Pagination({
     'min-w-10 h-11 sm:min-w-10 sm:h-10 px-2 sm:px-3 shrink-0 rounded-lg border text-sm font-bold flex items-center justify-center transition-colors disabled:opacity-40 disabled:cursor-not-allowed';
   const idle = 'border-[#F2C14E]/40 text-[#e3d2c1] hover:border-[#F2C14E] hover:text-[#F2C14E]';
   return (
-    <nav aria-label="Phân trang" className="mt-12 flex flex-col items-center gap-3" style={{ fontFamily: "'UTM Avo', sans-serif" }}>
+    <nav aria-label={t('Phân trang')} className="mt-12 flex flex-col items-center gap-3" style={{ fontFamily: "'UTM Avo', sans-serif" }}>
       <div className="flex max-w-full flex-nowrap items-center justify-center gap-1 sm:gap-2">
-        <button type="button" className={`${base} ${idle}`} disabled={disabled || page <= 1} onClick={() => onPage(page - 1)} aria-label="Trang trước">
+        <button type="button" className={`${base} ${idle}`} disabled={disabled || page <= 1} onClick={() => onPage(page - 1)} aria-label={t('Trang trước')}>
           <ChevronLeft className="w-4 h-4" />
         </button>
         {pageList(page, pageCount).map((p, i) =>
@@ -256,12 +264,12 @@ function Pagination({
             </button>
           )
         )}
-        <button type="button" className={`${base} ${idle}`} disabled={disabled || page >= pageCount} onClick={() => onPage(page + 1)} aria-label="Trang sau">
+        <button type="button" className={`${base} ${idle}`} disabled={disabled || page >= pageCount} onClick={() => onPage(page + 1)} aria-label={t('Trang sau')}>
           <ChevronRight className="w-4 h-4" />
         </button>
       </div>
       <p className="text-sm sm:text-xs text-[#e3d2c1]/70">
-        Trang {page}/{pageCount} · {total} bài
+        {t('Trang {page}/{pages} · {n} bài', { page, pages: pageCount, n: total })}
       </p>
     </nav>
   );
@@ -287,7 +295,7 @@ function decodeHtmlEntities(text: string): string {
     .normalize('NFC');
 }
 
-function mapArticleToPostItem(art: HoangPhapArticle & { templeMark?: string }, categories: DongChayCategoryInfo[]): PostItem {
+function mapArticleToPostItem(art: HoangPhapArticle & { templeMark?: string; lang?: string }, categories: DongChayCategoryInfo[], href: (path: string) => string): PostItem {
   // Tên và icon của chuyên mục: của admin khi có, không thì thiết kế của bốn chuyên mục cũ (data/dong-chay-hoang-phap-data.ts).
   const { name: categoryName, iconSrc: categoryIconUrl } = dongChayBadge(art.category, categories);
 
@@ -302,7 +310,8 @@ function mapArticleToPostItem(art: HoangPhapArticle & { templeMark?: string }, c
     publishedDate: art.date,
     viewsCount: typeof art.views === 'number' ? art.views : (parseInt(art.views as any, 10) || 0),
     description: decodeHtmlEntities(art.summary),
-    targetUrl: `/dong-chay-hoang-phap/${art.slug}`,
+    targetUrl: href(`/dong-chay-hoang-phap/${art.slug}`),
+    lang: art.lang,
     large: true,
     thumbnailPosition: art.thumbnailPosition || 'center 20%',
     imagePosition: art.thumbnailPosition || 'center 20%',

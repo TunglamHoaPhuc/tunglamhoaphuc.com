@@ -12,8 +12,8 @@ export const LANG_INFO: Record<Lang, { name: string; code: string }> = {
 };
 const isLang = (value: string): value is Lang => Object.hasOwn(LANG_INFO, value);
 
-/** Trang chủ, trang Giới thiệu, từng chủ đề Giới thiệu và từng bài viết của hai chuyên mục. */
-const TRANSLATED = /^\/(?:gioi-thieu(?:\/[^/]+)?|(?:dong-chay-hoang-phap|tri-tue-phat-phap)\/[^/]+)?$/;
+/** Trang chủ, trang Giới thiệu, từng chủ đề Giới thiệu, từng bài viết của hai chuyên mục, trang Trí Tuệ Phật Pháp và trang tìm kiếm. */
+const TRANSLATED = /^\/(?:gioi-thieu(?:\/[^/]+)?|(?:dong-chay-hoang-phap|tri-tue-phat-phap)\/[^/]+|tri-tue-phat-phap|tim-kiem)?$/;
 /** Các trang danh sách có khung đã dịch. Trang con của chúng (một bài, một khu vực, một tượng) chưa có bản dịch nên vẫn về bản tiếng Việt. */
 export const TRANSLATED_LISTS: readonly string[] = ["/tong-chi-tu-hoc", "/vu-tru-phat-giao", "/bao-tuong-phat-giao", "/van-hoa-viet-nam"];
 /** Các địa chỉ hai đoạn của hai chuyên mục không phải là bài viết. */

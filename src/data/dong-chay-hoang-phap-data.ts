@@ -42,6 +42,8 @@ export interface DongChayCategoryInfo {
   name: string;
   /** The badge's picture: the icon the admin set, else the one drawn for the original categories, else the section's own. */
   iconSrc: string;
+  /** "vi" ở bản dịch khi tên chuyên mục chưa có bản dịch. */
+  lang?: string;
 }
 
 export const DONG_CHAY_DEFAULT_NAME = 'DÒNG CHẢY HOẰNG PHÁP';

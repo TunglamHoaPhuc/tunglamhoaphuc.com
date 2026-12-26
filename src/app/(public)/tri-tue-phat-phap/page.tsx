@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import '@/features/tri-tue/tri-tue.css';
 import { TriTuePage } from '@/features/tri-tue/TriTuePage';
 import { loadTriTuePage } from '@/features/tri-tue/source';
+import { Hreflang } from '@/lib/ngon-ngu/seo';
 import { TRI_TUE_DEFAULTS } from '@/lib/tlhp-site/triTueSettings';
 import { pageMetadata } from '@/lib/v3-seo';
 
@@ -16,5 +17,10 @@ export const metadata: Metadata = pageMetadata({
 });
 
 export default async function TriTuePhatPhapPage() {
-  return <TriTuePage page={await loadTriTuePage()} />;
+  return (
+    <>
+      <Hreflang path="/tri-tue-phat-phap" />
+      <TriTuePage page={await loadTriTuePage()} />
+    </>
+  );
 }

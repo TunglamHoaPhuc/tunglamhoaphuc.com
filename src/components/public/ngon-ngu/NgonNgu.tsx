@@ -5,6 +5,7 @@
 import { createContext, useContext, useMemo, type ComponentProps, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import type { Lang, Strings } from '@/lib/ngon-ngu/giao-dien';
+import { fill, type T } from '@/lib/ngon-ngu/chu';
 import { hrefIn, LANG_INFO, splitLang } from '@/lib/ngon-ngu/dia-chi';
 
 const LangContext = createContext<{ lang: Lang; strings: Strings } | null>(null);
@@ -14,16 +15,12 @@ export function LangProvider({ lang, strings, children }: { lang: Lang; strings:
   return <LangContext.Provider value={value}>{children}</LangContext.Provider>;
 }
 
-export type T = (source: string, params?: Record<string, string | number>) => string;
-
-const fill = (text: string, params?: Record<string, string | number>) => (params ? text.replace(/\{(\w+)\}/g, (all, name: string) => (name in params ? String(params[name]) : all)) : text);
-
-const plain: T = fill;
+export type { T };
 
 /** Chữ của giao diện: `t("Xem khu vực: {name}", { name })`. Chữ nào dùng ở đây phải có trong FIXED_STRINGS (lib/ngon-ngu/giao-dien.ts; có test). */
 export function useT(): T {
   const own = useContext(LangContext);
-  return useMemo(() => (own ? (source, params) => fill(Object.hasOwn(own.strings, source) ? own.strings[source] : source, params) : plain), [own]);
+  return useMemo(() => (own ? (source, params) => fill(Object.hasOwn(own.strings, source) ? own.strings[source] : source, params) : fill), [own]);
 }
 
 /** Mã ngôn ngữ của bản dịch đang mở, `null` ở trang tiếng Việt. */

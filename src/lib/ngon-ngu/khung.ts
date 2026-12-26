@@ -42,13 +42,13 @@ export const settingsIn = (settings: Record<string, unknown>, strings: Strings) 
 const inLists = (href: string) => [...TRANSLATED_LISTS, "/lich-tu-hoc"].includes(href.replace(/[?#].*$/, "").replace(/\/+$/, ""));
 
 /**
- * Menu ở ngôn ngữ đó: mục chưa có bản dịch thì bỏ; một mục cha chưa dịch thì cả nhóm bỏ. Mục dẫn vào trong một chuyên mục (danh sách, trang
- * con) giữ địa chỉ tiếng Việt, trừ các danh sách đã có bản dịch (TRANSLATED_LISTS) và Lịch tu học.
+ * Menu ở ngôn ngữ đó: mục chưa có bản dịch thì bỏ; một mục cha chưa dịch thì cả nhóm bỏ. Mục dẫn vào trang con của một chuyên mục giữ
+ * địa chỉ tiếng Việt, vì các trang đó chưa có bản dịch.
  */
 export function navIn(nodes: MenuNode[] | null, lang: Lang, strings: Strings): ChromeNavItem[] {
 	const link = <I extends { label: string; href: string }>(item: I): I[] => {
 		const label = own(strings, item.label);
-		return label ? [{ ...item, label, href: /^\/(?:$|[?#]|gioi-thieu)/.test(item.href) || inLists(item.href) ? hrefIn(lang, item.href) : item.href }] : [];
+		return label ? [{ ...item, label, href: /^\/(?:$|[?#]|gioi-thieu|(?:dong-chay-hoang-phap|tri-tue-phat-phap|tim-kiem|lien-he)\/?(?:$|[?#]))/.test(item.href) || inLists(item.href) ? hrefIn(lang, item.href) : item.href }] : [];
 	};
 	return menuToNav(nodes ?? []).flatMap((item) => link(item).map((parent) => ({ ...parent, children: item.children.flatMap(link) })));
 }
