@@ -14,6 +14,8 @@ const isLang = (value: string): value is Lang => Object.hasOwn(LANG_INFO, value)
 
 /** Trang chủ, trang Giới thiệu, từng chủ đề Giới thiệu và từng bài viết của hai chuyên mục. */
 const TRANSLATED = /^\/(?:gioi-thieu(?:\/[^/]+)?|(?:dong-chay-hoang-phap|tri-tue-phat-phap)\/[^/]+)?$/;
+/** Các trang danh sách có khung đã dịch. Trang con của chúng (một bài, một khu vực, một tượng) chưa có bản dịch nên vẫn về bản tiếng Việt. */
+export const TRANSLATED_LISTS: readonly string[] = ["/tong-chi-tu-hoc", "/vu-tru-phat-giao", "/bao-tuong-phat-giao", "/van-hoa-viet-nam"];
 /** Các địa chỉ hai đoạn của hai chuyên mục không phải là bài viết. */
 const NOT_ARTICLES = new Set(["/tri-tue-phat-phap/hoc-tieng-tang", "/tri-tue-phat-phap/xem-thu"]);
 
@@ -28,7 +30,9 @@ export function hrefIn(lang: Lang | null, href: string): string {
 	if (!lang || !href.startsWith("/") || href.startsWith("//")) return href;
 	const [, path, tail] = /^([^?#]*)(.*)$/.exec(href) as RegExpExecArray;
 	const clean = path.length > 1 ? path.replace(/\/+$/, "") : path;
-	if (!TRANSLATED.test(clean) || NOT_ARTICLES.has(clean)) return href;
+	// Lịch không có trang riêng: /lich-tu-hoc chuyển về khối Lịch của trang chủ (app/(public)/lich-tu-hoc/page.tsx).
+	if (clean === "/lich-tu-hoc") return `/${lang}#lich-tu-hoc`;
+	if (!TRANSLATED_LISTS.includes(clean) && (!TRANSLATED.test(clean) || NOT_ARTICLES.has(clean))) return href;
 	return `/${lang}${clean === "/" ? "" : clean}${tail}`;
 }
 

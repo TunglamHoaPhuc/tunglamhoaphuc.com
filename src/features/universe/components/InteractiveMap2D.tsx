@@ -27,6 +27,7 @@ import type { MapSpot } from '@/lib/v3-areas';
 import { TOAN_CANH_BACKDROP, fitProps, swapOnError } from '@/features/universe/image-props';
 import { BanPhimLopPhu } from '@/components/common/BanPhimLopPhu';
 import { PHIM_BAM } from '@/components/common/phimBam';
+import { useLang, useT } from '@/components/public/ngon-ngu/NgonNgu';
 
 function toSentenceCase(str?: string): string {
   if (!str) return '';
@@ -41,6 +42,10 @@ interface InteractiveMap2DProps {
 }
 
 export const InteractiveMap2D: FC<InteractiveMap2DProps> = ({ spots, onExit2DMode }) => {
+  const t = useT();
+  // Tên, lời giới thiệu các điểm và lời của Trợ lý AI chưa có bản dịch: ở bản dịch vẫn là chữ Việt.
+  const lang = useLang();
+  const vi = lang ? 'vi' : undefined;
   // Screen State: 'loading' | 'welcome' | 'map'
   const [screenState, setScreenState] = useState<'loading' | 'welcome' | 'map'>('loading');
   const [loadingProgress, setLoadingProgress] = useState<number>(0);
@@ -313,7 +318,7 @@ export const InteractiveMap2D: FC<InteractiveMap2DProps> = ({ spots, onExit2DMod
         type="button"
         onClick={toggleAudio}
         className="fixed bottom-5 left-5 z-50 w-11 h-11 sm:w-10 sm:h-10 rounded-full bg-[#1C130D]/80 border border-[#F2C14E]/40 flex items-center justify-center text-[#FFE5A3] cursor-pointer hover:scale-110 transition-all shadow-lg sm:backdrop-blur-md"
-        title={isPlayingAudio ? "Tắt âm thanh nền" : "Bật âm thanh nền"}
+        title={isPlayingAudio ? t("Tắt âm thanh nền") : t("Bật âm thanh nền")}
       >
         {isPlayingAudio ? (
           <Volume2 className="w-5 h-5 text-[#F2C14E] animate-pulse" />
@@ -337,7 +342,7 @@ export const InteractiveMap2D: FC<InteractiveMap2DProps> = ({ spots, onExit2DMod
               <img
                 {...TOAN_CANH_BACKDROP}
                 onError={swapOnError("/images/hero/toan-canh-chua-1280.webp")}
-                alt="Toàn cảnh Tùng Lâm Hòa Phúc"
+                alt={t("Toàn cảnh Tùng Lâm Hòa Phúc")}
                 className="w-full h-full object-cover scale-105"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#1C130D] via-[#1C130D]/60 to-black/40" />
@@ -360,7 +365,7 @@ export const InteractiveMap2D: FC<InteractiveMap2DProps> = ({ spots, onExit2DMod
                     className="text-xl md:text-2xl font-normal text-[#F2C14E] uppercase tracking-wider mb-4"
                     style={{ fontFamily: "'UTM Niagara', serif" }}
                   >
-                    ĐANG TẢI SƠ ĐỒ VŨ TRỤ PHẬT GIÁO...
+                    {t("ĐANG TẢI SƠ ĐỒ VŨ TRỤ PHẬT GIÁO...")}
                   </h3>
                   <div className="w-64 h-1.5 bg-[#2C1C11] rounded-full overflow-hidden border border-[#F2C14E]/30 relative shadow-md">
                     <div
@@ -395,7 +400,7 @@ export const InteractiveMap2D: FC<InteractiveMap2DProps> = ({ spots, onExit2DMod
                       className="text-[#F2C14E] text-2xl md:text-3xl normal-case mb-2 font-normal tracking-wide drop-shadow-none"
                       style={{ fontFamily: "'UTM Niagara', serif" }}
                     >
-                      Tìm hiểu và khám phá
+                      {t("Tìm hiểu và khám phá")}
                     </p>
 
                     {/* Main Title: Uppercase, font-niagara, font-normal, NO glow/shadow, crisp white */}
@@ -403,7 +408,7 @@ export const InteractiveMap2D: FC<InteractiveMap2DProps> = ({ spots, onExit2DMod
                       className="text-[#FFFFFF] text-5xl md:text-7xl font-normal tracking-wider mb-8 uppercase drop-shadow-none text-shadow-none"
                       style={{ fontFamily: "'UTM Niagara', serif" }}
                     >
-                      TÙNG LÂM HÒA PHÚC
+                      {t("Tùng Lâm Hòa Phúc").toUpperCase()}
                     </h1>
 
                     {/* Action Button: Gold gradient bg, brown bold text font-avo */}
@@ -413,7 +418,7 @@ export const InteractiveMap2D: FC<InteractiveMap2DProps> = ({ spots, onExit2DMod
                       className="bg-gradient-to-r from-[#D4A017] to-[#F2C14E] text-[#1C130D] font-bold text-sm md:text-base px-8 py-3.5 rounded-full shadow-[0_0_25px_rgba(242,193,78,0.6)] hover:scale-105 transition-all cursor-pointer flex items-center gap-2.5 uppercase tracking-wider"
                       style={{ fontFamily: "'UTM Avo', sans-serif" }}
                     >
-                      <span>BẮT ĐẦU KHÁM PHÁ</span>
+                      <span>{t("BẮT ĐẦU KHÁM PHÁ")}</span>
                       <ArrowRight className="w-5 h-5" />
                     </button>
                   </div>
@@ -431,7 +436,7 @@ export const InteractiveMap2D: FC<InteractiveMap2DProps> = ({ spots, onExit2DMod
             type="button"
             onClick={onExit2DMode || (() => window.history.back())}
             className="w-10 h-10 rounded-xl border border-[#F2C14E]/40 bg-[#2C1C11]/90 flex items-center justify-center text-[#F2C14E] hover:bg-[#F2C14E] hover:text-[#2A1D14] transition-all cursor-pointer shadow-md"
-            title="Vũ Trụ Phật Giáo"
+            title={t("Vũ Trụ Phật Giáo")}
           >
             <span className="text-xl">☸</span>
           </button>
@@ -439,7 +444,7 @@ export const InteractiveMap2D: FC<InteractiveMap2DProps> = ({ spots, onExit2DMod
             className="absolute left-14 top-1/2 -translate-y-1/2 bg-[#2C1C11] text-[#FFE5A3] px-2.5 py-1 rounded text-xs border border-[#F2C14E]/40 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50 shadow-lg"
             style={{ fontFamily: "'UTM Avo', sans-serif" }}
           >
-            Vũ Trụ Phật Giáo
+            {t("Vũ Trụ Phật Giáo")}
           </div>
         </div>
 
@@ -449,7 +454,7 @@ export const InteractiveMap2D: FC<InteractiveMap2DProps> = ({ spots, onExit2DMod
             type="button"
             onClick={handleResetZoom}
             className="w-10 h-10 rounded-xl border border-[#F2C14E]/40 bg-[#2C1C11]/90 flex items-center justify-center text-[#F2C14E] hover:bg-[#F2C14E] hover:text-[#2A1D14] transition-all cursor-pointer shadow-md"
-            title="Toàn cảnh bản đồ"
+            title={t("Toàn cảnh bản đồ")}
           >
             <Compass className="w-5 h-5 text-[#F2C14E]" />
           </button>
@@ -457,7 +462,7 @@ export const InteractiveMap2D: FC<InteractiveMap2DProps> = ({ spots, onExit2DMod
             className="absolute left-14 top-1/2 -translate-y-1/2 bg-[#2C1C11] text-[#FFE5A3] px-2.5 py-1 rounded text-xs border border-[#F2C14E]/40 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50 shadow-lg"
             style={{ fontFamily: "'UTM Avo', sans-serif" }}
           >
-            Toàn cảnh bản đồ
+            {t("Toàn cảnh bản đồ")}
           </div>
         </div>
 
@@ -471,7 +476,7 @@ export const InteractiveMap2D: FC<InteractiveMap2DProps> = ({ spots, onExit2DMod
                 ? "bg-[#F2C14E] text-[#2A1D14] border-[#FFE5A3] shadow-[0_0_20px_rgba(242,193,78,0.8)] scale-105"
                 : "border-[#F2C14E]/40 bg-[#2C1C11]/90 text-[#F2C14E] hover:bg-[#F2C14E] hover:text-[#2A1D14]"
             }`}
-            title="Hỏi Trợ lý AI Tùng Lâm"
+            title={t("Hỏi Trợ lý AI Tùng Lâm")}
           >
             <Sparkles className="w-5 h-5" />
           </button>
@@ -479,7 +484,7 @@ export const InteractiveMap2D: FC<InteractiveMap2DProps> = ({ spots, onExit2DMod
             className="absolute left-14 top-1/2 -translate-y-1/2 bg-[#2C1C11] text-[#FFE5A3] px-2.5 py-1 rounded text-xs border border-[#F2C14E]/40 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50 shadow-lg"
             style={{ fontFamily: "'UTM Avo', sans-serif" }}
           >
-            Hỏi Trợ lý AI Tùng Lâm
+            {t("Hỏi Trợ lý AI Tùng Lâm")}
           </div>
         </div>
       </div>
@@ -501,7 +506,7 @@ export const InteractiveMap2D: FC<InteractiveMap2DProps> = ({ spots, onExit2DMod
                 className="text-xs font-bold text-[#F2C14E] uppercase tracking-wider drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]"
                 style={{ fontFamily: "'UTM Avo', sans-serif" }}
               >
-                Trợ lý AI Tùng Lâm Hòa Phúc
+                {t("Trợ lý AI Tùng Lâm Hòa Phúc")}
               </h4>
             </div>
             <button
@@ -520,6 +525,7 @@ export const InteractiveMap2D: FC<InteractiveMap2DProps> = ({ spots, onExit2DMod
             {chatMessages.map((msg, idx) => (
               <div
                 key={idx}
+                lang={msg.sender === 'ai' ? vi : undefined}
                 className={`flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
               >
                 <div
@@ -541,7 +547,7 @@ export const InteractiveMap2D: FC<InteractiveMap2DProps> = ({ spots, onExit2DMod
               value={inputQuery}
               onChange={(e) => setInputQuery(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
-              placeholder="Hỏi về khu vực, bảo tượng..."
+              placeholder={t("Hỏi về khu vực, bảo tượng...")}
               className="flex-1 bg-[#1C120C]/80 border border-[#F2C14E]/30 rounded-xl px-3 py-2.5 sm:py-2 text-base sm:text-xs text-[#FFE5A3] placeholder-[#c9b896]/60 focus:outline-none focus:border-[#F2C14E] drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]"
               style={{ fontFamily: "'UTM Avo', sans-serif" }}
             />
@@ -580,7 +586,7 @@ export const InteractiveMap2D: FC<InteractiveMap2DProps> = ({ spots, onExit2DMod
             // Sơ đồ phủ cả màn hình, kéo và phóng to được: bậc lớn nhất 1920.
             {...fitProps(MAP_IMAGE_URL, { width: 1920, widths: [1280, 1920], sizes: "100vw" })}
             onError={swapOnError("/images/hero/toan-canh-chua-1280.webp")}
-            alt="Sơ đồ 2D Tùng Lâm Hòa Phúc - canh-1.png"
+            alt={lang ? t("Toàn cảnh bản đồ") : "Sơ đồ 2D Tùng Lâm Hòa Phúc - canh-1.png"}
             className="min-w-full min-h-full w-full h-full object-cover select-none pointer-events-auto block"
             draggable={false}
           />
@@ -615,12 +621,14 @@ export const InteractiveMap2D: FC<InteractiveMap2DProps> = ({ spots, onExit2DMod
                   }`}
                   style={{ fontFamily: "'UTM Avo', sans-serif" }}
                   title={spot.name}
+                  lang={vi}
                 >
                   <span>{spot.number}</span>
                 </button>
 
                 {/* Tooltip Badge on Hover */}
                 <div
+                  lang={vi}
                   className="absolute left-1/2 -top-9 -translate-x-1/2 px-2.5 py-1 rounded-md border shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-30 bg-[#1A120B] border-[#F2C14E] text-[#F2C14E] text-xs font-medium"
                   style={{ fontFamily: "'UTM Avo', sans-serif" }}
                 >
@@ -657,14 +665,14 @@ export const InteractiveMap2D: FC<InteractiveMap2DProps> = ({ spots, onExit2DMod
                     className="text-xs sm:text-[10px] font-bold uppercase tracking-widest text-[#F2C14E]"
                     style={{ fontFamily: "'UTM Avo', sans-serif" }}
                   >
-                    KHU VỰC SỐ {selectedSpot.number}
+                    {t("KHU VỰC SỐ {n}", { n: selectedSpot.number })}
                   </span>
                   <button
                     type="button"
                     onClick={() => setSelectedSpot(null)}
                     className="w-11 h-11 sm:w-8 sm:h-8 rounded-full flex items-center justify-center transition-all hover:scale-110 cursor-pointer"
                     style={{ background: "rgba(0,0,0,0.6)", color: "#F2C14E", border: "1px solid rgba(242,193,78,0.3)" }}
-                    aria-label="Đóng bảng thông tin"
+                    aria-label={t("Đóng bảng thông tin")}
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -682,7 +690,7 @@ export const InteractiveMap2D: FC<InteractiveMap2DProps> = ({ spots, onExit2DMod
                     <span className="text-xl">🏯</span>
                   </div>
 
-                  <div>
+                  <div lang={vi}>
                     <h3
                       className="text-2xl md:text-3xl font-normal leading-none text-[#F2C14E]"
                       style={{ fontFamily: "'UTM Niagara', serif" }}
@@ -702,7 +710,7 @@ export const InteractiveMap2D: FC<InteractiveMap2DProps> = ({ spots, onExit2DMod
 
                 {/* Close-up Image Preview */}
                 <div className="relative aspect-video rounded-xl overflow-hidden border mb-5 shadow-lg" style={{ borderColor: "rgba(242,193,78,0.35)" }}>
-                  <img {...fitProps(selectedSpot.imgUrl, { width: 960, widths: [640, 960], sizes: "380px" })} loading="lazy" decoding="async" alt={selectedSpot.name} className="w-full h-full object-cover" />
+                  <img {...fitProps(selectedSpot.imgUrl, { width: 960, widths: [640, 960], sizes: "380px" })} loading="lazy" decoding="async" lang={vi} alt={selectedSpot.name} className="w-full h-full object-cover" />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#140D08]/80 via-transparent to-transparent" />
                 </div>
 
@@ -713,7 +721,7 @@ export const InteractiveMap2D: FC<InteractiveMap2DProps> = ({ spots, onExit2DMod
                       className="text-xs sm:text-[10px] font-bold uppercase tracking-widest text-[#F2C14E] mb-2"
                       style={{ fontFamily: "'UTM Avo', sans-serif" }}
                     >
-                      BẢO TƯỢNG NỔI BẬT:
+                      {t("BẢO TƯỢNG NỔI BẬT:")}
                     </div>
                     <div className="flex items-center gap-2 flex-wrap">
                       {selectedSpot.statues.map((st, idx) => (
@@ -722,6 +730,7 @@ export const InteractiveMap2D: FC<InteractiveMap2DProps> = ({ spots, onExit2DMod
                           className="w-9 h-9 rounded-full border overflow-hidden relative group cursor-pointer"
                           style={{ borderColor: "rgba(242,193,78,0.5)" }}
                           title={st.name}
+                          lang={vi}
                         >
                           <img {...fitProps(st.imgUrl, { width: 160 })} loading="lazy" decoding="async" alt={st.name} className="w-full h-full object-cover" />
                         </div>
@@ -742,6 +751,7 @@ export const InteractiveMap2D: FC<InteractiveMap2DProps> = ({ spots, onExit2DMod
 
                 {/* Description */}
                 <p
+                  lang={vi}
                   className="font-sans text-sm text-[#D3C0AD] leading-relaxed text-left sm:text-justify mb-4"
                   style={{ fontFamily: "'UTM Avo', sans-serif" }}
                 >
@@ -751,6 +761,7 @@ export const InteractiveMap2D: FC<InteractiveMap2DProps> = ({ spots, onExit2DMod
                 {/* Zen Meditation Quote Blockquote */}
                 {selectedSpot.quote && (
                   <blockquote
+                    lang={vi}
                     className="border-l-2 border-[#F2C14E] bg-[#3a2718]/60 p-3 italic text-sm text-[#FFE5A3] rounded-r-lg mb-6 leading-relaxed"
                     style={{ fontFamily: "'UTM Avo', sans-serif" }}
                   >
@@ -766,10 +777,10 @@ export const InteractiveMap2D: FC<InteractiveMap2DProps> = ({ spots, onExit2DMod
                       style={{ fontFamily: "'UTM Avo', sans-serif" }}
                     >
                       <BookOpen className="w-3.5 h-3.5" />
-                      <span>NHỮNG CÂU CHUYỆN KHU VỰC</span>
+                      <span>{t("NHỮNG CÂU CHUYỆN KHU VỰC")}</span>
                     </h4>
 
-                    <div className="space-y-2.5">
+                    <div lang={vi} className="space-y-2.5">
                       {selectedSpot.stories.map((st, idx) => (
                         <div
                           key={idx}
@@ -821,7 +832,7 @@ export const InteractiveMap2D: FC<InteractiveMap2DProps> = ({ spots, onExit2DMod
                     boxShadow: "0 0 20px rgba(242,193,78,0.3)",
                   }}
                 >
-                  <span>Khám phá chi tiết {selectedSpot.name}</span>
+                  <span>{t("Khám phá chi tiết {name}", { name: selectedSpot.name })}</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
 
@@ -836,7 +847,7 @@ export const InteractiveMap2D: FC<InteractiveMap2DProps> = ({ spots, onExit2DMod
                   }}
                 >
                   <Play className="w-3.5 h-3.5 fill-[#F2C14E]" />
-                  <span>Xem Pháp thoại / Video</span>
+                  <span>{t("Xem Pháp thoại / Video")}</span>
                 </button>
               </div>
             </motion.aside>
@@ -863,7 +874,7 @@ export const InteractiveMap2D: FC<InteractiveMap2DProps> = ({ spots, onExit2DMod
               <X className="w-4 h-4" />
             </button>
             <h3 className="text-xl font-normal text-[#F2C14E] mb-4" style={{ fontFamily: "'UTM Niagara', serif" }}>
-              THƯỚC PHIM TƯ LIỆU THIỀN MÔN
+              {t("THƯỚC PHIM TƯ LIỆU THIỀN MÔN")}
             </h3>
             <div className="aspect-video rounded-xl overflow-hidden bg-black flex items-center justify-center">
               <img {...fitProps(videoModalUrl, { width: 1280, widths: [640, 960, 1280], sizes: "(min-width: 768px) 640px, 90vw" })} alt="Video preview" className="w-full h-full object-cover" />

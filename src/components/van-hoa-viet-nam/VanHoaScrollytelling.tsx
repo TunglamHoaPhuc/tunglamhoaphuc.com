@@ -12,6 +12,7 @@ import {
   type VanHoaChapter,
 } from './data';
 import { introSizes, stageSizes, vhImage } from './image';
+import { useHref, useLang, useT } from '@/components/public/ngon-ngu/NgonNgu';
 import './van-hoa-tailwind.css';
 import './van-hoa-story.css';
 
@@ -86,7 +87,8 @@ function renderEditorialText(text: string): React.ReactNode {
 
 /** Chữ báo cho trình đọc màn hình ở liên kết mở tab mới. */
 function NewTabHint() {
-  return <span className="sr-only"> (mở tab mới)</span>;
+  const t = useT();
+  return <span className="sr-only">{` ${t('(mở tab mới)')}`}</span>;
 }
 
 /**
@@ -101,6 +103,7 @@ function BalancedTitleLockup({
   top,
   sub,
   as: Heading,
+  lang,
   align = 'left',
   size = 'stage',
   staggerReveal = false,
@@ -108,6 +111,8 @@ function BalancedTitleLockup({
   top: string;
   sub: string;
   as: 'h1' | 'h2';
+  /** `vi` khi tiêu đề là chữ Việt nằm trong một bản dịch. */
+  lang?: string;
   align?: 'left' | 'center' | 'right';
   size?: 'stage' | 'intro';
   staggerReveal?: boolean;
@@ -228,7 +233,7 @@ function BalancedTitleLockup({
         </span>
       </div>
 
-      <Heading aria-label={`${top} ${sub}`} className="vh-title flex flex-col">
+      <Heading lang={lang} aria-label={`${top} ${sub}`} className="vh-title flex flex-col">
         <span
           aria-hidden="true"
           className={`vh-font-display vh-title-top block uppercase text-[#FFE5A3] ${topSizeClass} ${
@@ -791,18 +796,22 @@ export default function VanHoaScrollytelling() {
     return Array.from(map.entries());
   }, []);
 
+  // Chỉ phần khung (nút, nhãn, điều hướng) theo ngôn ngữ đang mở; bài viết và tên các phần (data.ts) vẫn là chữ Việt.
+  const t = useT();
+  const href = useHref();
+  const vi = useLang() ? 'vi' : undefined;
   const beatPercent = chapterBeats.length > 1 ? (beatIndex / (chapterBeats.length - 1)) * 100 : 100;
   const introChapter = VAN_HOA_CHAPTERS[introChapterIdx] ?? activeChapter;
   // Mỗi thời điểm chỉ có MỘT h1: thẻ mở chương khi đang mở, vùng chữ khi thẻ đã đóng.
   const stageHeading = introOpen ? 'h2' : 'h1';
-  const forwardLabel = !isLastBeatInChapter ? 'Tiếp theo' : !isLastChapter ? 'Phần tiếp theo' : 'Đọc toàn văn';
+  const forwardLabel = !isLastBeatInChapter ? t('Tiếp theo') : !isLastChapter ? t('Phần tiếp theo') : t('Đọc toàn văn');
   const hint =
     isLastBeatInChapter && !isLastChapter
-      ? 'Hết phần này. Bấm “Phần tiếp theo” để đi tiếp'
+      ? t('Hết phần này. Bấm “Phần tiếp theo” để đi tiếp')
       : isCoarsePointer
-        ? 'Vuốt lên để tiếp tục'
-        : 'Cuộn chuột hoặc nhấn phím ↓ để tiếp tục';
-  const frameLabel = `Khung ${beatIndex + 1} trên ${chapterBeats.length}: ${activeBeat.beatLabel}`;
+        ? t('Vuốt lên để tiếp tục')
+        : t('Cuộn chuột hoặc nhấn phím ↓ để tiếp tục');
+  const frameLabel = `${t('Khung {n} trên {total}', { n: beatIndex + 1, total: chapterBeats.length })}: ${activeBeat.beatLabel}`;
 
   return (
     <div
@@ -832,8 +841,8 @@ export default function VanHoaScrollytelling() {
 
         {/* THANH TRÊN */}
         <header className="fixed top-0 inset-x-0 z-30 flex items-center justify-between gap-3 px-4 sm:px-10 pt-3 sm:pt-5 pointer-events-none">
-          <Link href="/" className="vh-chrome-link pointer-events-auto vh-font-label text-base uppercase tracking-[0.06em] sm:tracking-[0.16em]">
-            Tùng Lâm Hòa Phúc
+          <Link href={href('/')} className="vh-chrome-link pointer-events-auto vh-font-label text-base uppercase tracking-[0.06em] sm:tracking-[0.16em]">
+            {t('Tùng Lâm Hòa Phúc')}
           </Link>
 
           <button
@@ -842,12 +851,13 @@ export default function VanHoaScrollytelling() {
             className="vh-icon-btn vh-glass-btn pointer-events-auto gap-2 px-3"
           >
             <Menu className="h-5 w-5 shrink-0" />
-            <span className="max-sm:sr-only text-base">Mục lục</span>
+            <span className="max-sm:sr-only text-base">{t('Mục lục')}</span>
           </button>
         </header>
 
         {/* CHÚ THÍCH ẢNH: tên hiện vật của khung đang xem (cũng là alt của ảnh) */}
         <p
+          lang={vi}
           className={`vh-caption fixed z-20 pointer-events-none vh-font-text italic text-base leading-snug ${
             isTextOnRightDesktop ? 'vh-caption-left' : 'vh-caption-right'
           }`}
@@ -869,11 +879,11 @@ export default function VanHoaScrollytelling() {
               ref={scrollRegionRef}
               data-vh-scrollable
               tabIndex={0}
-              aria-label="Tư liệu tham khảo"
+              aria-label={t('Tư liệu tham khảo')}
               data-fade={textFadePhase === 'out-all' ? 'out' : 'in'}
               className="vh-scroll vh-text-region w-full max-w-5xl max-h-[72dvh] overflow-y-auto overflow-x-hidden px-1 py-2"
             >
-              <div key={displayedBeat.titleGroupId} className="vh-title-crossfade max-w-2xl mx-auto">
+              <div key={displayedBeat.titleGroupId} lang={vi} className="vh-title-crossfade max-w-2xl mx-auto">
                 <BalancedTitleLockup
                   as={stageHeading}
                   top={displayedBeat.headlineTop}
@@ -904,14 +914,14 @@ export default function VanHoaScrollytelling() {
                     />
                   </div>
                   <div className="min-w-0 flex-1 flex flex-col">
-                    <span className="vh-eyebrow">Ấn phẩm tham khảo</span>
-                    <h2 className="vh-font-text font-semibold text-lg text-[#FFE5A3] mt-1 leading-snug">{REFERENCE_BOOK.title}</h2>
-                    <p className="vh-font-text italic text-base text-[#D6C8B2] mt-1">
+                    <span className="vh-eyebrow">{t('Ấn phẩm tham khảo')}</span>
+                    <h2 lang={vi} className="vh-font-text font-semibold text-lg text-[#FFE5A3] mt-1 leading-snug">{REFERENCE_BOOK.title}</h2>
+                    <p lang={vi} className="vh-font-text italic text-base text-[#D6C8B2] mt-1">
                       {REFERENCE_BOOK.author} · {REFERENCE_BOOK.publisher}
                     </p>
                     <span className="vh-card-cta mt-auto pt-3 inline-flex items-center gap-2 vh-font-text text-base text-[#F2C14E]">
                       <BookOpen className="h-4 w-4 shrink-0" />
-                      <span>Xem chi tiết &amp; trích đoạn</span>
+                      <span>{t('Xem chi tiết & trích đoạn')}</span>
                     </span>
                   </div>
                 </button>
@@ -941,12 +951,12 @@ export default function VanHoaScrollytelling() {
                     </div>
                   </div>
                   <div className="min-w-0 flex-1 flex flex-col">
-                    <span className="vh-eyebrow">Phim tư liệu YouTube</span>
-                    <h2 className="vh-font-text font-semibold text-lg text-[#FFE5A3] mt-1 leading-snug">{MUSEUM_YOUTUBE_VIDEO.title}</h2>
-                    <p className="vh-font-text italic text-base text-[#D6C8B2] mt-1">Không gian di sản &amp; Bảo tượng Tùng Lâm Hòa Phúc</p>
+                    <span className="vh-eyebrow">{t('Phim tư liệu YouTube')}</span>
+                    <h2 lang={vi} className="vh-font-text font-semibold text-lg text-[#FFE5A3] mt-1 leading-snug">{MUSEUM_YOUTUBE_VIDEO.title}</h2>
+                    <p className="vh-font-text italic text-base text-[#D6C8B2] mt-1">{t('Không gian di sản & Bảo tượng Tùng Lâm Hòa Phúc')}</p>
                     <span className="vh-card-cta mt-auto pt-3 inline-flex items-center gap-2 vh-font-text text-base text-[#F2C14E]">
                       <Play className="h-4 w-4 shrink-0" />
-                      <span>Xem video ngay tại đây</span>
+                      <span>{t('Xem video ngay tại đây')}</span>
                     </span>
                   </div>
                 </button>
@@ -960,15 +970,15 @@ export default function VanHoaScrollytelling() {
                   <div className="relative w-20 h-24 md:w-full md:h-44 rounded-xl overflow-hidden border border-[#F2C14E]/35 shrink-0 bg-gradient-to-br from-[#24180D] via-[#171009] to-[#0E0906] flex flex-col items-center justify-center p-3 text-center">
                     <FileText className="h-9 w-9 md:h-11 md:w-11 text-[#F2C14E] mb-2" />
                     <span className="hidden md:block vh-font-label text-base uppercase tracking-[0.12em] text-[#FFE5A3]">I · II · III · IV · V · VI</span>
-                    <span className="hidden md:block vh-font-text italic text-base text-[#D6C8B2] mt-1">Nguyên văn chuẩn hóa</span>
+                    <span className="hidden md:block vh-font-text italic text-base text-[#D6C8B2] mt-1">{t('Nguyên văn chuẩn hóa')}</span>
                   </div>
                   <div className="min-w-0 flex-1 flex flex-col">
-                    <span className="vh-eyebrow">Bài viết toàn văn</span>
-                    <h2 className="vh-font-text font-semibold text-lg text-[#FFE5A3] mt-1 leading-snug">Văn Hóa Soi Đường, Đạo Sáng Non Sông</h2>
-                    <p className="vh-font-text italic text-base text-[#D6C8B2] mt-1">Trọn bộ 6 phần lập luận, thi kệ &amp; tư liệu Bảo tàng</p>
+                    <span className="vh-eyebrow">{t('Bài viết toàn văn')}</span>
+                    <h2 lang={vi} className="vh-font-text font-semibold text-lg text-[#FFE5A3] mt-1 leading-snug">Văn Hóa Soi Đường, Đạo Sáng Non Sông</h2>
+                    <p className="vh-font-text italic text-base text-[#D6C8B2] mt-1">{t('Trọn bộ 6 phần lập luận, thi kệ & tư liệu Bảo tàng')}</p>
                     <span className="vh-card-cta mt-auto pt-3 inline-flex items-center gap-2 vh-font-text text-base text-[#F2C14E]">
                       <FileText className="h-4 w-4 shrink-0" />
-                      <span>Mở bản đọc toàn văn</span>
+                      <span>{t('Mở bản đọc toàn văn')}</span>
                     </span>
                   </div>
                 </button>
@@ -977,6 +987,7 @@ export default function VanHoaScrollytelling() {
           ) : (
             <article
               ref={scrollRegionRef}
+              lang={vi}
               data-vh-scrollable
               tabIndex={0}
               aria-label={`${displayedBeat.headlineTop} ${displayedBeat.headlineSub}`}
@@ -1070,13 +1081,13 @@ export default function VanHoaScrollytelling() {
         </main>
 
         {/* TIẾN TRÌNH: mỗi khung của phần đang xem là một nút (mục tiêu bấm 24 px trở lên) */}
-        <nav aria-label="Tiến trình" className="fixed right-1 sm:right-3 top-1/2 -translate-y-1/2 z-30 flex flex-col">
+        <nav aria-label={t('Tiến trình')} className="fixed right-1 sm:right-3 top-1/2 -translate-y-1/2 z-30 flex flex-col">
           {chapterBeats.map((b, idx) => (
             <button
               key={b.id}
               type="button"
               onClick={() => goTo(chapterIndex, idx, false)}
-              aria-label={`Khung ${idx + 1}: ${b.beatLabel}`}
+              aria-label={t('Khung {n}: {title}', { n: idx + 1, title: b.beatLabel })}
               aria-current={idx === beatIndex ? 'step' : undefined}
               className="vh-dot-btn"
             >
@@ -1099,7 +1110,7 @@ export default function VanHoaScrollytelling() {
               className="vh-icon-btn vh-glass-btn gap-2 px-3"
             >
               <ArrowLeft className="h-5 w-5 shrink-0" />
-              <span className="max-sm:sr-only text-base">Trước đó</span>
+              <span className="max-sm:sr-only text-base">{t('Trước đó')}</span>
             </button>
 
             <div className="flex-1 min-w-0 flex items-center gap-3" aria-hidden="true">
@@ -1140,7 +1151,7 @@ export default function VanHoaScrollytelling() {
           key={`intro-${introChapterIdx}`}
           data-phase={introPhase}
           data-animate={introAnimate ? 'true' : undefined}
-          aria-label={`Mở đầu phần ${introChapterIdx + 1} trên ${TOTAL_CHAPTERS}: ${introChapter.chapterTitle}`}
+          aria-label={t('Mở đầu phần {n} trên {total}: {title}', { n: introChapterIdx + 1, total: TOTAL_CHAPTERS, title: introChapter.chapterTitle })}
           onClick={dismissIntro}
           className="vh-intro fixed inset-0 z-40 flex flex-col items-center justify-center px-6 sm:px-12 text-center"
         >
@@ -1149,6 +1160,7 @@ export default function VanHoaScrollytelling() {
           <div className="relative z-10 w-full max-w-2xl mx-auto flex flex-col items-center">
             <BalancedTitleLockup
               as={introOpen ? 'h1' : 'h2'}
+              lang={vi}
               top={introChapter.introTitleTop}
               sub={introChapter.introTitleSub}
               align="center"
@@ -1156,7 +1168,7 @@ export default function VanHoaScrollytelling() {
               staggerReveal
             />
             <p className="vh-font-label text-base uppercase tracking-[0.14em] text-[#E8CF92]">
-              Phần {introChapterIdx + 1} / {TOTAL_CHAPTERS}
+              {t('Phần {n} / {total}', { n: introChapterIdx + 1, total: TOTAL_CHAPTERS })}
             </p>
             <button
               ref={introButtonRef}
@@ -1167,7 +1179,7 @@ export default function VanHoaScrollytelling() {
               }}
               className="vh-primary-btn vh-intro-btn mt-6 inline-flex items-center justify-center gap-2 rounded-full px-7 text-base font-semibold"
             >
-              <span>Tiếp tục</span>
+              <span>{t('Tiếp tục')}</span>
               <ArrowRight className="h-5 w-5 shrink-0" />
             </button>
           </div>
@@ -1186,13 +1198,13 @@ export default function VanHoaScrollytelling() {
         <div className="rounded-2xl bg-[#140E0A] text-[#E8DFD3] border border-[#F2C14E]/30 shadow-2xl overflow-hidden">
           <div className="flex items-center justify-between gap-3 px-5 sm:px-6 py-4 border-b border-[#F2C14E]/20">
             <div>
-              <p className="vh-eyebrow">Mục lục triển lãm</p>
-              <h2 id="vh-directory-title" className="vh-font-display text-3xl text-[#FFE5A3] mt-0.5">
+              <p className="vh-eyebrow">{t('Mục lục triển lãm')}</p>
+              <h2 id="vh-directory-title" lang={vi} className="vh-font-display text-3xl text-[#FFE5A3] mt-0.5">
                 Văn Hóa Soi Đường — Đạo Sáng Non Sông
               </h2>
             </div>
             <form method="dialog">
-              <button type="submit" aria-label="Đóng mục lục" className="vh-icon-btn vh-glass-btn px-0">
+              <button type="submit" aria-label={t('Đóng mục lục')} className="vh-icon-btn vh-glass-btn px-0">
                 <X className="h-5 w-5" />
               </button>
             </form>
@@ -1201,10 +1213,10 @@ export default function VanHoaScrollytelling() {
           <div
             className="vh-scroll grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 p-5 sm:p-6 max-h-[68dvh] overflow-y-auto"
             tabIndex={0}
-            aria-label="Danh sách các phần của triển lãm"
+            aria-label={t('Danh sách các phần của triển lãm')}
           >
             {groupedDirectory.map(([groupTitle, items]) => (
-              <div key={groupTitle} className="rounded-xl bg-white/[0.04] border border-white/15 p-4">
+              <div key={groupTitle} lang={vi} className="rounded-xl bg-white/[0.04] border border-white/15 p-4">
                 <h3 className="vh-font-label text-base uppercase tracking-wide text-[#F2C14E] mb-3">{groupTitle}</h3>
                 <ul className="space-y-1.5">
                   {items.map(({ chapter, index }) => {
@@ -1233,7 +1245,7 @@ export default function VanHoaScrollytelling() {
           </div>
 
           <div className="px-5 sm:px-6 py-4 bg-black/40 border-t border-white/15 flex flex-wrap items-center justify-between gap-3 vh-font-text text-base text-[#D6C8B2]">
-            <span className="italic">Tư liệu: Sa Môn Vô Trí · Đi qua khổ vui cuộc đời (Quyển 01)</span>
+            <span lang={vi} className="italic">Tư liệu: Sa Môn Vô Trí · Đi qua khổ vui cuộc đời (Quyển 01)</span>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
               <button
                 type="button"
@@ -1243,10 +1255,10 @@ export default function VanHoaScrollytelling() {
                 }}
                 className="vh-link text-[#F2C14E] underline underline-offset-4 min-h-6"
               >
-                Đọc toàn văn bài viết
+                {t('Đọc toàn văn bài viết')}
               </button>
               <Link href="/vu-tru-phat-giao/tang-kinh-cac" className="vh-link text-[#F2C14E] underline underline-offset-4 min-h-6">
-                Tàng Kinh Các →
+                {t('Tàng Kinh Các →')}
               </Link>
             </div>
           </div>
@@ -1265,25 +1277,26 @@ export default function VanHoaScrollytelling() {
         <div className="rounded-2xl bg-[#140E0A] text-[#E8DFD3] border border-[#D4AF37]/40 shadow-2xl overflow-hidden flex flex-col max-h-[88dvh]">
           <div className="shrink-0 flex items-center justify-between gap-3 px-5 sm:px-8 py-4 border-b border-[#D4AF37]/25 bg-[#1B130D]">
             <div>
-              <p className="vh-eyebrow">Toàn văn bài viết · Ngày Văn hóa Việt Nam 24/11</p>
-              <h2 id="vh-reader-title" className="vh-font-display text-3xl text-[#FFE5A3]">
+              <p className="vh-eyebrow">{t('Toàn văn bài viết · Ngày Văn hóa Việt Nam 24/11')}</p>
+              <h2 id="vh-reader-title" lang={vi} className="vh-font-display text-3xl text-[#FFE5A3]">
                 Văn Hóa Soi Đường — Đạo Sáng Non Sông
               </h2>
             </div>
             <form method="dialog">
-              <button type="submit" aria-label="Đóng bản đọc toàn văn" className="vh-icon-btn vh-glass-btn px-0">
+              <button type="submit" aria-label={t('Đóng bản đọc toàn văn')} className="vh-icon-btn vh-glass-btn px-0">
                 <X className="h-5 w-5" />
               </button>
             </form>
           </div>
 
-          <article tabIndex={0} aria-label="Nội dung toàn văn, cuộn để đọc" className="vh-scroll overflow-y-auto px-5 sm:px-10 py-8 space-y-8 vh-font-text">
+          <article tabIndex={0} aria-label={t('Nội dung toàn văn, cuộn để đọc')} className="vh-scroll overflow-y-auto px-5 sm:px-10 py-8 space-y-8 vh-font-text">
             {FULL_ESSAY_SECTIONS.map((sec, secIdx) => (
               <React.Fragment key={sec.heading}>
                 {/* Banner phim tư liệu ngay trước phần kết (VI.) */}
                 {secIdx === FULL_ESSAY_SECTIONS.length - 1 && (
                   <button
                     type="button"
+                    lang={vi}
                     onClick={() => {
                       readerDialogRef.current?.close();
                       openYoutubePopup();
@@ -1319,7 +1332,7 @@ export default function VanHoaScrollytelling() {
                   </button>
                 )}
 
-                <section className="space-y-4">
+                <section lang={vi} className="space-y-4">
                   <h3 className="vh-font-label uppercase tracking-[0.04em] text-lg sm:text-xl text-[#FFDE59] border-b border-[#F2C14E]/25 pb-2">
                     {sec.heading}
                   </h3>
@@ -1377,13 +1390,13 @@ export default function VanHoaScrollytelling() {
         <div className="rounded-2xl bg-[#140E0A] text-[#E8DFD3] border border-[#D4AF37]/45 shadow-2xl overflow-hidden">
           <div className="flex items-center justify-between gap-3 px-5 sm:px-6 py-4 border-b border-[#D4AF37]/25 bg-[#1B130D]">
             <div className="min-w-0">
-              <p className="vh-eyebrow">{MUSEUM_YOUTUBE_VIDEO.badge}</p>
-              <h2 id="vh-youtube-title" className="vh-font-display text-2xl sm:text-3xl text-[#FFE5A3]">
+              <p lang={vi} className="vh-eyebrow">{MUSEUM_YOUTUBE_VIDEO.badge}</p>
+              <h2 id="vh-youtube-title" lang={vi} className="vh-font-display text-2xl sm:text-3xl text-[#FFE5A3]">
                 {MUSEUM_YOUTUBE_VIDEO.title}
               </h2>
             </div>
             <form method="dialog">
-              <button type="submit" aria-label="Đóng video" className="vh-icon-btn vh-glass-btn px-0 shrink-0">
+              <button type="submit" aria-label={t('Đóng video')} className="vh-icon-btn vh-glass-btn px-0 shrink-0">
                 <X className="h-5 w-5" />
               </button>
             </form>
@@ -1404,14 +1417,14 @@ export default function VanHoaScrollytelling() {
           </div>
 
           <div className="px-5 sm:px-6 py-3.5 bg-black/45 border-t border-white/15 flex flex-wrap items-center justify-between gap-3 vh-font-text text-base text-[#D6C8B2]">
-            <span className="italic">Bảo tàng Văn hóa Phật giáo Tùng Lâm Hòa Phúc</span>
+            <span className="italic">{t('Bảo tàng Văn hóa Phật giáo Tùng Lâm Hòa Phúc')}</span>
             <a
               href={MUSEUM_YOUTUBE_VIDEO.href}
               target="_blank"
               rel="noopener noreferrer"
               className="vh-link inline-flex items-center gap-2 text-[#F2C14E] underline underline-offset-4 min-h-6"
             >
-              <span>Mở trên YouTube</span>
+              <span>{t('Mở trên YouTube')}</span>
               <ExternalLink className="h-4 w-4" />
               <NewTabHint />
             </a>
@@ -1431,19 +1444,19 @@ export default function VanHoaScrollytelling() {
         <div className="rounded-2xl bg-[#140E0A] text-[#E8DFD3] border border-[#D4AF37]/45 shadow-2xl overflow-hidden flex flex-col max-h-[88dvh]">
           <div className="shrink-0 flex items-center justify-between gap-3 px-5 sm:px-6 py-4 border-b border-[#D4AF37]/25 bg-[#1B130D]">
             <div>
-              <p className="vh-eyebrow">Tủ sách Tàng Kinh Các · Nguồn tham khảo chính</p>
-              <h2 id="vh-book-title" className="vh-font-display text-2xl sm:text-3xl text-[#FFE5A3]">
+              <p className="vh-eyebrow">{t('Tủ sách Tàng Kinh Các · Nguồn tham khảo chính')}</p>
+              <h2 id="vh-book-title" lang={vi} className="vh-font-display text-2xl sm:text-3xl text-[#FFE5A3]">
                 {REFERENCE_BOOK.title}
               </h2>
             </div>
             <form method="dialog">
-              <button type="submit" aria-label="Đóng thông tin sách" className="vh-icon-btn vh-glass-btn px-0 shrink-0">
+              <button type="submit" aria-label={t('Đóng thông tin sách')} className="vh-icon-btn vh-glass-btn px-0 shrink-0">
                 <X className="h-5 w-5" />
               </button>
             </form>
           </div>
 
-          <div tabIndex={0} aria-label="Thông tin sách, cuộn để đọc" className="vh-scroll overflow-y-auto p-5 sm:p-8 flex flex-col sm:flex-row gap-6 sm:gap-8 vh-font-text">
+          <div tabIndex={0} aria-label={t('Thông tin sách, cuộn để đọc')} className="vh-scroll overflow-y-auto p-5 sm:p-8 flex flex-col sm:flex-row gap-6 sm:gap-8 vh-font-text">
             <div className="relative w-44 h-64 mx-auto sm:mx-0 rounded-xl overflow-hidden border border-[#F2C14E]/45 shadow-[0_14px_34px_rgba(0,0,0,0.65)] shrink-0 bg-black/50">
               <img
                 src={vhImage(REFERENCE_BOOK.coverUrl, [360, 640]).src}
@@ -1460,14 +1473,14 @@ export default function VanHoaScrollytelling() {
 
             <div className="flex-1 min-w-0 space-y-4">
               <div>
-                <h3 className="vh-font-label uppercase text-lg text-[#FFE5A3]">{REFERENCE_BOOK.title}</h3>
+                <h3 lang={vi} className="vh-font-label uppercase text-lg text-[#FFE5A3]">{REFERENCE_BOOK.title}</h3>
                 <p className="italic text-base text-[#E0C27E] mt-1">
-                  Tác giả: {REFERENCE_BOOK.author} · {REFERENCE_BOOK.publisher}
+                  {t('Tác giả: {name}', { name: `${REFERENCE_BOOK.author} · ${REFERENCE_BOOK.publisher}` })}
                 </p>
-                <p className="text-base text-[#D6C8B2] mt-1">Các trang trích dẫn trong triển lãm: {REFERENCE_BOOK.pagesCited}</p>
+                <p className="text-base text-[#D6C8B2] mt-1">{t('Các trang trích dẫn trong triển lãm: {pages}', { pages: REFERENCE_BOOK.pagesCited })}</p>
               </div>
 
-              <div className="space-y-3 pt-1">
+              <div lang={vi} className="space-y-3 pt-1">
                 <blockquote className="pl-4 border-l-2 border-[#F2C14E]/60 italic text-base leading-relaxed text-[#F2E5C9]">
                   “Cây có cội, sông có nguồn, con người lấy văn hóa truyền thống làm nền tảng. Nền tảng càng vững càng dễ dàng hội nhập trong bối cảnh toàn cầu hóa.” <span className="text-[#E0C27E]">(tr. 153)</span>
                 </blockquote>
@@ -1482,7 +1495,7 @@ export default function VanHoaScrollytelling() {
               <div className="pt-2 flex flex-wrap items-center gap-3">
                 <Link href={REFERENCE_BOOK.libraryHref} className="vh-primary-btn vh-intro-btn inline-flex items-center gap-2 rounded-full px-5 text-base font-semibold">
                   <BookOpen className="h-5 w-5 shrink-0" />
-                  <span>Đọc Ebook / PDF tại Tàng Kinh Các</span>
+                  <span>{t('Đọc Ebook / PDF tại Tàng Kinh Các')}</span>
                 </Link>
               </div>
             </div>

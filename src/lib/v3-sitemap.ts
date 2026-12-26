@@ -9,7 +9,7 @@ import { eventSeriesPaths } from "@/lib/event-series/source";
 import { topicPaths } from "@/lib/topics/source";
 import { KHO_ANH_PATH } from "@/lib/kho-anh";
 import { approvedRefs, openLanguages } from "@/lib/ngon-ngu/ban-dich";
-import { hrefIn } from "@/lib/ngon-ngu/dia-chi";
+import { hrefIn, TRANSLATED_LISTS } from "@/lib/ngon-ngu/dia-chi";
 import { LANGS } from "@/lib/ngon-ngu/giao-dien";
 import { getContentRepository } from "@/lib/tlhp-content/repository";
 import type { ContentRepository } from "@/lib/tlhp-content/types";
@@ -101,7 +101,7 @@ export async function sitemapEntries(repository?: ContentRepository): Promise<Si
 	entries.push(...(await topicPaths()));
 	// Các bản dịch đã duyệt của ngôn ngữ đang mở; chưa mở ngôn ngữ nào thì không thêm gì.
 	const open = await openLanguages();
-	for (const lang of LANGS) if (open[lang]) entries.push({ path: hrefIn(lang, "/") }, { path: hrefIn(lang, "/gioi-thieu") });
+	for (const lang of LANGS) if (open[lang]) entries.push({ path: hrefIn(lang, "/") }, { path: hrefIn(lang, "/gioi-thieu") }, ...TRANSLATED_LISTS.map((path) => ({ path: hrefIn(lang, path) })));
 	for (const { kind, id, lang } of await approvedRefs()) {
 		const path = paths.get(`${kind} ${id}`);
 		if (path) entries.push({ path: hrefIn(lang, path) });

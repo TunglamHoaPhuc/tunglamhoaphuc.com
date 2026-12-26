@@ -7,10 +7,13 @@ import { ChevronRight } from 'lucide-react';
 import { NAV_ITEMS } from '@/data/tong-chi-tu-hoc-data';
 import { NavDropdownPanel } from './NavDropdownPanel';
 import { fitImage } from '@/utils/image';
+import { useHref, useT } from '@/components/public/ngon-ngu/NgonNgu';
 
 interface NavItem {
   id: string;
   label: string;
+  /** `vi` khi nhãn là chữ Việt nằm trong một bản dịch. */
+  lang?: string;
 }
 
 interface SidebarNavProps {
@@ -30,6 +33,8 @@ export function SidebarNav({
   navItems = NAV_ITEMS,
   logoUrl,
 }: SidebarNavProps) {
+  const t = useT();
+  const href = useHref();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname() || '';
@@ -43,13 +48,13 @@ export function SidebarNav({
     ? '/vu-tru-phat-giao'
     : isHoangPhap
     ? '/dong-chay-hoang-phap'
-    : '/tong-chi-tu-hoc';
+    : href('/tong-chi-tu-hoc');
 
   const homeTitle = isUniverse
     ? 'Quay về trang Vũ Trụ Phật Giáo'
     : isHoangPhap
     ? 'Quay về trang Dòng Chảy Hoằng Pháp'
-    : 'Quay về trang Tông Chỉ Tu Học';
+    : t('Quay về trang Tông Chỉ Tu Học');
 
   const logoSrc = logoUrl || (
     isHoangPhap
@@ -106,7 +111,7 @@ export function SidebarNav({
               ? 'bg-[#FFDE59] text-[#1C120A] border-[#FFDE59] shadow-[0_0_12px_#FFDE59] scale-110'
               : 'bg-[#f2cc8f] hover:bg-[#ffde59] text-[#2c1c11] border-[#f2cc8f] hover:scale-110'
           }`}
-          title="Bấm để xem danh mục nội dung"
+          title={t('Bấm để xem danh mục nội dung')}
         >
           <ChevronRight
             className={`w-3.5 h-3.5 stroke-[2.5] transition-transform duration-300 ${
@@ -121,7 +126,7 @@ export function SidebarNav({
         <button
           type="button"
           onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-          title="Bấm để xem danh mục nội dung"
+          title={t('Bấm để xem danh mục nội dung')}
           style={{ fontFamily: "'UTM Niagara', sans-serif" }}
           className="group/title flex flex-col items-center text-[#ffde59] hover:text-white text-base font-bold tracking-wider leading-tight uppercase select-none drop-shadow-[0_0_4px_rgba(255,222,89,0.3)] my-1 max-w-[60px] text-center cursor-pointer transition-all hover:scale-105 p-1 rounded-xl hover:bg-[#F2C14E]/20"
         >
@@ -169,6 +174,7 @@ export function SidebarNav({
                   />
 
                   <span
+                    lang={item.lang}
                     style={{ fontFamily: "'UTM Niagara', sans-serif" }}
                     className={`absolute left-full ml-3 px-2.5 py-1 rounded-md bg-[#21140b]/95 border border-[#f2cc8f]/50 text-lg sm:text-xl whitespace-nowrap uppercase tracking-wider shadow-xl sm:backdrop-blur-md pointer-events-none transition-all duration-300 transform origin-left ${
                       isActive
