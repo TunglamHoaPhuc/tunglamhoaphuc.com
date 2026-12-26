@@ -12,8 +12,8 @@ export const LANG_INFO: Record<Lang, { name: string; code: string }> = {
 };
 const isLang = (value: string): value is Lang => Object.hasOwn(LANG_INFO, value);
 
-/** Trang chủ, trang Giới thiệu, từng chủ đề Giới thiệu và từng bài viết của hai chuyên mục. */
-const TRANSLATED = /^\/(?:gioi-thieu(?:\/[^/]+)?|(?:dong-chay-hoang-phap|tri-tue-phat-phap)\/[^/]+)?$/;
+/** Trang chủ, trang Giới thiệu, từng chủ đề Giới thiệu, từng bài viết của hai chuyên mục, trang Trí Tuệ Phật Pháp và trang tìm kiếm. */
+const TRANSLATED = /^\/(?:gioi-thieu(?:\/[^/]+)?|(?:dong-chay-hoang-phap|tri-tue-phat-phap)\/[^/]+|tri-tue-phat-phap|tim-kiem)?$/;
 /** Các địa chỉ hai đoạn của hai chuyên mục không phải là bài viết. */
 const NOT_ARTICLES = new Set(["/tri-tue-phat-phap/hoc-tieng-tang", "/tri-tue-phat-phap/xem-thu"]);
 
