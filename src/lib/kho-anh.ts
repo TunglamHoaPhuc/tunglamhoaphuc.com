@@ -9,6 +9,7 @@ import { DONG_CHAY_SECTION } from "@/lib/dong-chay";
 import { getContentRepository } from "@/lib/tlhp-content/repository";
 import { live, type D1Like } from "@/lib/tlhp-content/sources/d1";
 import type { ContentRepository, PostSummary } from "@/lib/tlhp-content/types";
+import { absoluteUrl, PUBLIC_ORIGIN } from "@/lib/site-url";
 import { siteDb } from "@/lib/v3-db";
 
 export const KHO_ANH_PATH = "/kho-anh";
@@ -73,6 +74,48 @@ export function byYear(moc: readonly KhoAnhMoc[]): { year: string; moc: KhoAnhMo
 	const years = new Map<string, KhoAnhMoc[]>();
 	for (const m of moc) years.set(m.date.slice(0, 4), [...(years.get(m.date.slice(0, 4)) ?? []), m]);
 	return [...years].sort(([a], [b]) => a.localeCompare(b)).map(([year, list]) => ({ year, moc: list, count: list.reduce((sum, m) => sum + m.count, 0) }));
+}
+
+/** Một năm trên dòng thời gian của /kho-anh, gom từ mọi bộ. */
+export type KhoAnhNam = {
+	year: string;
+	posts: number;
+	count: number;
+	/** Tối đa 4 ảnh bìa thật, rải đều trong năm. */
+	covers: { src: string; title: string }[];
+	sets: { slug: string; title: string; path: string; posts: number; count: number }[];
+};
+const COVERS = 4;
+
+/** Các năm có ảnh, năm cũ trước; không có bộ nào thì không có năm nào. */
+export function yearsOfSets(sets: readonly KhoAnhBo[]): KhoAnhNam[] {
+	return byYear(sets.flatMap((set) => set.moc)).map(({ year, moc, count }) => {
+		const pictured = new Map(
+			[...moc]
+				.sort((a, b) => a.date.localeCompare(b.date) || a.slug.localeCompare(b.slug))
+				.flatMap((m): [string, string][] => (m.cover ? [[m.cover, m.title]] : [])),
+		);
+		const all = [...pictured].map(([src, title]) => ({ src, title }));
+		const covers = all.length <= COVERS ? all : Array.from({ length: COVERS }, (_, i) => all[Math.floor((i * all.length) / COVERS)]);
+		const own = sets.flatMap(({ slug, title, path, moc: list }) => {
+			const inYear = list.filter((m) => m.date.startsWith(year));
+			return inYear.length ? [{ slug, title, path, posts: inYear.length, count: inYear.reduce((sum, m) => sum + m.count, 0) }] : [];
+		});
+		return { year, posts: moc.length, count, covers, sets: own };
+	});
+}
+
+/** JSON-LD của /kho-anh: trang sưu tập kèm danh sách bộ. Địa chỉ luôn là /kho-anh, không kèm `?nam=`. */
+export function collectionJsonLd(sets: readonly KhoAnhBo[], origin: string = PUBLIC_ORIGIN, head: { title: string; description: string } = { title: KHO_ANH_TITLE, description: KHO_ANH_TEXT }) {
+	return {
+		"@context": "https://schema.org",
+		"@type": "CollectionPage",
+		name: head.title,
+		description: head.description,
+		url: absoluteUrl(KHO_ANH_PATH, origin),
+		inLanguage: "vi",
+		mainEntity: { "@type": "ItemList", itemListElement: sets.map((set, i) => ({ "@type": "ListItem", position: i + 1, name: set.title, url: absoluteUrl(set.path, origin) })) },
+	};
 }
 
 /** Số ảnh có thật trong album của từng bài đang hiển thị: `gallery_count` của bài cũ có chỗ ghi thừa, vài bài còn ghi có mà album trống. */
