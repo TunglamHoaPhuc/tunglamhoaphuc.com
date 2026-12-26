@@ -2636,3 +2636,50 @@ button.tq-cd-chip:hover {
 		max-width: none;
 	}
 }
+
+/* Trang Kho Ảnh Tư Liệu (src/components/admin/kho-anh). Chỉ lớp tq-ka-*. */
+.tq-ka-card {
+	padding: 14px 16px;
+	margin: 0 0 12px;
+}
+.tq-ka-card .tq-h2 {
+	margin: 0 0 8px;
+	font-size: 1.1rem;
+}
+.tq-ka-card .tq-h2 .tq-badge {
+	white-space: normal;
+	max-width: 100%;
+}
+.tq-ka-fields {
+	border: 0;
+	padding: 0;
+	margin: 0 0 12px;
+	min-width: 0;
+	display: grid;
+	gap: 10px 14px;
+}
+.tq-ka-moc {
+	margin: 0;
+	background: var(--tq-deep);
+	display: grid;
+	gap: 10px 14px;
+}
+.tq-ka-moc-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+.tq-ka-fields > p,
+.tq-ka-fields > .tq-ka-moc,
+.tq-ka-wide,
+.tq-ka-fields .tq-field:has(textarea) {
+	grid-column: 1 / -1;
+}
+@media (min-width: 900px) {
+	.tq-ka-fields,
+	.tq-ka-moc {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}

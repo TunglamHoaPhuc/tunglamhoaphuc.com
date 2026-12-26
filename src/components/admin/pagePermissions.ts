@@ -47,6 +47,7 @@ export const PAGE_NEEDS: Readonly<Record<string, Need | null>> = {
 	menu: viewOf("menu"),
 	"trang-chu": viewOf("trang-chu"),
 	"trang-tri-tue": viewOf("trang-tri-tue"),
+	"trang-kho-anh": viewOf("trang-kho-anh"),
 
 	"lich-tu-hoc": viewOf("lich-tu-hoc"),
 	"lich-tu-hoc/moi": createOf("lich-tu-hoc"),

@@ -5,4 +5,5 @@ import "./areasRoutes";
 import "./quotesRoutes";
 import "./homeRoutes";
 import "./triTueRoutes";
+import "./khoAnhRoutes";
 import "./quoteImagesRoutes";

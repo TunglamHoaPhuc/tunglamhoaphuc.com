@@ -120,6 +120,13 @@
       "when": 1798200016000,
       "tag": "0016_luot-hoi-ai",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1798200017000,
+      "tag": "0017_trang-kho-anh-quyen",
+      "breakpoints": true
     }
   ]
 }

@@ -32,6 +32,7 @@ const PAGES: [string, string | null][] = [
 	["menu", "menus.view"],
 	["trang-chu", "home.view"],
 	["trang-tri-tue", "pageTriTue.view"],
+	["trang-kho-anh", "pageKhoAnh.view"],
 	["bo-bai", "series.view"],
 	["bo-bai/moi", "series.create"],
 	["bo-bai/[id]", "series.view"],

@@ -25,6 +25,7 @@ export const NAV: { group?: string; items: NavItem[] }[] = [
 			{ href: "/quan-tri/menu", label: "Menu và icon", needs: ["menus", "view"] },
 			{ href: "/quan-tri/trang-chu", label: "Trang chủ", needs: ["home", "view"] },
 			{ href: "/quan-tri/trang-tri-tue", label: "Trang Trí Tuệ Phật Pháp", needs: ["pageTriTue", "view"] },
+			{ href: "/quan-tri/trang-kho-anh", label: "Trang Kho Ảnh Tư Liệu", needs: ["pageKhoAnh", "view"] },
 		],
 	},
 	{
