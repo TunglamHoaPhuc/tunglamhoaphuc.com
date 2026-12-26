@@ -7,6 +7,8 @@ import { PHIM_BAM } from './phimBam';
 export interface DropdownOption {
   id: string;
   name: string;
+  /** `vi` khi tên là chữ Việt nằm trong một bản dịch. */
+  lang?: string;
 }
 
 export interface CustomDropdownProps {
@@ -66,7 +68,7 @@ export const CustomDropdown: FC<CustomDropdownProps> = ({
       >
         <span className="truncate max-w-[200px]">
           {labelPrefix ? `${labelPrefix}: ` : ''}
-          <span className="font-semibold text-white group-hover:text-[#FFE5A3]">{displayText}</span>
+          <span lang={selectedOption?.lang} className="font-semibold text-white group-hover:text-[#FFE5A3]">{displayText}</span>
         </span>
         <ChevronDown
           className={`w-3.5 h-3.5 text-[#F2C14E] transition-transform duration-300 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 ${
@@ -99,7 +101,7 @@ export const CustomDropdown: FC<CustomDropdownProps> = ({
                 }`}
                 style={{ fontFamily: "'UTM Avo', sans-serif" }}
               >
-                <span className="truncate">{opt.name}</span>
+                <span lang={opt.lang} className="truncate">{opt.name}</span>
                 {isSelected && <Check className="w-3.5 h-3.5 text-[#F2C14E] shrink-0 ml-2" />}
               </div>
             );
