@@ -1,6 +1,7 @@
 import DongChayHoangPhapClient from './DongChayHoangPhapClient';
 import { dongChayPage } from '@/lib/dong-chay';
 import { liveDongChayCategories } from '@/lib/dong-chay-categories';
+import { Hreflang } from '@/lib/ngon-ngu/seo';
 import { markTemples, templeMarks } from '@/lib/topics/source';
 import type { Metadata } from 'next';
 import { pageMetadata } from '@/lib/v3-seo';
@@ -18,5 +19,10 @@ export const revalidate = 60;
 
 export default async function DongChayHoangPhapPage() {
   const [first, categories, temples] = await Promise.all([dongChayPage({ page: 1 }), liveDongChayCategories(), templeMarks()]);
-  return <DongChayHoangPhapClient initial={{ ...first, items: markTemples(first.items, temples) }} categories={categories} />;
+  return (
+    <>
+      <Hreflang path="/dong-chay-hoang-phap" />
+      <DongChayHoangPhapClient initial={{ ...first, items: markTemples(first.items, temples) }} categories={categories} />
+    </>
+  );
 }

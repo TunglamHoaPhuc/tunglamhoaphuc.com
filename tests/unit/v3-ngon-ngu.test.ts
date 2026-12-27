@@ -60,10 +60,13 @@ test("địa chỉ của bản dịch", () => {
 	assert.equal(hrefIn("en", "/"), "/en");
 	assert.equal(hrefIn("bo", "/gioi-thieu#nguoi-lien-quan"), "/bo/gioi-thieu#nguoi-lien-quan");
 	assert.equal(hrefIn("zh", "/dong-chay-hoang-phap/bai-1"), "/zh/dong-chay-hoang-phap/bai-1");
-	for (const same of ["/dong-chay-hoang-phap", "/tri-tue-phat-phap/hoc-tieng-tang", "/lien-he", "https://x.test/", "//x.test", "#neo", "/en"]) assert.equal(hrefIn("en", same), same);
+	assert.equal(hrefIn("en", "/dong-chay-hoang-phap"), "/en/dong-chay-hoang-phap");
+	assert.equal(hrefIn("en", "/lien-he"), "/en/lien-he");
+	for (const same of ["/kho-anh", "/tri-tue-phat-phap/hoc-tieng-tang", "https://x.test/", "//x.test", "#neo", "/en"]) assert.equal(hrefIn("en", same), same);
 	assert.equal(hrefIn(null, "/gioi-thieu"), "/gioi-thieu");
 	assert.equal(samePageIn("ja", "/en/gioi-thieu"), "/ja/gioi-thieu");
-	assert.equal(samePageIn("ja", "/lien-he"), "/ja", "trang chưa có bản dịch thì về trang chủ của ngôn ngữ");
+	assert.equal(samePageIn("ja", "/lien-he"), "/ja/lien-he");
+	assert.equal(samePageIn("ja", "/kho-anh"), "/ja", "trang chưa có bản dịch thì về trang chủ của ngôn ngữ");
 	assert.equal(samePageIn(null, "/ja/gioi-thieu"), "/gioi-thieu");
 	for (const lang of LANGS) assert.equal(LANG_INFO[lang].name, LANG_NAMES[lang]);
 });
@@ -72,7 +75,7 @@ test("menu của bản dịch: đổi chữ, đổi địa chỉ, bỏ mục ch�
 	const icon = { type: "none" as const, name: "", svg: "", url: "", color: "" };
 	const node = (label: string, href: string, children: MenuNode[] = []): MenuNode => ({ id: label, label, href, openNewTab: false, icon, children });
 	const nav = navIn([node("Giới thiệu", "/gioi-thieu", [node("Thanh quy", "/gioi-thieu/van-hoa-ung-xu"), node("Mục mới", "/gioi-thieu/x")]), node("Mục khác", "/lien-he"), node("Liên hệ", "/lien-he")], "en", { "Giới thiệu": "About", "Thanh quy": "Rules", "Liên hệ": "Contact" });
-	assert.deepEqual(nav.map(({ label, href, children }) => [label, href, children.map((child) => [child.label, child.href])]), [["About", "/en/gioi-thieu", [["Rules", "/en/gioi-thieu/van-hoa-ung-xu"]]], ["Contact", "/lien-he", []]]);
+	assert.deepEqual(nav.map(({ label, href, children }) => [label, href, children.map((child) => [child.label, child.href])]), [["About", "/en/gioi-thieu", [["Rules", "/en/gioi-thieu/van-hoa-ung-xu"]]], ["Contact", "/en/lien-he", []]]);
 });
 
 test("cấu hình của admin: chữ chưa dịch thì trống, không lùi về chữ Việt", () => {

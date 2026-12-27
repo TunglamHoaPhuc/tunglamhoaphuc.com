@@ -6,7 +6,7 @@ import { dongChayPage } from "@/lib/dong-chay";
 import { liveDongChayCategories } from "@/lib/dong-chay-categories";
 import { translator } from "@/lib/ngon-ngu/chu";
 import { articlesIn, categoriesIn } from "@/lib/ngon-ngu/dong-chay";
-import { openCodes } from "@/lib/ngon-ngu/seo";
+import { Hreflang, openCodes } from "@/lib/ngon-ngu/seo";
 import { mustOpen, opened, translatedMetadata } from "@/lib/ngon-ngu/trang";
 import { markTemples, templeMarks } from "@/lib/topics/source";
 
@@ -35,5 +35,10 @@ export default async function TranslatedDongChayPage({ params }: Props) {
 	const { lang, strings } = await mustOpen((await params).lang, "/dong-chay-hoang-phap");
 	const [first, categories, temples] = await Promise.all([dongChayPage({ page: 1 }), liveDongChayCategories(), templeMarks()]);
 	const items = markTemples(await articlesIn(first.items, lang), temples);
-	return <DongChayHoangPhapClient initial={{ ...first, items }} categories={categoriesIn(categories, strings)} />;
+	return (
+		<>
+			<Hreflang path="/dong-chay-hoang-phap" />
+			<DongChayHoangPhapClient initial={{ ...first, items }} categories={categoriesIn(categories, strings)} />
+		</>
+	);
 }

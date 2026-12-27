@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import ContactView from "@/app/(public)/lien-he/ContactView";
 import { translator } from "@/lib/ngon-ngu/chu";
 import { contactIn } from "@/lib/ngon-ngu/lien-he";
-import { openCodes } from "@/lib/ngon-ngu/seo";
+import { Hreflang, openCodes } from "@/lib/ngon-ngu/seo";
 import { mustOpen, opened, translatedMetadata } from "@/lib/ngon-ngu/trang";
 import { getSettings, siteDataFailed } from "@/lib/tlhp-site/siteData";
 
@@ -31,5 +31,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function TranslatedContactPage({ params }: Props) {
 	const { lang, strings } = await mustOpen((await params).lang, "/lien-he");
 	const failed = await siteDataFailed();
-	return <ContactView data={contactIn(failed ? {} : await getSettings(), failed, strings)} t={translator(strings)} lang={lang} />;
+	return (
+		<>
+			<Hreflang path="/lien-he" />
+			<ContactView data={contactIn(failed ? {} : await getSettings(), failed, strings)} t={translator(strings)} lang={lang} />
+		</>
+	);
 }

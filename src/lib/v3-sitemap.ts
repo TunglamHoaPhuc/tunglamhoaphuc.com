@@ -101,7 +101,7 @@ export async function sitemapEntries(repository?: ContentRepository): Promise<Si
 	entries.push(...(await topicPaths()));
 	// Các bản dịch đã duyệt của ngôn ngữ đang mở; chưa mở ngôn ngữ nào thì không thêm gì.
 	const open = await openLanguages();
-	for (const lang of LANGS) if (open[lang]) entries.push({ path: hrefIn(lang, "/") }, { path: hrefIn(lang, "/gioi-thieu") }, { path: hrefIn(lang, TRI_TUE_PATH) }, ...TRANSLATED_LISTS.map((path) => ({ path: hrefIn(lang, path) })));
+	for (const lang of LANGS) if (open[lang]) entries.push({ path: hrefIn(lang, "/") }, { path: hrefIn(lang, "/gioi-thieu") }, { path: hrefIn(lang, DONG_CHAY_PATH) }, { path: hrefIn(lang, TRI_TUE_PATH) }, { path: hrefIn(lang, "/lien-he") }, ...TRANSLATED_LISTS.map((path) => ({ path: hrefIn(lang, path) })));
 	for (const { kind, id, lang } of await approvedRefs()) {
 		const path = paths.get(`${kind} ${id}`);
 		if (path) entries.push({ path: hrefIn(lang, path) });
