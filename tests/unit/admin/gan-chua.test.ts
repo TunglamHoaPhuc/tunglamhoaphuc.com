@@ -149,9 +149,21 @@ describe("the SQL", () => {
 	});
 
 	it("gives no SQL function more than the 32 arguments D1 takes", () => {
-		const limits = (w.raw as unknown as { limits: { functionArg: number } }).limits;
-		limits.functionArg = 32;
-		expect(run(change().apply)).toBe(4);
+		// Counted in the text: only newer versions of Node can set the limit itself. Text in quotes goes first, it may hold commas and brackets.
+		const most = (sql: string) => {
+			let max = 0;
+			const open: number[] = [];
+			for (const char of sql.replace(/'(?:[^']|'')*'/g, "x")) {
+				if (char === "(") open.push(1);
+				else if (char === ")") max = Math.max(max, open.pop() ?? 0);
+				else if (char === "," && open.length) open[open.length - 1]++;
+			}
+			return max;
+		};
+		expect(most("f(a, g('x,y(', b), c)")).toBe(3);
+		const { apply, rollback } = change();
+		for (const sql of [...apply, ...rollback]) expect(most(sql)).toBeLessThanOrEqual(32);
+		expect(Math.max(...apply.map(most))).toBeGreaterThan(15);
 	});
 });
 
