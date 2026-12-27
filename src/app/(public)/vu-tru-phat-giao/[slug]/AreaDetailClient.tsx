@@ -51,17 +51,20 @@ function matchesArea(itemAreaSlug: string, pageSlug: string, areaSlug: string): 
 // `slug` là slug của D1 (địa chỉ cũ đã được đổi về slug này), nên các khối riêng của từng khu vực chọn theo nó.
 // `statues` và `artItems`: tượng chính và tác phẩm nghệ thuật đang hiển thị (D1), mỗi khối tự lọc theo khu vực.
 // `areas`: các khu vực đang hiển thị (D1), cho khối "Khám phá khu vực khác".
+// `tienTrinh`: phần Tiến trình 8 chặng của Bảo Tàng, máy chủ chỉ đưa xuống khi đủ dữ liệu.
 export default function AreaDetailClient({
   area,
   statues,
   artItems,
   areas,
+  tienTrinh,
   after,
 }: {
   area: V3Area;
   statues: StatueItem[];
   artItems: StatueItem[];
   areas: V3Area[];
+  tienTrinh?: ReactNode;
   after?: ReactNode;
 }) {
   const slug = area.slug;
@@ -255,6 +258,8 @@ export default function AreaDetailClient({
               </div>
             )}
           </section>
+
+          {tienTrinh}
 
           {/* SECTION 4 — KHÔNG GIAN TAM BẢO / KHU VỰC */}
           <section id="khong-gian" className="max-w-5xl mx-auto px-4 scroll-mt-24">

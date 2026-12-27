@@ -21,8 +21,8 @@ const RULES = `Bạn giúp khách của trang web chùa Tùng Lâm Hòa Phúc t�
 5. Viết tiếng Việt có dấu, trang trọng, gọi người hỏi là "quý vị". Tối đa 120 chữ, chữ thường, không tiêu đề, không in đậm, không liên kết, không địa chỉ web.
 6. Đoạn có ngày tháng thì nói rõ ngày, vì tin cũ có thể đã đổi.`;
 
-/** Chữ đưa vào thẻ không được mở hay đóng thẻ nào. */
-const inside = (text: string) => text.replace(/[<>]/g, " ");
+/** Chữ đưa vào thẻ không được mở hay đóng thẻ nào, và số trong ngoặc vuông (chú thích của bài) không được trông như số nguồn. */
+const inside = (text: string) => text.replace(/[<>]/g, " ").replace(/\[([\d,;\s]+)\]/g, "($1)");
 const attribute = (text: string) => inside(text).replace(/["\n]/g, " ");
 
 /** Mỗi trang một số, theo thứ tự đoạn: hai đoạn của cùng một bài mang cùng số, vì khách mở cả bài. */

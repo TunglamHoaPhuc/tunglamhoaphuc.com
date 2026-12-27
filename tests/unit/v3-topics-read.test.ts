@@ -108,6 +108,17 @@ test("pháp thoại liên quan: cùng chủ đề, chung nhiều chủ đề hơ
 	assert.deepEqual(await relatedTalks(db, "statue", "goc"), []);
 });
 
+test("bài Pháp âm chỉ điền cột videos (không có extra.youtubeId) vẫn có nút phát; bài chỉ có extra.youtubeId như trước; có cả hai thì theo videos", async () => {
+	const db = openTopicsDb();
+	topic(db, "t");
+	post(db, "goc");
+	talk(db, "cot", { published_date: "2026-03-01", videos: JSON.stringify([{ id: "aaaaaaaaaaa", url: "https://www.youtube.com/watch?v=aaaaaaaaaaa" }]) });
+	talk(db, "cu", { published_date: "2026-02-01", extra: JSON.stringify({ youtubeId: "bbbbbbbbbbb" }) });
+	talk(db, "ca-hai", { published_date: "2026-01-01", videos: JSON.stringify([{ id: "ccccccccccc" }]), extra: JSON.stringify({ youtubeId: "ddddddddddd" }) });
+	for (const id of ["goc", "cot", "cu", "ca-hai"]) tag(db, "t", "post", id);
+	assert.deepEqual((await relatedTalks(db, "post", "goc")).map(({ slug, videoId }) => [slug, videoId]), [["bai-cot", "aaaaaaaaaaa"], ["bai-cu", "bbbbbbbbbbb"], ["bai-ca-hai", "ccccccccccc"]]);
+});
+
 test("mã video lạ không đi vào trang", async () => {
 	const db = openTopicsDb();
 	topic(db, "t");

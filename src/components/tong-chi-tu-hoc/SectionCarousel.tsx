@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { SectionData } from '@/types/tong-chi-tu-hoc';
 import { fitImage, getImageUrl } from '@/utils/image';
+import { useLang, useT } from '@/components/public/ngon-ngu/NgonNgu';
 
 interface SectionCarouselProps {
   section: SectionData;
@@ -13,6 +14,9 @@ interface SectionCarouselProps {
 }
 
 export function SectionCarousel({ section, dynamicBgImage }: SectionCarouselProps) {
+  const t = useT();
+  // Tên nhóm và tên bài do admin nhập, chưa có bản dịch: ở bản dịch vẫn là chữ Việt.
+  const vi = useLang() ? 'vi' : undefined;
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
@@ -74,6 +78,7 @@ export function SectionCarousel({ section, dynamicBgImage }: SectionCarouselProp
       <div className="flex items-center justify-between border-b border-[#523622] pb-3 relative z-10 gap-4">
         <div className="flex items-center gap-4 flex-1 min-w-0">
           <h2
+            lang={vi}
             style={{ fontFamily: "'UTM ClassizismAntiqua', serif" }}
             className="text-2xl md:text-3xl text-[#ffde59] tracking-wider uppercase md:whitespace-nowrap leading-tight"
           >
@@ -91,7 +96,7 @@ export function SectionCarousel({ section, dynamicBgImage }: SectionCarouselProp
             type="button"
             onClick={() => handleScroll('left')}
             className="w-11 h-11 sm:w-8 sm:h-8 rounded-lg bg-[#382417] border border-[#593b26] hover:border-[#f2cc8f] text-[#f2cc8f] flex items-center justify-center transition-all cursor-pointer shadow-sm hover:scale-105"
-            title="Cuộn sang trái"
+            title={t('Cuộn sang trái')}
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
@@ -99,7 +104,7 @@ export function SectionCarousel({ section, dynamicBgImage }: SectionCarouselProp
             type="button"
             onClick={() => handleScroll('right')}
             className="w-11 h-11 sm:w-8 sm:h-8 rounded-lg bg-[#382417] border border-[#593b26] hover:border-[#f2cc8f] text-[#f2cc8f] flex items-center justify-center transition-all cursor-pointer shadow-sm hover:scale-105"
-            title="Cuộn sang phải"
+            title={t('Cuộn sang phải')}
           >
             <ChevronRight className="w-4 h-4" />
           </button>
@@ -133,6 +138,7 @@ export function SectionCarousel({ section, dynamicBgImage }: SectionCarouselProp
             <Link
               prefetch={false}
               key={card.id}
+              lang={vi}
               href={card.link || '#'}
               target={isExternal ? '_blank' : '_self'}
               rel={isExternal ? 'noopener noreferrer' : undefined}

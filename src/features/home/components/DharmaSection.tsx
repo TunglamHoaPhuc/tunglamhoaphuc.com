@@ -9,7 +9,7 @@ import { SectionHeader } from '@/components/common/SectionHeader';
 import { PostCard } from '@/components/common/PostCard';
 import { SectionTransitionOverlay } from '@/components/common/SectionTransitionOverlay';
 import { PostItem } from '@/types/post';
-import { useLang, useT } from '@/components/public/ngon-ngu/NgonNgu';
+import { useHref, useLang, useT } from '@/components/public/ngon-ngu/NgonNgu';
 
 // ─── Bộ thẻ dự phòng: chỉ hiện khi máy chủ không đọc được bài nào từ D1 (không có số lượt xem để khỏi nói sai) ─────────────
 const INITIAL_TOP_POSTS: PostItem[] = [
@@ -174,6 +174,7 @@ interface DharmaSectionProps {
  */
 const DharmaSection: FC<DharmaSectionProps> = ({ sectionRef, posts }) => {
   const t = useT();
+  const href = useHref();
   // Bộ thẻ dự phòng là chữ Việt viết sẵn: bản dịch không có bài nào thì không vẽ khối.
   const translated = useLang() !== null;
   // Số lượt xem là của D1, đã có sẵn trong trang đầu tiên (không tải thêm từ trình duyệt).
@@ -223,7 +224,7 @@ const DharmaSection: FC<DharmaSectionProps> = ({ sectionRef, posts }) => {
         {/* ── Nút Khám Phá Toàn Bộ Dòng Chảy Hoằng Pháp ── */}
         <div className="mt-12 md:mt-16 flex items-center justify-center">
           <Link prefetch={false}
-            href="/dong-chay-hoang-phap"
+            href={href("/dong-chay-hoang-phap")}
             className="group inline-flex items-center gap-2.5 px-6 md:px-8 py-3.5 rounded-full border border-[#F2C14E]/50 bg-[#2A1D14]/90 text-[#F2C14E] hover:text-[#2A1D14] hover:bg-[#F2C14E] transition-all duration-300 shadow-lg hover:shadow-[0_0_24px_rgba(242,193,78,0.5)] font-semibold text-xs md:text-sm tracking-wider uppercase"
             style={{ fontFamily: "'UTM Avo', sans-serif" }}
           >

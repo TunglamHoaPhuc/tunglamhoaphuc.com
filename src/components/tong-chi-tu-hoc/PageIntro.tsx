@@ -4,13 +4,15 @@ import React from 'react';
 
 interface PageIntroProps {
   description?: string;
+  /** `vi` khi lời mở đầu là chữ Việt nằm trong một bản dịch. */
+  lang?: string;
 }
 
-export function PageIntro({ description }: PageIntroProps) {
+export function PageIntro({ description, lang }: PageIntroProps) {
   if (!description) return null;
 
   return (
-    <section className="max-w-4xl mx-auto px-4 my-8">
+    <section lang={lang} className="max-w-4xl mx-auto px-4 my-8">
       <div
         style={{ fontFamily: "'UTM Avo', sans-serif" }}
         className="

@@ -14,11 +14,14 @@ export type AnswerDeps = {
 	ai: AssistantAi | undefined;
 	/** Nhận một lượt của ngày; `false` là hết lượt. Chỉ gọi khi đã có nguồn và sắp hỏi mô hình. */
 	takeTurn: () => Promise<boolean>;
+	/** Chờ tìm nguồn và nhận lượt (đọc D1). */
+	findMs?: number;
 	/** Chờ mô hình ra chữ đầu tiên, và chờ cả câu trả lời (mili giây). */
 	firstTextMs?: number;
 	wholeMs?: number;
 };
 
+const FIND_MS = 10_000;
 const FIRST_TEXT_MS = 10_000;
 const WHOLE_MS = 25_000;
 /** Chặn trên số ký tự nhận từ mô hình (120 chữ là khoảng 700 ký tự). */
@@ -100,9 +103,10 @@ export async function* answerQuestion(question: string, deps: AnswerDeps): Async
 		yield { type: "rest", sources: [] };
 		return;
 	}
+	const findBy = Date.now() + (deps.findMs ?? FIND_MS);
 	let passages: Passage[] = [];
 	try {
-		({ passages } = await deps.find(question));
+		({ passages } = await before(Promise.resolve(deps.find(question)), findBy));
 	} catch (error) {
 		console.error("tro-ly: không tìm được nguồn", error);
 		yield { type: "rest", sources: [] };
@@ -113,7 +117,13 @@ export async function* answerQuestion(question: string, deps: AnswerDeps): Async
 		return;
 	}
 	const sources = sourcesOf(passages);
-	if (!deps.ai || !(await deps.takeTurn())) {
+	const turn = deps.ai
+		? await before(deps.takeTurn(), findBy).catch((error: unknown) => {
+				console.error("tro-ly: không nhận được lượt hỏi", error instanceof TimeUp ? "quá giờ" : error);
+				return false;
+			})
+		: false;
+	if (!deps.ai || !turn) {
 		yield { type: "rest", sources };
 		return;
 	}
@@ -130,7 +140,7 @@ export async function* answerQuestion(question: string, deps: AnswerDeps): Async
 		// Gửi tới khoảng trắng cuối cùng, để một địa chỉ web đang viết dở không lọt qua bộ lọc.
 		const end = all ? raw.length : raw.search(/\s\S*$/);
 		if (end <= sent) return;
-		const text = cleanAnswer(raw.slice(sent, end)).replaceAll(NO_SOURCE, "");
+		const text = cleanAnswer(raw.slice(sent, end));
 		sent = end;
 		if (text) yield { type: "text", text };
 	};
@@ -149,10 +159,8 @@ export async function* answerQuestion(question: string, deps: AnswerDeps): Async
 		});
 		for await (const text of modelText(result, firstBy, allBy)) {
 			raw += text;
-			if (!open) {
-				if (raw.includes(NO_SOURCE)) break;
-				open = citedNumbers(raw, sources.length).length > 0;
-			}
+			if (raw.includes(NO_SOURCE)) break;
+			if (!open) open = citedNumbers(raw, sources.length).length > 0;
 			if (open) yield* flush(false);
 			if (raw.length > MAX_ANSWER_CHARS) {
 				cut = true;
@@ -167,9 +175,16 @@ export async function* answerQuestion(question: string, deps: AnswerDeps): Async
 		}
 		cut = true;
 	}
-	if (!open) {
-		// Mô hình không viết chữ nào là nó hỏng; viết mà không dẫn nguồn là bài của chùa chưa có câu trả lời.
-		yield raw.trim() ? { type: "none", sources } : { type: "rest", sources };
+	if (raw.includes(NO_SOURCE)) {
+		// Kể cả khi nó đã viết số nguồn ở đầu: giao diện bỏ phần chữ đã gửi.
+		yield { type: "none", sources };
+		return;
+	}
+	const said = /[\p{L}\p{N}]/u.test(cleanAnswer(raw).replace(/\[[\d,;\s]+\]/g, ""));
+	if (!open || !said) {
+		// Mô hình không viết chữ nào, hay bị ngắt khi mới viết số nguồn, là nó hỏng; viết mà không dẫn nguồn, hoặc chỉ viết số nguồn, là
+		// bài của chùa chưa có câu trả lời.
+		yield raw.trim() && !(open && cut) ? { type: "none", sources } : { type: "rest", sources };
 		return;
 	}
 	yield* flush(!cut);

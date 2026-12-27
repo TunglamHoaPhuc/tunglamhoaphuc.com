@@ -18,7 +18,7 @@ export interface DongChayQuery {
 }
 
 /** A card of the list; `pinned` is the editors' pin (pinned posts come first when sorted by date or title, as on www). */
-export type DongChayArticle = HoangPhapArticle & { pinned?: boolean; /** Tên ngắn của chùa (RV-28.5), chỉ khi bài đã gắn chùa. */ templeMark?: string };
+export type DongChayArticle = HoangPhapArticle & { pinned?: boolean; /** Tên ngắn của chùa (RV-28.5), chỉ khi bài đã gắn chùa. */ templeMark?: string; /** "vi" ở bản dịch khi bài chưa có bản dịch đã duyệt. */ lang?: string };
 
 export interface DongChayPage {
 	items: DongChayArticle[];

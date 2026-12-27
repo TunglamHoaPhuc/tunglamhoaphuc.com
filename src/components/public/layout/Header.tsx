@@ -27,7 +27,9 @@ const Header: FC<HeaderProps> = ({ scrolled }) => {
   // Menu đầu trang do admin sửa (D1, qua bố cục gốc); chưa có thì dùng menu có sẵn; không đọc được D1 thì rỗng.
   const { nav, languages } = useSiteChrome();
   const t = useT();
-  const home = useHref()('/');
+  const href = useHref();
+  const home = href('/');
+  const search = href('/tim-kiem');
   const items: ChromeNavItem[] = nav ?? BUILT_IN_NAV;
   // Nhãn của menu có sẵn dài hơn menu do admin lưu: bớt thêm giãn chữ và khoảng cách để nút Tìm kiếm lọt màn 1024 và 1280 px, kể cả khi thanh cuộn chiếm 17 px.
   const trackingClass = nav ? "tracking-[.02em] xl:tracking-[.1em]" : "tracking-normal xl:tracking-[.08em]";
@@ -238,10 +240,11 @@ const Header: FC<HeaderProps> = ({ scrolled }) => {
         {/* Tìm kiếm: liên kết thường tới /tim-kiem (chạy cả khi không có JS) */}
         <Link
           href="/tim-kiem"
+          {...(search === '/tim-kiem' ? {} : { href: search })}
           aria-label={t("Tìm kiếm")}
           title={t("Tìm kiếm")}
           className={`ml-auto -mr-2 lg:mr-0 lg:max-[1440px]:shrink-0 inline-flex items-center justify-center w-11 h-11 lg:w-9 lg:h-9 rounded-lg transition-colors ${
-            pathname === '/tim-kiem' ? 'text-[#FFDE59]' : 'text-[#F2C14E] hover:text-[#FFDE59]'
+            pathname === search ? 'text-[#FFDE59]' : 'text-[#F2C14E] hover:text-[#FFDE59]'
           }`}
         >
           <Search className="w-5 h-5" aria-hidden="true" />

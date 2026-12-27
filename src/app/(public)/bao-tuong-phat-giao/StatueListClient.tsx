@@ -6,7 +6,8 @@ import { Search, ChevronDown } from 'lucide-react';
 import type { StatueRecord } from '@/lib/statue-types';
 import { CustomDropdown } from '@/components/common/CustomDropdown';
 import { fitImage, getImageUrl } from '@/utils/image';
-import { KIND_OPTIONS, layoutStatues, type StatueKind } from '@/lib/statue-list';
+import { layoutStatues, UNPLACED_ASSEMBLY, type StatueKind } from '@/lib/statue-list';
+import { useLang, useT } from '@/components/public/ngon-ngu/NgonNgu';
 import { STATUE_ICON_SRC, LOGO_ROUND_SRC, fitProps, swapOnError, CARD_WIDTHS } from '@/features/universe/image-props';
 
 // Chỉ những trường trang danh sách thực sự dùng (lọc, xếp khối, vẽ thẻ). Phần còn lại của bản ghi (lịch sử, thành viên cụm, ...) không đi qua mạng:
@@ -56,6 +57,10 @@ export default function BaoTuongPhatGiaoClient({
   statues: StatueListItem[];
   assemblies: Array<{ id: string; name: string }>;
 }) {
+  const t = useT();
+  // Tên tượng, chúng hội và khu vực do admin nhập, chưa có bản dịch: ở bản dịch vẫn là chữ Việt.
+  const lang = useLang();
+  const vi = lang ? 'vi' : undefined;
   const STATUE_ASSEMBLIES = useMemo(() => [{ id: 'all', name: 'Tất cả chúng hội' }, ...assemblies], [assemblies]);
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -71,17 +76,24 @@ export default function BaoTuongPhatGiaoClient({
       if (s.areaName) set.add(s.areaName);
     });
     return [
-      { id: 'all', name: 'Tất cả' },
-      ...Array.from(set).map((a) => ({ id: a, name: formatAreaTitleCase(a) })),
+      { id: 'all', name: t('Tất cả') },
+      ...Array.from(set).map((a) => ({ id: a, name: formatAreaTitleCase(a), lang: vi })),
     ];
-  }, [STATUE_LIST]);
+  }, [STATUE_LIST, t, vi]);
 
   const assemblyOptions = useMemo(() => {
     return [
-      { id: 'all', name: 'Tất cả' },
-      ...STATUE_ASSEMBLIES.filter((a) => a.id !== 'all').map((a) => ({ id: a.id, name: a.name })),
+      { id: 'all', name: t('Tất cả') },
+      ...STATUE_ASSEMBLIES.filter((a) => a.id !== 'all').map((a) => ({ id: a.id, name: a.name, lang: vi })),
     ];
-  }, [STATUE_ASSEMBLIES]);
+  }, [STATUE_ASSEMBLIES, t, vi]);
+
+  // Cùng các mục với KIND_OPTIONS của lib/statue-list.ts (có test), chữ theo ngôn ngữ đang mở.
+  const kindOptions: Array<{ id: StatueKind; name: string }> = [
+    { id: 'all', name: t('Tất cả') },
+    { id: 'main', name: t('Tượng chính') },
+    { id: 'art', name: t('Nghệ thuật Phật giáo') },
+  ];
 
   // Mọi tượng khớp bộ lọc có đúng một chỗ trên trang: khối chúng hội (tượng chính), khối Nghệ thuật Phật giáo, hoặc lưới phẳng khi tìm chữ / lọc khu vực.
   const layout = useMemo(
@@ -128,9 +140,10 @@ export default function BaoTuongPhatGiaoClient({
             <div className="flex-1 h-[1px] bg-gradient-to-r from-transparent via-[#F2C14E]/50 to-[#F2C14E]" />
             <h1
               style={{ fontFamily: "'UTM Niagara', sans-serif" }}
-              className="text-5xl sm:text-6xl md:text-7xl font-normal text-[#ffde59] uppercase tracking-wider drop-shadow-[0_0_18px_rgba(242,193,78,0.7)] whitespace-nowrap flex-shrink-0"
+              // Tên dịch có thể dài hơn tên tiếng Việt: ở điện thoại được xuống dòng.
+              className={`text-5xl sm:text-6xl md:text-7xl font-normal text-[#ffde59] uppercase tracking-wider drop-shadow-[0_0_18px_rgba(242,193,78,0.7)] ${lang ? 'sm:whitespace-nowrap sm:shrink-0' : 'whitespace-nowrap flex-shrink-0'}`}
             >
-              BẢO TƯỢNG PHẬT GIÁO
+              {t('Bảo Tượng Phật Giáo').toUpperCase()}
             </h1>
             <div className="flex-1 h-[1px] bg-gradient-to-l from-transparent via-[#F2C14E]/50 to-[#F2C14E]" />
           </div>
@@ -140,7 +153,8 @@ export default function BaoTuongPhatGiaoClient({
             style={{ fontFamily: "'UTM Avo', sans-serif" }}
             className="text-sm md:text-base text-[#e3d2c1] tracking-wide font-normal max-w-2xl mx-auto px-4 leading-relaxed text-balance text-center"
           >
-            Hệ thống tượng&nbsp;pháp dát&nbsp;vàng, sơn&nbsp;son thếp&nbsp;vàng tôn&nbsp;thờ tại Tùng&nbsp;Lâm&nbsp;Hòa&nbsp;Phúc.
+            {/* Bản tiếng Việt có dấu cách không ngắt để giữ các từ ghép trên một dòng. */}
+            {lang ? t('Hệ thống tượng pháp dát vàng, sơn son thếp vàng tôn thờ tại Tùng Lâm Hòa Phúc.') : <>Hệ thống tượng&nbsp;pháp dát&nbsp;vàng, sơn&nbsp;son thếp&nbsp;vàng tôn&nbsp;thờ tại Tùng&nbsp;Lâm&nbsp;Hòa&nbsp;Phúc.</>}
           </p>
         </div>
       </div>
@@ -155,7 +169,7 @@ export default function BaoTuongPhatGiaoClient({
               className="text-xs sm:text-[11px] font-bold uppercase tracking-widest text-[#F2C14E]/80 shrink-0 select-none mr-0.5 w-full sm:w-auto min-h-8 flex items-center"
               style={{ fontFamily: "'UTM Avo', sans-serif" }}
             >
-              LỰA CHỌN:
+              {t('LỰA CHỌN:')}
             </span>
 
             {/* Search Box Tinh Gọn */}
@@ -165,7 +179,7 @@ export default function BaoTuongPhatGiaoClient({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                aria-label="Tìm tên bảo tượng" placeholder="Tìm tên bảo tượng..."
+                aria-label={t('Tìm tên bảo tượng')} placeholder={`${t('Tìm tên bảo tượng')}...`}
                 className="w-full pl-9 pr-3 py-2.5 sm:py-1.5 bg-gradient-to-b from-[#3A2718]/90 via-[#2A1D14]/90 to-[#1C130D]/90 border border-[#F2C14E]/35 rounded-xl text-base sm:text-xs text-[#FFE5A3] placeholder-[#c9b896]/50 focus:outline-none focus:border-[#F2C14E] hover:border-[#F2C14E]/70 transition-all shadow-inner"
                 style={{ fontFamily: "'UTM Avo', sans-serif" }}
               />
@@ -176,11 +190,11 @@ export default function BaoTuongPhatGiaoClient({
 
             {/* Dropdown 1: Chúng Hội (Custom Gradient & Warm Hover) */}
             <CustomDropdown
-              labelPrefix="Hội chúng"
+              labelPrefix={t('Hội chúng')}
               value={selectedAssembly}
               options={assemblyOptions}
               onChange={setSelectedAssembly}
-              placeholder="Tất cả"
+              placeholder={t('Tất cả')}
               className="min-w-[140px] flex-1 sm:flex-none"
             />
 
@@ -189,11 +203,11 @@ export default function BaoTuongPhatGiaoClient({
 
             {/* Dropdown 2: Khu Vực Tôn Thờ (Custom Gradient & Warm Hover) */}
             <CustomDropdown
-              labelPrefix="Khu vực"
+              labelPrefix={t('Khu vực')}
               value={selectedArea}
               options={areaOptions}
               onChange={setSelectedArea}
-              placeholder="Tất cả"
+              placeholder={t('Tất cả')}
               className="min-w-[140px] flex-1 sm:flex-none"
             />
 
@@ -202,18 +216,18 @@ export default function BaoTuongPhatGiaoClient({
 
             {/* Dropdown 3: Loại (tượng chính / Nghệ thuật Phật giáo) */}
             <CustomDropdown
-              labelPrefix="Loại"
+              labelPrefix={t('Loại')}
               value={selectedKind}
-              options={KIND_OPTIONS}
+              options={kindOptions}
               onChange={(v) => setSelectedKind(v as StatueKind)}
-              placeholder="Tất cả"
+              placeholder={t('Tất cả')}
               className="basis-full sm:basis-auto sm:flex-none"
             />
           </div>
 
           {/* Count Badge Tinh Gọn */}
           <div className="absolute right-0 top-0 sm:static text-xs text-[#F2C14E] font-bold shrink-0 px-3 py-1 sm:py-1.5 bg-gradient-to-b from-[#3A2718]/90 via-[#2A1D14]/90 to-[#1C130D]/90 rounded-xl border border-[#F2C14E]/35 shadow-sm" style={{ fontFamily: "'UTM Avo', sans-serif" }}>
-            {totalShown} Bảo tượng
+            {t('{n} Bảo tượng', { n: totalShown })}
           </div>
         </div>
 
@@ -232,10 +246,10 @@ export default function BaoTuongPhatGiaoClient({
                     className="text-xl sm:text-2xl md:text-3xl font-normal uppercase tracking-wide sm:tracking-widest text-[#F2C14E]"
                     style={{ fontFamily: "'UTM ClassizismAntiqua', 'UTM Classic Antiqua', serif" }}
                   >
-                    {selectedAssembly !== 'all' ? (STATUE_ASSEMBLIES.find(a => a.id === selectedAssembly)?.name || 'KẾT QUẢ TÌM KIẾM') : (selectedArea !== 'all' ? `KHU VỰC: ${formatAreaTitleCase(selectedArea)}` : 'KẾT QUẢ TÌM KIẾM')}
+                    {selectedAssembly !== 'all' ? (STATUE_ASSEMBLIES.find(a => a.id === selectedAssembly)?.name || t('KẾT QUẢ TÌM KIẾM')) : (selectedArea !== 'all' ? `${t('KHU VỰC:')} ${formatAreaTitleCase(selectedArea)}` : t('KẾT QUẢ TÌM KIẾM'))}
                   </h2>
                   <span className="shrink-0 whitespace-nowrap text-xs text-[#FFE5A3]/70 font-bold" style={{ fontFamily: "'UTM Avo', sans-serif" }}>
-                    {totalShown} Tôn tượng
+                    {t('{n} Tôn tượng', { n: totalShown })}
                   </span>
                 </div>
                 <div className="h-px w-full bg-gradient-to-r from-[#F2C14E] via-[#F2C14E]/40 to-transparent" />
@@ -245,12 +259,12 @@ export default function BaoTuongPhatGiaoClient({
               /* Hiển thị theo từng Chúng Hội (tượng chính), rồi khối Nghệ thuật Phật giáo */
               <div className="space-y-16">
                 {layout.groups.map((group, index) => (
-                  <StatueSection key={group.id} title={group.name} count={group.statues.length} statues={group.statues} eager={index === 0 ? FIRST_ROW_EAGER : 0} />
+                  <StatueSection key={group.id} title={group.id === UNPLACED_ASSEMBLY.id ? t('Chưa xếp chúng hội') : group.name} titleLang={group.id === UNPLACED_ASSEMBLY.id ? undefined : vi} count={group.statues.length} statues={group.statues} eager={index === 0 ? FIRST_ROW_EAGER : 0} />
                 ))}
                 {layout.art.length > 0 && (
                   <StatueSection
-                    title="Nghệ thuật Phật giáo"
-                    note="Các tác phẩm nghệ thuật Phật giáo thể hiện những vị trong hệ thống bảo tượng, tôn thờ tại Tùng Lâm Hòa Phúc."
+                    title={t('Nghệ thuật Phật giáo')}
+                    note={t('Các tác phẩm nghệ thuật Phật giáo thể hiện những vị trong hệ thống bảo tượng, tôn thờ tại Tùng Lâm Hòa Phúc.')}
                     count={layout.art.length}
                     statues={layout.art}
                     eager={layout.groups.length === 0 ? FIRST_ROW_EAGER : 0}
@@ -261,7 +275,7 @@ export default function BaoTuongPhatGiaoClient({
 
             {totalShown === 0 && (
               <div className="text-center py-20 text-[#c9b896]/70" style={{ fontFamily: "'UTM Avo', sans-serif" }}>
-                Không tìm thấy bảo tượng nào phù hợp với bộ lọc hiện tại.
+                {t('Không tìm thấy bảo tượng nào phù hợp với bộ lọc hiện tại.')}
               </div>
             )}
 
@@ -280,7 +294,7 @@ export default function BaoTuongPhatGiaoClient({
                 className="px-8 py-3 md:px-10 md:py-3.5 bg-[#6B4B2A] hover:bg-[#8B6439] border border-[#F2C14E] text-[#F2C14E] hover:text-[#FFE5A3] font-bold text-sm md:text-base rounded-xl transition-all duration-300 shadow-[0_10px_25px_rgba(0,0,0,0.7)] flex items-center gap-2 cursor-pointer uppercase tracking-wider"
                 style={{ fontFamily: "'UTM Avo', sans-serif" }}
               >
-                <span>XEM TẤT CẢ {totalShown} BẢO TƯỢNG PHẬT GIÁO</span>
+                <span>{t('XEM TẤT CẢ {n} BẢO TƯỢNG PHẬT GIÁO', { n: totalShown })}</span>
                 <ChevronDown className="w-5 h-5" />
               </button>
             </div>
@@ -292,20 +306,22 @@ export default function BaoTuongPhatGiaoClient({
 }
 
 // ── Khối có tiêu đề (một chúng hội, hoặc Nghệ thuật Phật giáo) và lưới thẻ ──
-function StatueSection({ title, note, count, statues, eager }: { title: string; note?: string; count: number; statues: StatueListItem[]; eager: number }) {
+function StatueSection({ title, titleLang, note, count, statues, eager }: { title: string; titleLang?: string; note?: string; count: number; statues: StatueListItem[]; eager: number }) {
+  const t = useT();
   return (
     <div className="space-y-6">
       {/* Assembly Header (UTM Classic Antiqua đồng bộ Bản đồ danh tăng) */}
       <div className="pb-2 border-b border-[#F2C14E]/40">
         <div className="flex items-center justify-between">
           <h2
+            lang={titleLang}
             className="text-xl sm:text-2xl md:text-3xl font-normal uppercase tracking-wide sm:tracking-widest text-[#F2C14E]"
             style={{ fontFamily: "'UTM ClassizismAntiqua', 'UTM Classic Antiqua', serif" }}
           >
             {title}
           </h2>
           <span className="shrink-0 whitespace-nowrap text-xs text-[#FFE5A3] font-bold px-3 py-1 rounded-full bg-[#1C130D] border border-[#F2C14E]/40 shadow-sm" style={{ fontFamily: "'UTM Avo', sans-serif" }}>
-            {count} Tôn tượng
+            {t('{n} Tôn tượng', { n: count })}
           </span>
         </div>
         {note && (
@@ -336,6 +352,8 @@ function StatueGrid({ statues, eager }: { statues: StatueListItem[]; eager: numb
 
 // ── Item Card Component Đồng Bộ Tam Bảo Chuẩn Tỷ Lệ & Hover ──
 function StatueItemCard({ statue, priority = false }: { statue: StatueListItem; priority?: boolean }) {
+  const t = useT();
+  const vi = useLang() ? 'vi' : undefined;
   const displayArea = statue.areaName ? formatAreaTitleCase(statue.areaName) : 'Tùng Lâm Hòa Phúc';
 
   return (
@@ -348,6 +366,7 @@ function StatueItemCard({ statue, priority = false }: { statue: StatueListItem; 
       <div className="relative w-full h-[298px] sm:h-[330px] overflow-hidden bg-[#1A120B] shrink-0">
         <img width={640} height={480}
           {...fitProps(statue.imgUrl, { width: 960, widths: CARD_WIDTHS, sizes: CARD_SIZES })}
+          lang={vi}
           alt={statue.name}
           loading={priority ? 'eager' : 'lazy'}
           fetchPriority={priority ? 'high' : undefined}
@@ -380,7 +399,7 @@ function StatueItemCard({ statue, priority = false }: { statue: StatueListItem; 
           <div className="absolute top-[-24px] left-1/2 -translate-x-1/2 z-40 w-11 h-11 sm:w-12 sm:h-12 rounded-full border-2 border-[#F2C14E] bg-[#25170E] flex items-center justify-center p-1 shadow-[0_0_18px_rgba(242,193,78,0.75)] overflow-hidden">
             <img width={128} height={128}
               src={STATUE_ICON_SRC}
-              alt="Logo Bảo tượng"
+              alt={t('Logo Bảo tượng')}
               loading="lazy"
               decoding="async"
               className="w-full h-full object-contain filter drop-shadow-[0_0_6px_rgba(242,193,78,0.95)] scale-145 sm:scale-150 transform-gpu"
@@ -389,7 +408,7 @@ function StatueItemCard({ statue, priority = false }: { statue: StatueListItem; 
           </div>
 
           {/* TIÊU ĐỀ & KHU VỰC */}
-          <div className="w-full flex flex-col items-center mt-1.5 shrink-0 px-1">
+          <div lang={vi} className="w-full flex flex-col items-center mt-1.5 shrink-0 px-1">
             <h3
               className="text-[#F2C14E] text-base sm:text-lg font-normal tracking-wide uppercase group-hover:text-white transition-colors mb-0.5 line-clamp-2 text-center"
               style={{ fontFamily: "'UTM Niagara', serif" }}
@@ -412,7 +431,7 @@ function StatueItemCard({ statue, priority = false }: { statue: StatueListItem; 
               className="inline-flex items-center justify-center gap-1.5 px-5 py-1 rounded-full bg-gradient-to-r from-[#D4A017] to-[#F2C14E] text-[#1C130D] font-bold text-xs uppercase shadow-md hover:brightness-110 transition-all cursor-pointer"
               style={{ fontFamily: "'UTM Avo', sans-serif" }}
             >
-              <span>XEM CHI TIẾT</span>
+              <span>{t('XEM CHI TIẾT')}</span>
               <span>➔</span>
             </span>
           </div>

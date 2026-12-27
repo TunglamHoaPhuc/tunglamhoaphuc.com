@@ -5,8 +5,11 @@ import type { ReactNode } from "react";
 import { ArrowIcon, ChevronIcon, KIND_ICON, LayersIcon, PlayIcon, SearchIcon } from "./icons";
 import { itemImage, SLOTS, type Slot, type TtImage, type TtItem, type TtPage, type TtSection } from "./model";
 import type { Kind } from "@/lib/tlhp-site/triTueSettings";
+import { fill, type T } from "@/lib/ngon-ngu/chu";
+import { hrefIn, LANG_INFO } from "@/lib/ngon-ngu/dia-chi";
+import type { Lang } from "@/lib/ngon-ngu/giao-dien";
 
-const KIND_LABEL: Record<Kind, string> = { book: "Sách", article: "Bài viết", audio: "Pháp âm", video: "Video" };
+const kindLabel = (t: T, kind: Kind) => ({ book: t("Sách"), article: t("Bài viết"), audio: t("Pháp âm"), video: t("Video") })[kind];
 
 type KindSection = Extract<TtSection, { id: Kind }>;
 
@@ -51,12 +54,12 @@ const TextLink = ({ href, children }: { href: string; children: ReactNode }) => 
 	</Anchor>
 );
 
-const SeriesBadge = ({ count }: { count: number }) => (
-	<span className="tt-badge"><LayersIcon />Bộ {count} phần</span>
+const SeriesBadge = ({ count, t }: { count: number; t: T }) => (
+	<span className="tt-badge"><LayersIcon />{t("Bộ {n} phần", { n: count })}</span>
 );
 
-function Meta({ item }: { item: TtItem }) {
-	const parts = [item.date, item.duration && `Thời lượng ${item.duration}`, item.author].filter(Boolean);
+function Meta({ item, t }: { item: TtItem; t: T }) {
+	const parts = [item.date, item.duration && t("Thời lượng {time}", { time: item.duration }), item.author].filter(Boolean);
 	if (!parts.length) return null;
 	return <p className="tt-meta">{parts.join(" · ")}</p>;
 }
@@ -65,7 +68,7 @@ function Meta({ item }: { item: TtItem }) {
 const Title = ({ item, level = 3 }: { item: TtItem; level?: 3 | 4 }) => {
 	const Tag = `h${level}` as "h3" | "h4";
 	return (
-		<Tag className="tt-title">
+		<Tag className="tt-title" lang={item.lang}>
 			<Anchor href={item.href}>{item.title}</Anchor>
 		</Tag>
 	);
@@ -86,7 +89,7 @@ function SectionHead({ id, eyebrow, title, lead, more }: { id: string; eyebrow: 
 
 // ------------------------------------------------------------------ đầu trang và thanh bốn loại
 
-function Hero({ header }: { header: TtPage["header"] }) {
+function Hero({ header, t, home }: { header: TtPage["header"]; t: T; home: string }) {
 	return (
 		<section className="tt-hero" aria-labelledby="tt-title">
 			<div className="tt-container">
@@ -96,8 +99,8 @@ function Hero({ header }: { header: TtPage["header"] }) {
 					<div className="tt-hero__content">
 						<h1 id="tt-title" className="tt-hero__title">{header.title}</h1>
 						{header.text ? <p className="tt-hero__text">{header.text}</p> : null}
-						<nav className="tt-crumbs" aria-label="Đường dẫn">
-							<Link href="/">Trang chủ</Link>
+						<nav className="tt-crumbs" aria-label={t("Đường dẫn")}>
+							<Link href={home}>{t("Trang chủ")}</Link>
 							<ChevronIcon />
 							<span aria-current="page">{header.title}</span>
 						</nav>
@@ -108,9 +111,9 @@ function Hero({ header }: { header: TtPage["header"] }) {
 	);
 }
 
-function KindBar({ kinds }: { kinds: TtPage["kinds"] }) {
+function KindBar({ kinds, t, locale }: { kinds: TtPage["kinds"]; t: T; locale: string }) {
 	return (
-		<nav className="tt-kinds tt-container" aria-label="Bốn loại pháp bảo">
+		<nav className="tt-kinds tt-container" aria-label={t("Bốn loại pháp bảo")}>
 			<ul>
 				{kinds.map((entry) => {
 					const Icon = KIND_ICON[entry.kind];
@@ -119,7 +122,7 @@ function KindBar({ kinds }: { kinds: TtPage["kinds"] }) {
 							<Anchor href={entry.href} className="tt-kind">
 								<span className="tt-kind__icon"><Icon /></span>
 								<span className="tt-kind__label">{entry.label}</span>
-								<span className="tt-kind__count"><b>{entry.count.toLocaleString("vi-VN")}</b> bài</span>
+								<span className="tt-kind__count"><b>{entry.count.toLocaleString(locale)}</b>{` ${t("bài")}`}</span>
 							</Anchor>
 						</li>
 					);
@@ -132,50 +135,50 @@ function KindBar({ kinds }: { kinds: TtPage["kinds"] }) {
 // ------------------------------------------------------------------ các khối
 
 /** Thẻ đứng (ảnh trên, chữ dưới) dùng cho mục lớn của Nổi bật và Bài viết. */
-function BigCard({ item, slot = "large", priority }: { item: TtItem; slot?: Slot; priority?: boolean }) {
+function BigCard({ item, slot = "large", priority, t }: { item: TtItem; slot?: Slot; priority?: boolean; t: T }) {
 	const KindIcon = KIND_ICON[item.kind];
 	return (
 		<article className="tt-card tt-card--big">
 			<div className="tt-card__thumb" style={{ aspectRatio: `${SLOTS[slot].w} / ${SLOTS[slot].h}` }}>
 				<Thumb item={item} slot={slot} priority={priority} />
-				<span className="tt-chip"><KindIcon />{item.isSeries ? `Bộ ${item.partCount} phần` : KIND_LABEL[item.kind]}</span>
+				<span className="tt-chip"><KindIcon />{item.isSeries ? t("Bộ {n} phần", { n: item.partCount }) : kindLabel(t, item.kind)}</span>
 			</div>
 			<div className="tt-card__body">
-				<Meta item={item} />
+				<Meta item={item} t={t} />
 				<Title item={item} />
-				{item.excerpt ? <p className="tt-excerpt">{item.excerpt}</p> : null}
+				{item.excerpt ? <p className="tt-excerpt" lang={item.lang}>{item.excerpt}</p> : null}
 			</div>
 		</article>
 	);
 }
 
 /** Thẻ ngang nhỏ: ảnh trái, chữ phải. */
-function RowCard({ item, slot = "small" }: { item: TtItem; slot?: Slot }) {
+function RowCard({ item, slot = "small", t }: { item: TtItem; slot?: Slot; t: T }) {
 	return (
 		<article className="tt-card tt-card--row">
 			<div className="tt-card__thumb" style={{ aspectRatio: `${SLOTS[slot].w} / ${SLOTS[slot].h}` }}>
 				<Thumb item={item} slot={slot} />
 			</div>
 			<div className="tt-card__body">
-				{item.isSeries ? <SeriesBadge count={item.partCount} /> : null}
+				{item.isSeries ? <SeriesBadge count={item.partCount} t={t} /> : null}
 				<Title item={item} level={4} />
-				<Meta item={item} />
+				<Meta item={item} t={t} />
 			</div>
 		</article>
 	);
 }
 
-function Featured({ items }: { items: TtItem[] }) {
+function Featured({ items, t }: { items: TtItem[]; t: T }) {
 	const [first, ...rest] = items;
 	return (
 		<section className="tt-section" aria-labelledby="tt-featured">
 			<div className="tt-container">
-				<SectionHead id="tt-featured" eyebrow="Nổi bật" title="Đáng đọc, đáng nghe hôm nay" />
+				<SectionHead id="tt-featured" eyebrow={t("Nổi bật")} title={t("Đáng đọc, đáng nghe hôm nay")} />
 				<div className="tt-featured">
-					<BigCard item={first} priority={false} />
+					<BigCard item={first} priority={false} t={t} />
 					<div className="tt-featured__side">
 						{rest.map((item) => (
-							<RowCard key={item.key} item={item} />
+							<RowCard key={item.key} item={item} t={t} />
 						))}
 					</div>
 				</div>
@@ -189,25 +192,25 @@ function Featured({ items }: { items: TtItem[] }) {
 const SHELF_SIZES_ROW = "(min-width: 768px) 140px, 112px";
 const SHELF_SIZES_GRID = "(min-width: 1200px) 240px, (min-width: 992px) 22vw, (min-width: 576px) 30vw, 44vw";
 
-function Shelf({ section }: { section: KindSection }) {
+function Shelf({ section, t }: { section: KindSection; t: T }) {
 	const count = section.items.length;
 	const mode = count <= 1 ? "1" : count === 2 ? "2" : "grid";
 	const sizes = mode === "grid" ? SHELF_SIZES_GRID : SHELF_SIZES_ROW;
 	return (
 		<section className="tt-section tt-section--tint" id={section.anchor} aria-labelledby={`tt-h-${section.id}`}>
 			<div className="tt-container">
-				<SectionHead id={`tt-h-${section.id}`} eyebrow="Kệ sách" title={section.block.title} lead={section.block.lead} more={{ href: section.moreHref, label: section.block.moreLabel }} />
+				<SectionHead id={`tt-h-${section.id}`} eyebrow={t("Kệ sách")} title={section.block.title} lead={section.block.lead} more={{ href: section.moreHref, label: section.block.moreLabel }} />
 				<ul className={`tt-shelf tt-shelf--${mode}`}>
 					{section.items.map((item) => (
 						<li key={item.key} className="tt-book">
 							<div className="tt-book__cover" style={{ aspectRatio: `${SLOTS.cover.w} / ${SLOTS.cover.h}` }}>
 								<Thumb item={item} slot="cover" sizes={sizes} />
-								{item.isSeries ? <SeriesBadge count={item.partCount} /> : null}
+								{item.isSeries ? <SeriesBadge count={item.partCount} t={t} /> : null}
 							</div>
 							<div className="tt-book__text">
-								<h3 className="tt-title tt-title--book"><Anchor href={item.href}>{item.title}</Anchor></h3>
+								<h3 className="tt-title tt-title--book" lang={item.lang}><Anchor href={item.href}>{item.title}</Anchor></h3>
 								{item.author ? <p className="tt-meta">{item.author}</p> : null}
-								<span className="tt-book__read">Đọc <ArrowIcon /></span>
+								<span className="tt-book__read">{`${t("Đọc")} `}<ArrowIcon /></span>
 							</div>
 						</li>
 					))}
@@ -217,26 +220,26 @@ function Shelf({ section }: { section: KindSection }) {
 	);
 }
 
-function Articles({ section }: { section: KindSection }) {
+function Articles({ section, t }: { section: KindSection; t: T }) {
 	const [first, ...rest] = section.items;
 	const side = rest.slice(0, 4);
 	const extra = rest.slice(4);
 	return (
 		<section className="tt-section" id={section.anchor} aria-labelledby={`tt-h-${section.id}`}>
 			<div className="tt-container">
-				<SectionHead id={`tt-h-${section.id}`} eyebrow="Bài viết" title={section.block.title} lead={section.block.lead} more={{ href: section.moreHref, label: section.block.moreLabel }} />
+				<SectionHead id={`tt-h-${section.id}`} eyebrow={t("Bài viết")} title={section.block.title} lead={section.block.lead} more={{ href: section.moreHref, label: section.block.moreLabel }} />
 				<div className="tt-articles">
-					<BigCard item={first} />
+					<BigCard item={first} t={t} />
 					<div className="tt-articles__side">
 						{side.map((item) => (
-							<RowCard key={item.key} item={item} />
+							<RowCard key={item.key} item={item} t={t} />
 						))}
 					</div>
 				</div>
 				{extra.length ? (
 					<div className="tt-grid">
 						{extra.map((item) => (
-							<RowCard key={item.key} item={item} />
+							<RowCard key={item.key} item={item} t={t} />
 						))}
 					</div>
 				) : null}
@@ -245,11 +248,11 @@ function Articles({ section }: { section: KindSection }) {
 	);
 }
 
-function Audios({ section }: { section: KindSection }) {
+function Audios({ section, t }: { section: KindSection; t: T }) {
 	return (
 		<section className="tt-section tt-section--tint" id={section.anchor} aria-labelledby={`tt-h-${section.id}`}>
 			<div className="tt-container">
-				<SectionHead id={`tt-h-${section.id}`} eyebrow="Pháp âm" title={section.block.title} lead={section.block.lead} more={{ href: section.moreHref, label: section.block.moreLabel }} />
+				<SectionHead id={`tt-h-${section.id}`} eyebrow={t("Pháp âm")} title={section.block.title} lead={section.block.lead} more={{ href: section.moreHref, label: section.block.moreLabel }} />
 				<ul className="tt-audios">
 					{section.items.map((item) => (
 						<li key={item.key} className="tt-audio">
@@ -257,14 +260,14 @@ function Audios({ section }: { section: KindSection }) {
 								<Thumb item={item} slot="thumb" />
 							</div>
 							<div className="tt-audio__body">
-								{item.isSeries ? <SeriesBadge count={item.partCount} /> : null}
-								<h3 className="tt-title tt-title--audio"><Anchor href={item.href}>{item.title}</Anchor></h3>
-								<Meta item={item} />
+								{item.isSeries ? <SeriesBadge count={item.partCount} t={t} /> : null}
+								<h3 className="tt-title tt-title--audio" lang={item.lang}><Anchor href={item.href}>{item.title}</Anchor></h3>
+								<Meta item={item} t={t} />
 							</div>
 							{item.duration ? <span className="tt-audio__time">{item.duration}</span> : null}
-							<Anchor href={item.href} className="tt-listen" ariaLabel={`${item.isSeries ? "Nghe bộ" : "Nghe"}: ${item.title}`}>
+							<Anchor href={item.href} className="tt-listen" ariaLabel={`${item.isSeries ? t("Nghe bộ") : t("Nghe")}: ${item.title}`}>
 								<PlayIcon />
-								<span>{item.isSeries ? "Nghe bộ" : "Nghe"}</span>
+								<span>{item.isSeries ? t("Nghe bộ") : t("Nghe")}</span>
 							</Anchor>
 						</li>
 					))}
@@ -274,44 +277,44 @@ function Audios({ section }: { section: KindSection }) {
 	);
 }
 
-function VideoCard({ item, big }: { item: TtItem; big?: boolean }) {
+function VideoCard({ item, big, t }: { item: TtItem; big?: boolean; t: T }) {
 	const slot: Slot = big ? "wide" : "small";
 	return (
 		<article className={`tt-card tt-video${big ? " tt-video--big" : ""}`}>
 			<div className="tt-card__thumb tt-video__frame" style={{ aspectRatio: "16 / 9" }}>
 				<Thumb item={item} slot={slot} />
 				<span className="tt-play" aria-hidden="true"><PlayIcon /></span>
-				{item.isSeries ? <SeriesBadge count={item.partCount} /> : null}
+				{item.isSeries ? <SeriesBadge count={item.partCount} t={t} /> : null}
 			</div>
 			<div className="tt-card__body">
 				<Title item={item} level={big ? 3 : 4} />
-				<Meta item={item} />
-				{big && item.excerpt ? <p className="tt-excerpt">{item.excerpt}</p> : null}
+				<Meta item={item} t={t} />
+				{big && item.excerpt ? <p className="tt-excerpt" lang={item.lang}>{item.excerpt}</p> : null}
 			</div>
 		</article>
 	);
 }
 
-function Videos({ section }: { section: KindSection }) {
+function Videos({ section, t }: { section: KindSection; t: T }) {
 	const [first, ...rest] = section.items;
 	const side = rest.slice(0, 3);
 	const extra = rest.slice(3);
 	return (
 		<section className="tt-section" id={section.anchor} aria-labelledby={`tt-h-${section.id}`}>
 			<div className="tt-container">
-				<SectionHead id={`tt-h-${section.id}`} eyebrow="Video" title={section.block.title} lead={section.block.lead} more={{ href: section.moreHref, label: section.block.moreLabel }} />
+				<SectionHead id={`tt-h-${section.id}`} eyebrow={t("Video")} title={section.block.title} lead={section.block.lead} more={{ href: section.moreHref, label: section.block.moreLabel }} />
 				<div className="tt-videos">
-					<VideoCard item={first} big />
+					<VideoCard item={first} big t={t} />
 					<div className="tt-videos__side">
 						{side.map((item) => (
-							<VideoCard key={item.key} item={item} />
+							<VideoCard key={item.key} item={item} t={t} />
 						))}
 					</div>
 				</div>
 				{extra.length ? (
 					<div className="tt-grid tt-grid--video">
 						{extra.map((item) => (
-							<VideoCard key={item.key} item={item} />
+							<VideoCard key={item.key} item={item} t={t} />
 						))}
 					</div>
 				) : null}
@@ -320,18 +323,18 @@ function Videos({ section }: { section: KindSection }) {
 	);
 }
 
-function Reading({ cards }: { cards: Extract<TtSection, { id: "reading" }>["cards"] }) {
+function Reading({ cards, t }: { cards: Extract<TtSection, { id: "reading" }>["cards"]; t: T }) {
 	return (
 		<section className="tt-section tt-section--tint" aria-labelledby="tt-reading">
 			<div className="tt-container">
-				<SectionHead id="tt-reading" eyebrow="Phòng đọc" title="Đọc và học trực tiếp trên trang" />
+				<SectionHead id="tt-reading" eyebrow={t("Phòng đọc")} title={t("Đọc và học trực tiếp trên trang")} />
 				<div className="tt-reading">
 					{cards.map((card) => (
 						<article key={card.id} className="tt-reading__card">
 							{card.image ? <Img image={card.image} className="tt-reading__bg" /> : <span className="tt-reading__mark" aria-hidden="true">{card.id === "hoc-tieng-tang" ? "ཨ" : "卍"}</span>}
 							<div className="tt-reading__body">
-								<h3 className="tt-title tt-title--reading">{card.title}</h3>
-								<p className="tt-excerpt">{card.text}</p>
+								<h3 className="tt-title tt-title--reading" lang={card.lang}>{card.title}</h3>
+								<p className="tt-excerpt" lang={card.lang}>{card.text}</p>
 								{card.ctaLabel && card.ctaHref ? <Pill href={card.ctaHref} tone="dark">{card.ctaLabel}</Pill> : null}
 							</div>
 						</article>
@@ -342,18 +345,18 @@ function Reading({ cards }: { cards: Extract<TtSection, { id: "reading" }>["card
 	);
 }
 
-function Invite({ invite }: { invite: Extract<TtSection, { id: "invite" }>["invite"] }) {
+function Invite({ invite, t, search }: { invite: Extract<TtSection, { id: "invite" }>["invite"]; t: T; search: string }) {
 	return (
 		<section className="tt-section tt-section--cta" aria-labelledby="tt-invite">
 			<div className="tt-container">
 				<div className="tt-cta">
 					<h2 id="tt-invite" className="tt-cta__title">{invite.title}</h2>
 					{invite.text ? <p className="tt-cta__text">{invite.text}</p> : null}
-					<form className="tt-search" action="/tim-kiem" method="get" role="search">
-						<label className="tt-search__label" htmlFor="tt-q">Tìm trong kho Trí Tuệ Phật Pháp</label>
+					<form className="tt-search" action={search} method="get" role="search">
+						<label className="tt-search__label" htmlFor="tt-q">{t("Tìm trong kho Trí Tuệ Phật Pháp")}</label>
 						<SearchIcon />
-						<input id="tt-q" name="q" type="search" placeholder="Tên bài, tên bộ…" autoComplete="off" maxLength={120} />
-						<button type="submit">Tìm</button>
+						<input id="tt-q" name="q" type="search" placeholder={t("Tên bài, tên bộ…")} autoComplete="off" maxLength={120} />
+						<button type="submit">{t("Tìm")}</button>
 					</form>
 					{invite.ctaLabel && invite.ctaHref ? (
 						<div className="tt-cta__more">
@@ -368,33 +371,34 @@ function Invite({ invite }: { invite: Extract<TtSection, { id: "invite" }>["invi
 
 // ------------------------------------------------------------------ cả trang
 
-function Section({ section }: { section: TtSection }) {
+function Section({ section, t, search }: { section: TtSection; t: T; search: string }) {
 	switch (section.id) {
 		case "featured":
-			return <Featured items={section.items} />;
+			return <Featured items={section.items} t={t} />;
 		case "book":
-			return <Shelf section={section} />;
+			return <Shelf section={section} t={t} />;
 		case "article":
-			return <Articles section={section} />;
+			return <Articles section={section} t={t} />;
 		case "audio":
-			return <Audios section={section} />;
+			return <Audios section={section} t={t} />;
 		case "video":
-			return <Videos section={section} />;
+			return <Videos section={section} t={t} />;
 		case "reading":
-			return <Reading cards={section.cards} />;
+			return <Reading cards={section.cards} t={t} />;
 		case "invite":
-			return <Invite invite={section.invite} />;
+			return <Invite invite={section.invite} t={t} search={search} />;
 	}
 }
 
-export function TriTuePage({ page, preview = false }: { page: TtPage; preview?: boolean }) {
+/** `t` và `lang` chỉ có ở bản dịch (app/[lang]); trang tiếng Việt giữ đúng chữ viết ở đây. */
+export function TriTuePage({ page, preview = false, t = fill, lang = null }: { page: TtPage; preview?: boolean; t?: T; lang?: Lang | null }) {
 	return (
 		<div className="tt-root">
 			{preview ? <p className="tt-preview" role="status">Đang xem thử bản nháp: chỉ người có mã xem thử thấy trang này.</p> : null}
-			<Hero header={page.header} />
-			<KindBar kinds={page.kinds} />
+			<Hero header={page.header} t={t} home={hrefIn(lang, "/")} />
+			<KindBar kinds={page.kinds} t={t} locale={lang ? LANG_INFO[lang].code : "vi-VN"} />
 			{page.sections.map((section) => (
-				<Section key={section.id} section={section} />
+				<Section key={section.id} section={section} t={t} search={hrefIn(lang, "/tim-kiem")} />
 			))}
 		</div>
 	);

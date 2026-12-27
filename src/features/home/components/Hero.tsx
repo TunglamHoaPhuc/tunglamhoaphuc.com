@@ -141,8 +141,11 @@ const CONTROL_CLASS = "inline-flex items-center justify-center w-11 h-11 md:w-9 
 // Khung chữ, nút và video là của admin (home.hero, home.welcome); thiếu hoặc sai thì giữ chữ và video sẵn có (lib/v3-home-content.ts).
 export const Hero: FC<{ hero: HomeHero }> = ({ hero }) => {
   const t = useT();
+  const href = useHref();
   // Kho ảnh chỉ có tiếng Việt: ở bản dịch thì không dẫn sang.
   const lang = useLang();
+  // Bản dịch: nút Đăng ký cộng tu về khối Lịch của trang chủ cùng ngôn ngữ.
+  const calendar: { href?: string } = lang ? { href: href("/lich-tu-hoc") } : {};
   const playerRef = useRef<any>(null);
 
   const frames = hero.frames;
@@ -382,7 +385,7 @@ export const Hero: FC<{ hero: HomeHero }> = ({ hero }) => {
 
           {/* 3. ẤN PHẨM PHẬT GIÁO */}
           <Link prefetch={false}
-            href="/tri-tue-phat-phap"
+            href={href("/tri-tue-phat-phap")}
             className="min-h-11 px-2 md:px-5 py-2 md:py-2.5 rounded-full text-[11px] md:text-xs font-bold uppercase tracking-normal md:tracking-wider flex flex-col md:flex-row items-center justify-center gap-1 md:gap-2 text-center transition-all hover:scale-105 md:whitespace-nowrap flex-shrink-0"
             style={{
               background: "rgba(42,29,20,0.85)",
@@ -398,6 +401,7 @@ export const Hero: FC<{ hero: HomeHero }> = ({ hero }) => {
           {/* 4. ĐĂNG KÝ CỘNG TU */}
           <Link prefetch={false}
             href="/lich-tu-hoc"
+            {...calendar}
             className="min-h-11 px-2 md:px-5 py-2 md:py-2.5 rounded-full text-[11px] md:text-xs font-bold uppercase tracking-normal md:tracking-wider flex flex-col md:flex-row items-center justify-center gap-1 md:gap-2 text-center transition-all hover:scale-105 md:whitespace-nowrap flex-shrink-0"
             style={{
               background: "rgba(42,29,20,0.85)",
@@ -412,7 +416,7 @@ export const Hero: FC<{ hero: HomeHero }> = ({ hero }) => {
 
           {/* 5. TÌM KIẾM & THAM VẤN */}
           <Link prefetch={false}
-            href="/tim-kiem"
+            href={href("/tim-kiem")}
             className={`${lang ? "col-span-2 md:col-span-1 " : ""}min-h-11 px-2 md:px-5 py-2 md:py-2.5 rounded-full text-[11px] md:text-xs font-bold uppercase tracking-normal md:tracking-wider flex flex-col md:flex-row items-center justify-center gap-1 md:gap-2 text-center transition-all hover:scale-105 md:whitespace-nowrap flex-shrink-0`}
             style={{
               background: "rgba(42,29,20,0.85)",

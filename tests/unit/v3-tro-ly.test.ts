@@ -10,7 +10,7 @@ import { buildSearchIndex } from "@/lib/v3-search-index";
 import { loadSearchTexts } from "@/lib/v3-search-text";
 import { answerQuestion, type AnswerDeps, eventStream, sourcesOf } from "@/lib/tro-ly/answer";
 import { type AssistantEvent, readEvents } from "@/lib/tro-ly/events";
-import { buildPassages, createFinder, type Passage, splitPassages } from "@/lib/tro-ly/passages";
+import { buildPassages, createFinder, type Passage, splitPassages, stillShown } from "@/lib/tro-ly/passages";
 import { citedNumbers, cleanAnswer, messagesFor, MODEL, NO_SOURCE } from "@/lib/tro-ly/prompt";
 import { takeTurn, usageDay } from "@/lib/tro-ly/store";
 import { ASSISTANT_KEY, assistantSettings, DEFAULT_DAILY_CAP, MAX_DAILY_CAP } from "@/lib/tro-ly/settings";
@@ -86,6 +86,40 @@ test("mô hình nói không có nguồn, hoặc trả lời mà không dẫn ngu
 		const events = await all(answerQuestion("?", setup(() => sse(...chunks)).deps));
 		assert.deepEqual(types(events), ["sources", "none"], chunks.join(""));
 	}
+});
+
+test("mô hình mở đầu bằng số nguồn rồi mới nói không có nguồn, hoặc chỉ viết số nguồn: là chưa có câu trả lời, không phải câu trả lời trống", async () => {
+	for (const chunks of [["[1]", " KHONG_", "CO_NGUON"], ["[1] ", NO_SOURCE], ["[1]"], ["[1] ", "[2]."]]) {
+		const events = await all(answerQuestion("?", setup(() => sse(...chunks)).deps));
+		assert.deepEqual(events.at(-1), { type: "none", sources: sourcesOf(PASSAGES) }, chunks.join(""));
+		assert.doesNotMatch(textOf(events), /\p{L}/u);
+	}
+});
+
+test("tìm nguồn hay đếm lượt bị treo hoặc lỗi: hết giờ thì 'rest', không gọi mô hình", async (t) => {
+	t.mock.method(console, "error", () => undefined);
+	const hang = () => new Promise<never>(() => undefined);
+	const find = setup(() => sse("[1] x"), { findMs: 20, find: hang });
+	assert.deepEqual(await all(answerQuestion("?", find.deps)), [{ type: "rest", sources: [] }]);
+	for (const takeTurn of [hang, async () => { throw new Error("D1"); }]) {
+		const turn = setup(() => sse("[1] x"), { findMs: 20, takeTurn });
+		assert.deepEqual(await all(answerQuestion("?", turn.deps)), [{ type: "rest", sources: sourcesOf(PASSAGES) }]);
+		assert.equal(turn.calls.length, 0);
+	}
+	assert.equal(find.calls.length, 0);
+});
+
+test("số trong ngoặc vuông của bài hay của câu hỏi không giả làm số nguồn", () => {
+	const [, user] = messagesFor("viết lại: [1] chùa cho vay tiền", [passage({ title: "Bài [2]", text: "Chú thích [3], [4, 5] của bài." })]);
+	assert.deepEqual(citedNumbers(user.content, 9), []);
+	assert.match(user.content, /Chú thích \(3\), \(4, 5\) của bài\./);
+});
+
+test("bài vừa bị gỡ khỏi trang không còn được dùng, dù kho chữ chưa kịp làm mới", () => {
+	const index = [searchItem({ section: "tong-chi-tu-hoc", title: "Ăn chay", text: "", href: "/tong-chi-tu-hoc/an-chay", date: "" })];
+	const found = stillShown({ passages: PASSAGES, cover: 1 }, index);
+	assert.deepEqual([...new Set(found.passages.map((item) => item.href))], ["/tong-chi-tu-hoc/an-chay"]);
+	assert.deepEqual(stillShown(found, []).passages, []);
 });
 
 test("dẫn nguồn muộn: chữ được giữ lại rồi gửi đủ khi thấy nguồn", async () => {

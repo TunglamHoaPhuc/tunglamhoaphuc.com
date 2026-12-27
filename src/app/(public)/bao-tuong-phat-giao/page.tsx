@@ -6,6 +6,7 @@ import StatueListClient, { type StatueListItem } from './StatueListClient';
 import type { StatueRecord } from '@/lib/statue-types';
 import type { Metadata } from 'next';
 import { pageMetadata } from '@/lib/v3-seo';
+import { Hreflang } from '@/lib/ngon-ngu/seo';
 
 export const revalidate = 60;
 
@@ -37,5 +38,10 @@ function toListItem(r: StatueRecord): StatueListItem {
 
 export default async function BaoTuongPhatGiaoPage() {
   const records = await liveStatueRecords();
-  return <StatueListClient statues={records.map(toListItem)} assemblies={assembliesOf(records)} />;
+  return (
+    <>
+      <Hreflang path="/bao-tuong-phat-giao" />
+      <StatueListClient statues={records.map(toListItem)} assemblies={assembliesOf(records)} />
+    </>
+  );
 }

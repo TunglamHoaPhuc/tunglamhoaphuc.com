@@ -6,7 +6,7 @@ import { FC, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, ArrowRight, MapPin, Landmark, Scroll, BookOpen, Sun, HandHeart } from "lucide-react";
 import { SectionHeader } from "@/components/common/SectionHeader";
-import { useLang, useT } from "@/components/public/ngon-ngu/NgonNgu";
+import { useHref, useLang, useT } from "@/components/public/ngon-ngu/NgonNgu";
 import { CategoryIcon } from "@/components/common/CategoryIcon";
 import { SectionTransitionOverlay } from "@/components/common/SectionTransitionOverlay";
 
@@ -40,6 +40,7 @@ interface GallerySectionProps {
 
 export const GallerySection: FC<GallerySectionProps> = ({ areas: FEATURED_AREAS, statues: FEATURED_STATUES }) => {
   const t = useT();
+  const href = useHref();
   const lang = useLang();
   // Tên khu vực và bảo tượng chưa có bản dịch: ở bản dịch vẫn là tiếng Việt.
   const vi = useLang() ? "vi" : undefined;
@@ -202,7 +203,7 @@ export const GallerySection: FC<GallerySectionProps> = ({ areas: FEATURED_AREAS,
         {/* Footer Link Xem Tất Cả */}
         <div className="text-center mt-6">
           <Link prefetch={false}
-            href="/vu-tru-phat-giao"
+            href={href("/vu-tru-phat-giao")}
             className="inline-flex items-center gap-2 min-h-11 text-xs uppercase font-bold text-[#F2C14E] tracking-widest hover:underline"
             style={{ fontFamily: "'UTM Avo', sans-serif" }}
           >
@@ -352,7 +353,7 @@ export const GallerySection: FC<GallerySectionProps> = ({ areas: FEATURED_AREAS,
         {/* z-20: dải chuyển cảnh ở cuối khối nằm ngay sau hai liên kết này, không để nó làm mờ chữ. */}
         <div className="relative z-20 text-center mt-6">
           <Link prefetch={false}
-            href="/bao-tuong-phat-giao"
+            href={href("/bao-tuong-phat-giao")}
             className="inline-flex items-center gap-2 min-h-11 text-xs uppercase font-bold text-[#F2C14E] tracking-widest hover:underline"
             style={{ fontFamily: "'UTM Avo', sans-serif" }}
           >

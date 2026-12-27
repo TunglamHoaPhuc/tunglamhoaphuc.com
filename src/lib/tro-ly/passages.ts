@@ -60,6 +60,12 @@ export function buildPassages(index: SearchItem[], texts: SearchText[]): Passage
 	return out;
 }
 
+/** Chỉ các đoạn của trang còn trong chỉ mục hiện tại: kho chữ làm mới chậm hơn chỉ mục, bài vừa gỡ thì không được dẫn nữa. */
+export function stillShown(found: Found, index: SearchItem[]): Found {
+	const shown = new Set(index.map((item) => item.href));
+	return { ...found, passages: found.passages.filter((passage) => shown.has(passage.href)) };
+}
+
 type Index = { lengths: number[]; average: number; postings: Map<string, Map<number, number>> };
 
 function indexOf(passages: Passage[], mode: Mode): Index {
