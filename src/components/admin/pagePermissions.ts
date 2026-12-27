@@ -33,6 +33,7 @@ export const PAGE_NEEDS: Readonly<Record<string, Need | null>> = {
 	"gioi-thieu/[id]": viewOf("gioi-thieu"),
 	media: viewOf("media"),
 	"dong-bo-youtube": viewOf("dong-bo-youtube"),
+	"dong-bo-fanpage": viewOf("dong-bo-fanpage"),
 	"bo-bai": viewOf("bo-bai"),
 	"bo-bai/moi": createOf("bo-bai"),
 	"bo-bai/[id]": viewOf("bo-bai"),

@@ -68,6 +68,16 @@ function cleanRow(table: string, columns: string[], row: Row): unknown[] {
 				values[value] = "{}";
 			}
 		}
+		// Likewise the access token of the Fanpage sync.
+		if (key >= 0 && value >= 0 && values[key] === "facebook.sync" && typeof values[value] === "string") {
+			try {
+				const saved = JSON.parse(values[value] as string) as Record<string, unknown>;
+				delete saved.tokenEnc;
+				values[value] = JSON.stringify(saved);
+			} catch {
+				values[value] = "{}";
+			}
+		}
 	}
 	return values;
 }

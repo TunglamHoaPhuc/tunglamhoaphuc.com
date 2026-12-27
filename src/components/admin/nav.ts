@@ -14,6 +14,7 @@ export const NAV: { group?: string; items: NavItem[] }[] = [
 			{ href: "/quan-tri/bo-bai", label: "Bộ bài", needs: ["series", "view"] },
 			{ href: "/quan-tri/chu-de", label: "Chủ đề", needs: ["topics", "view"] },
 			{ href: "/quan-tri/dong-bo-youtube", label: "Đồng bộ YouTube", needs: ["youtubeSync", "view"] },
+			{ href: "/quan-tri/dong-bo-fanpage", label: "Đồng bộ Fanpage", needs: ["facebookSync", "view"] },
 			{ href: "/quan-tri/media", label: "Thư viện Media", needs: ["media", "view"] },
 			{ href: "/quan-tri/ban-dich", label: "Bản dịch", needs: ["translations", "view"] },
 		],
